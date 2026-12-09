@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Le Stud · Locost</title>
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="/locost.css?v=1" />
+    <link rel="stylesheet" href="/stud.css?v=1" />
+  </head>
+  <body class="stud">
+    <div class="fond" aria-hidden="true">
+      <canvas class="bruit"></canvas>
+      <div class="filigrane" style="background-image: url('/locost-gris.png')"></div>
+    </div>
+
+    <header class="barre">
+      <span class="point">canal ouvert</span>
+      <span class="stud-compte">-- prods</span>
+    </header>
+
+    <main class="stud-wrap">
+      <div class="eyebrow">Studio · écoute seule</div>
+      <h1 class="glitch" data-text="Le Stud">Le Stud</h1>
+      <p class="stud-etat" role="status">chargement des bandes…</p>
+      <ol class="stud-liste" aria-label="Prods"></ol>
+    </main>
+
+    <!-- Lecteur fixe en bas de l'écran -->
+    <section class="lecteur" aria-label="Lecteur" hidden>
+      <div class="lecteur-piste">
+        <input class="lecteur-barre" type="range" min="0" max="1000" value="0" step="1" aria-label="Position" />
+      </div>
+      <div class="lecteur-corps">
+        <div class="lecteur-infos">
+          <div class="lecteur-titre">--</div>
+          <div class="lecteur-temps"><span class="t-cours">0:00</span> / <span class="t-total">--:--</span></div>
+        </div>
+        <div class="lecteur-boutons">
+          <button class="l-prec" type="button" aria-label="Précédente">|&lt;</button>
+          <button class="l-lire" type="button" aria-label="Lecture">&#9654;</button>
+          <button class="l-suiv" type="button" aria-label="Suivante">&gt;|</button>
+        </div>
+      </div>
+    </section>
+
+    <audio class="stud-audio" preload="none" controlslist="nodownload noplaybackrate"></audio>
+
+    <a class="retour" href="https://www.locost.fr/">&lt; locost.fr</a>
+    <script src="/bruit.js?v=1"></script>
+    <script src="/stud.js?v=1"></script>
+  </body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Régie · Le Stud</title>
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="/locost.css?v=1" />
+    <link rel="stylesheet" href="/stud.css?v=1" />
+    <link rel="stylesheet" href="/admin/admin.css?v=1" />
+  </head>
+  <body class="stud regie">
+    <header class="barre">
+      <span class="point">régie</span>
+      <a class="regie-lien" href="/">écouter le stud</a>
+    </header>
+
+    <main class="stud-wrap">
+      <div class="eyebrow">Le Stud · accès régie</div>
+      <h1 class="glitch" data-text="Régie">Régie</h1>
+      <p class="stud-etat" role="status">identification requise.</p>
+
+      <!-- 1. Password -->
+      <form class="regie-acces" autocomplete="on">
+        <input class="boot-mdp" name="mdp" type="password" placeholder="mot de passe" aria-label="Mot de passe" autocomplete="current-password" />
+        <button class="boot-entrer" type="submit">Entrer</button>
+      </form>
+
+      <!-- 2. New prod -->
+      <form class="regie-depot" hidden>
+        <h2 class="regie-titre">Nouvelle bande</h2>
+        <label class="regie-fichier">
+          <input name="fichier" type="file" accept=".mp3,audio/mpeg" required />
+          <span class="regie-fichier-nom">choisir un mp3</span>
+        </label>
+        <label>Titre <input name="titre" type="text" maxlength="120" required /></label>
+        <div class="regie-ligne">
+          <label>BPM <input name="bpm" type="number" min="40" max="300" inputmode="numeric" /></label>
+          <label>Tonalité <input name="cle" type="text" maxlength="12" placeholder="Fm" /></label>
+          <label>Date <input name="date" type="date" /></label>
+        </div>
+        <label>Note <input name="note" type="text" maxlength="200" placeholder="optionnel" /></label>
+        <label class="regie-fichier petit">
+          <input name="pochette" type="file" accept="image/jpeg,image/png,image/webp" />
+          <span class="regie-fichier-nom">pochette (optionnel)</span>
+        </label>
+        <input name="duree" type="hidden" />
+        <div class="regie-progres" hidden><i></i></div>
+        <button class="boot-entrer" type="submit">Déposer</button>
+      </form>
+
+      <!-- 3. Existing prods -->
+      <section class="regie-stock" hidden>
+        <h2 class="regie-titre">En rayon</h2>
+        <ol class="regie-liste"></ol>
+      </section>
+    </main>
+
+    <script src="/admin/admin.js?v=1"></script>
+  </body>
+</html>
