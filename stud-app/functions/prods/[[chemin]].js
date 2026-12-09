@@ -1,0 +1,4 @@
+import { servirObjet } from '../../lib/stud.js';
+
+export const onRequestGet = ({ request, env, params }) =>
+  servirObjet(request, env, 'prods/' + [].concat(params.chemin).join('/'));
