@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Politiks · présidentielle 2027</title>
+    <meta name="description" content="Ce que disent les programmes officiels des candidats à la présidentielle 2027, question par question, avec la source de chaque extrait." />
+    <meta name="theme-color" content="#000000" />
+    <link rel="stylesheet" href="/css/locost.css?v=7" />
+    <link rel="stylesheet" href="/politiks/politiks.css?v=1" />
+  </head>
+  <body>
+    <header class="barre">
+      <span class="point">politiks</span>
+      <span id="etat">présidentielle 2027</span>
+    </header>
+
+    <main class="pk">
+      <section class="pk-intro">
+        <p class="eyebrow">Présidentielle · 18 avril et 2 mai 2027</p>
+        <h1 class="glitch" data-text="Politiks">Politiks</h1>
+        <p class="pk-chapo">
+          Une question, et ce que le programme officiel de chaque candidat en dit, mot pour mot, avec sa source.
+          Aucun résumé, aucune note, aucun conseil de vote.
+        </p>
+      </section>
+
+      <section class="pk-recherche" aria-label="Recherche libre">
+        <form id="recherche" autocomplete="off">
+          <label class="pk-label" for="q">Ta question</label>
+          <div class="pk-champ">
+            <input id="q" type="search" placeholder="ex. retraite à 60 ans" enterkeyhint="search" />
+            <button type="submit">Chercher</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="pk-themes" aria-label="Questions suggérées">
+        <p class="pk-label">Ou choisis un thème</p>
+        <div id="themes" class="pk-onglets" role="tablist"></div>
+        <div id="questions" class="pk-questions"></div>
+      </section>
+
+      <section id="resultats" class="pk-resultats" aria-live="polite"></section>
+
+      <section class="pk-methode">
+        <h2>Comment lire les résultats</h2>
+        <ul>
+          <li><strong>Textes officiels seulement.</strong> Programmes publiés par les candidats ou leurs partis. Pas d'articles de presse, pas de comparateurs tiers.</li>
+          <li><strong>Recherche par mots-clés.</strong> Les 3 extraits les plus proches des mots de la question, pour chaque candidat séparément. Un extrait peut donc être hors sujet, et une idée formulée avec d'autres mots peut être ratée : ouvre la source.</li>
+          <li><strong>« Rien trouvé » ne veut pas dire « pas de position ».</strong> Le programme peut ne pas en parler, ou en parler autrement, ou ne pas être encore publié en entier.</li>
+          <li><strong>Ordre alphabétique.</strong> Aucun candidat n'est placé en premier par choix.</li>
+        </ul>
+        <p class="pk-maj" id="maj"></p>
+      </section>
+    </main>
+
+    <a class="retour" href="/">← locost</a>
+    <script src="/politiks/politiks.js?v=1" defer></script>
+  </body>
+</html>
