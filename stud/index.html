@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Le Stud · Locost</title>
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="/css/locost.css?v=7" />
+  </head>
+  <body>
+    <div class="fond" aria-hidden="true">
+      <canvas class="bruit"></canvas>
+      <div class="filigrane" style="background-image: url('/assets/images/locost-gris.png')"></div>
+    </div>
+
+    <header class="barre">
+      <span class="point">fréquence privée</span>
+      <span>écoute seule</span>
+    </header>
+
+    <main class="wrap">
+      <div class="eyebrow">Studio</div>
+      <h1 class="glitch" data-text="Le Stud">Le Stud</h1>
+      <p
+        class="terminal"
+        data-lines="Signal audio détecté.|Fréquence réservée aux initiés.|Branchez-vous."
+      ></p>
+
+      <nav class="boutons" aria-label="Accès">
+        <!-- Adresse du studio privé (Cloudflare Pages) -->
+        <a class="bouton" href="https://locost-stud.pages.dev/" rel="noopener">Entrer</a>
+      </nav>
+    </main>
+
+    <a class="retour" href="/">&lt; locost.fr</a>
+    <script src="/js/bruit.js?v=7"></script>
+    <script src="/js/terminal.js?v=7"></script>
+    <script>lancerBruit(document.querySelector('.fond .bruit'), { echelle: 4, intervalle: 90, dechirures: 0.08 });</script>
+  </body>
+</html>
