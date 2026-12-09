@@ -1,0 +1,82 @@
+/* Régie du Stud : formulaires sobres, mêmes filets que le reste du site */
+.regie .stud-wrap { padding-bottom: 80px; }
+.regie-lien { color: var(--fg-dim); text-decoration: none; }
+.regie-lien:hover { color: var(--fg); }
+.regie-acces { display: flex; flex-direction: column; gap: 12px; max-width: 320px; }
+
+.regie-depot, .regie-stock { margin-top: 8px; }
+.regie-titre {
+  margin: 32px 0 14px;
+  color: var(--fg-dim);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.regie-depot { display: flex; flex-direction: column; gap: 14px; }
+.regie label { display: flex; flex-direction: column; gap: 4px; color: var(--fg-dim); font-size: 0.7rem; letter-spacing: 0.08em; }
+.regie input[type="text"], .regie input[type="number"], .regie input[type="date"] {
+  padding: 9px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--fg-faint);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font: 16px var(--mono);
+  color-scheme: dark;
+}
+.regie input:focus { outline: none; border-bottom-color: var(--fg-dim); }
+.regie-ligne { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 12px; }
+
+/* Sélecteur de fichier : une case en pointillés */
+.regie-fichier { position: relative; }
+.regie-fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.regie-fichier-nom {
+  display: block;
+  padding: 22px 12px;
+  border: 1px dashed var(--fg-faint);
+  color: var(--fg-dim);
+  font-size: 0.8rem;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.regie-fichier.petit .regie-fichier-nom { padding: 12px; }
+.regie-fichier.plein .regie-fichier-nom { border-style: solid; border-color: var(--green-dim); color: var(--fg); }
+
+.regie-progres { height: 1px; background: var(--fg-faint); }
+.regie-progres i { display: block; width: 0; height: 100%; background: var(--green); transition: width 0.2s; }
+
+/* Prods existantes : une ligne repliée, un clic pour éditer */
+.regie-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.regie-liste li { border-bottom: 1px solid var(--line); }
+.regie-liste summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 2px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.88rem;
+}
+.regie-liste summary::-webkit-details-marker { display: none; }
+.regie-liste summary span:last-child { color: var(--fg-dim); font-size: 0.7rem; white-space: nowrap; }
+.regie-edit { display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 16px; }
+.regie-actions { display: flex; gap: 8px; }
+.regie-actions button {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--fg-faint);
+  background: transparent;
+  color: var(--fg);
+  font: 600 0.72rem var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.regie-actions .suppr { color: var(--fg-dim); }
+.regie-actions .suppr.arme { border-color: rgba(255, 42, 79, 0.6); color: var(--red); }
+
+.regie [hidden] { display: none !important; }
+.regie-ligne label, .regie-ligne input { min-width: 0; width: 100%; }
