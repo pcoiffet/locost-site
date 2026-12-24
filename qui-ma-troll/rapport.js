@@ -184,10 +184,33 @@ function semer() {
   etoiles = Array.from({ length: Math.round(w * h / 5200) }, () => [Math.random() * w, Math.random() * h, Math.random() * 1.1 + .3, Math.random() * 6.3]);
   scintiller.une = false;
 }
+const hasard = (a, b) => a + Math.random() * (b - a);
+let passants = [], filante = 0, comete = 0, tCiel = 0;   // shooting stars now and then, a slow comet more rarely (same look as the goofy layer)
+function lancer(type) {
+  const w = innerWidth, h = innerHeight, g = Math.random() < .5, ang = hasard(.15, .55) * (g ? 1 : -1) + (g ? 0 : Math.PI), v = type === "filante" ? hasard(900, 1400) : hasard(90, 150);
+  passants.push({ type, x: g ? hasard(-50, w * .5) : hasard(w * .5, w + 50), y: hasard(-40, h * .35), vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, age: 0,
+    vie: type === "filante" ? hasard(.6, 1.1) : hasard(9, 14), queue: type === "filante" ? hasard(90, 170) : hasard(160, 260),
+    teinte: type === "filante" ? "255,255,255" : ["180,220,255", "200,255,230", "255,225,180"][Math.floor(Math.random() * 3)] });
+}
 function scintiller(t) {
   if (calme && scintiller.une) return; scintiller.une = true;
+  const dt = Math.min(.07, t - tCiel); tCiel = t;
   fx.clearRect(0, 0, fond.width, fond.height); fx.fillStyle = "#dfe6f5";
   for (const [x, y, r, p] of etoiles) { fx.globalAlpha = .28 + .3 * Math.sin(t * .8 + p); fx.fillRect(x, y, r, r); }
+  fx.globalAlpha = 1; if (calme) return;
+  if (t > filante) { if (filante) lancer("filante"); filante = t + hasard(7, 16); }
+  if (t > comete) { if (comete) lancer("comete"); comete = t + hasard(40, 80); }
+  passants = passants.filter(e => e.age < e.vie);
+  for (const e of passants) {
+    e.age += dt; e.x += e.vx * dt; e.y += e.vy * dt;
+    const fi = e.type === "filante", fondu = Math.max(0, Math.min(1, e.age / (fi ? .12 : 1.5), (e.vie - e.age) / (fi ? .35 : 2)));
+    const v = Math.hypot(e.vx, e.vy), qx = e.x - e.vx / v * e.queue, qy = e.y - e.vy / v * e.queue, g = fx.createLinearGradient(e.x, e.y, qx, qy);
+    g.addColorStop(0, `rgba(${e.teinte},${.9 * fondu})`); g.addColorStop(1, `rgba(${e.teinte},0)`); fx.strokeStyle = g; fx.lineCap = "round";
+    for (const [l, k] of fi ? [[1.6, 1]] : [[7, .25], [3.5, .5], [1.5, 1]]) { fx.globalAlpha = k; fx.lineWidth = l; fx.beginPath(); fx.moveTo(e.x, e.y); fx.lineTo(qx, qy); fx.stroke(); }
+    fx.globalAlpha = 1;
+    if (!fi) { const h = fx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 14); h.addColorStop(0, `rgba(255,255,255,${fondu})`); h.addColorStop(.3, `rgba(${e.teinte},${.6 * fondu})`); h.addColorStop(1, `rgba(${e.teinte},0)`);
+      fx.fillStyle = h; fx.beginPath(); fx.arc(e.x, e.y, 14, 0, 7); fx.fill(); }
+  }
 }
 semer(); let large = innerWidth; addEventListener("resize", () => { if (innerWidth !== large || innerHeight > fond.h) { large = innerWidth; semer(); } });
 let avant = 0, image = 0;
