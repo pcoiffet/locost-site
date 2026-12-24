@@ -419,7 +419,44 @@ $("#jouer").addEventListener("click", async e => {      // the toy is only downl
   } catch { b.textContent = "Le jeu ne charge pas"; } finally { b.disabled = false; }
 });
 
+/* ------------------------------------------------------------------ what's new in the V5, and the Discord login the currency will need */
+const news = $("#news"), VU = "qtq-news-v5", RETOUR = "connexion-retour", cfg = window.TROLL_CONFIG || {};
+const SUPABASE = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";   // same build as Troll du mois and the bureau
+const CLE = cfg.supabaseUrl ? `sb-${new URL(cfg.supabaseUrl).hostname.split(".")[0]}-auth-token` : "";   // where supabase-js keeps the session, shared by every page of the site
+const retour = /[#?&](access_token|code|error)=/.test(location.hash + location.search);   // back from Discord, through troll-du-mois/
+const garde = { lire: k => { try { return localStorage.getItem(k); } catch { return null; } }, ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const compte = () => {   // read the stored session without downloading supabase-js on every visit
+  try { const x = JSON.parse(localStorage.getItem(CLE)), u = x?.user?.user_metadata || {}; return x?.refresh_token ? u.custom_claims?.global_name || u.full_name || u.name || "compte Discord" : null; } catch { return null; }
+};
+const ennui = t => { const e = $("#news-erreur"); e.textContent = t; e.hidden = !t; };
+let client = null;
+const supabase = async () => { if (!client) { if (!window.supabase) await charge("script", { src: SUPABASE }); client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle); } return client; };
+function ouvrirNews() {
+  const qui = compte(); $("#news-discord").hidden = !!qui || !CLE;
+  if (qui) $("#news-etat").textContent = `Connecté avec Discord : ${qui}. Rien d'autre à faire quand le sel arrivera.`;
+  typo(news); if (!news.open && !info.open) news.showModal();
+}
+$("#ouvre-news").addEventListener("click", () => { ennui(""); ouvrirNews(); });
+[$(".info-fermer", news), $("#news-ok")].forEach(b => b.addEventListener("click", () => news.close()));
+news.addEventListener("click", e => { if (e.target === news) news.close(); });
+news.addEventListener("close", () => garde.ecrire(VU, "1"));
+$("#news-discord").addEventListener("click", async e => {
+  const b = e.currentTarget; b.disabled = true; ennui("");
+  try {
+    sessionStorage.setItem(RETOUR, location.pathname);   // Discord only accepts troll-du-mois/ as return address: that page sends the visitor back here
+    const { error } = await (await supabase()).auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + RACINE + "troll-du-mois/" } });
+    if (error) throw error;
+  } catch { try { sessionStorage.removeItem(RETOUR); } catch {} ennui("La connexion Discord ne répond pas, réessayer dans un instant."); b.disabled = false; }
+});
+async function auRetour() {   // supabase-js reads the tokens in the address and stores the session, then the address is cleaned
+  const refus = /[#?&]error=/.test(location.hash + location.search);
+  try { if (!refus) await (await supabase()).auth.getSession(); } catch {}
+  history.replaceState(null, "", location.pathname);
+  ouvrirNews(); if (!compte()) ennui(refus ? "Connexion annulée. Le bouton reste là." : "La connexion n'a pas abouti, réessayer dans un instant.");
+}
+const accueil = () => { if (retour) auRetour(); else if (!garde.lire(VU)) setTimeout(ouvrirNews, calme ? 0 : 1400); };   // once per device, after the black hole has started
+
 const force = +new URLSearchParams(location.search).get("s");   // ?s=8 : another week
 const depart = DISPO.includes(force) ? force : DERNIERE;
-charger(depart).then(() => { requestAnimationFrame(boucle); document.fonts?.ready.then(() => { if (!$("#p-semaine").hidden) placer(); }); }).catch(panne(depart));
+charger(depart).then(() => { requestAnimationFrame(boucle); accueil(); document.fonts?.ready.then(() => { if (!$("#p-semaine").hidden) placer(); }); }).catch(panne(depart));
 }

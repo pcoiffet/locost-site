@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="/qui-ma-troll/menu.css?v=b92912cf">
-<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=0cc5eab2">
+<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=1b88f48d">
 </head>
 <body data-bureau="1">
 <header class="tete">
@@ -40,7 +40,7 @@
     <div id="corps"></div>
   </section>
   <p class="hors large" id="hors"></p>
-  <p class="large outils"><a class="outil" href="/qui-ma-troll/archives/">Toutes les semaines</a><button type="button" class="outil" id="jouer" data-js="/qui-ma-troll/goofy.js?v=7415286e" data-css="/qui-ma-troll/goofy.css?v=26bc52de">Cacher le rapport</button></p>
+  <p class="large outils"><a class="outil" href="/qui-ma-troll/archives/">Toutes les semaines</a><button type="button" class="outil" id="ouvre-news" aria-haspopup="dialog">Quoi de neuf</button><button type="button" class="outil" id="jouer" data-js="/qui-ma-troll/goofy.js?v=7415286e" data-css="/qui-ma-troll/goofy.css?v=26bc52de">Cacher le rapport</button></p>
 
   <section class="large" aria-labelledby="h-film">
     <h2 id="h-film">Le film de la semaine</h2>
@@ -140,9 +140,35 @@
 <button type="button" class="info-fermer" aria-label="Fermer">×</button>
 <h2 id="info-titre">Comment le score est calculé</h2><p>Chaque partie donne à chaque joueur une note de 0 à 10, sur le modèle de l'OP Score d'op.gg. Elle repose sur 7 critères.</p><p>Pour chaque critère, la stat du joueur est d'abord corrigée de son poste : un support fait en moyenne 61 % des dégâts d'un joueur moyen, un jungler deux fois plus de dégâts aux objectifs. Elle est ensuite comparée aux 10 joueurs de la partie, alliés comme adversaires. Être dans la moyenne de la game vaut 0, un écart-type au-dessus vaut +1, et on plafonne à ±2.</p><p>La note vaut 5 + 2,5 × la somme pondérée des critères, donc 5 pour le joueur moyen de la game. Le score de troll de la partie vaut 100 − 10 × la note : plus il est haut, pire c'est.</p><p>Les morts comptent en négatif. L'utilité prend la meilleure de trois mesures, chacune rapportée à la moyenne du poste : dégâts encaissés, soins et boucliers sur les alliés, temps de contrôle. Un support est jugé à 10 % sur ses dégâts, 10 % sur son utilité, et pas du tout sur les objectifs. Les poids sont calés sur l'OP Score de 11 games op.gg.</p><ul><li><b>Feed (morts)</b> : 25 %</li><li><b>Kills + assists</b> : 35 %</li><li><b>Dégâts aux champions</b> : 15 %</li><li><b>Or</b> : 10 %</li><li><b>Dégâts aux objectifs</b> : 5 %</li><li><b>Utilité (tank, CC, soins)</b> : 5 %</li><li><b>Vision</b> : 5 %</li></ul><p>Le score de la semaine est la moyenne des scores de partie, une défaite comptant double : se faire porter dans une victoire coûte aussi, mais moins que couler une défaite.</p><p>Avant cette moyenne, chaque score est comparé au score moyen du groupe pour le même résultat. En défaite, tout le monde paraît moins bon que les adversaires, donc perdre ne suffit pas à passer pour un troll : il faut avoir joué moins bien que les autres dans la même situation. Chacun reçoit enfin 3 parties moyennes en plus, pour que deux games catastrophiques ne suffisent pas à couler celui qui a peu joué. 50, c'est un joueur dans la moyenne.</p><p>Seules les ranked solo/duo et flex comptent. Il faut au moins 5 parties dans la semaine pour être classé. Une partie compte dès que 2 joueurs du groupe (la liste du Discord, dans config.json) sont dans la même équipe, qu'ils soient 2, 3, 4 ou 5.</p><h2>Comment la note sur 20 est calculée</h2><p>La note de la fiche joueur est le score de troll traduit sur 20 : 10 + 1,5 × (50 − score de troll), entre 0 et 20. Un score de 50 donne donc 10/20, et chaque point de troll en plus coûte 1,5 point de note.</p><p>Les commentaires et le récit de la pire game sont écrits par Claude à partir de ces stats.</p>
 </dialog>
+<dialog class="info news" id="news" aria-labelledby="news-titre">
+<button type="button" class="info-fermer" aria-label="Fermer">×</button>
+<p class="news-sur">Nouvelle version</p>
+<h2 id="news-titre" tabindex="-1" autofocus>Le rapport passe en V5</h2>
+<ul>
+  <li>Un trou noir à l'ouverture, chaque joueur à son vrai score. On peut les jeter dedans.</li>
+  <li>Le film de la semaine, la facture de chacun, la pire game en versus, une fiche par joueur.</li>
+  <li>Les champions traumatisants ont leur casier. Le Nunul aussi.</li>
+  <li>Le bureau des pleurs, pour se plaindre de quelqu'un. Le calcul du score, lui, ne change pas.</li>
+</ul>
+<div class="news-sel">
+  <img src="/qui-ma-troll/sel.webp" alt="" width="72" height="72">
+  <div>
+    <h3>Bientôt : le sel</h3>
+    <p>Une monnaie de troll arrive. Le classement de la semaine en rapportera, et on pourra la parier sur le prochain troll. Les règles sont encore en cuisine.</p>
+  </div>
+</div>
+<div class="news-compte" id="news-compte">
+  <p id="news-etat">Pour toucher son sel et parier, il faudra un compte Discord. Le même sert déjà à voter pour le Troll du mois et à déposer au bureau des pleurs.</p>
+  <p class="news-erreur" id="news-erreur" role="alert" hidden></p>
+  <div class="news-actions">
+    <button type="button" class="news-discord" id="news-discord">Se connecter avec Discord</button>
+    <button type="button" class="outil" id="news-ok">Voir le rapport</button>
+  </div>
+</div>
+</dialog>
 <div id="tip" role="status" hidden></div>
 <script type="application/json" id="semaines">[{"n": 1, "page": "/qui-ma-troll/archives/S1/"}, {"n": 2, "page": "/qui-ma-troll/archives/S2/"}, {"n": 3, "page": "/qui-ma-troll/archives/S3/"}, {"n": 4, "page": "/qui-ma-troll/archives/S4/"}, {"n": 5}, {"n": 6}, {"n": 7}, {"n": 8}, {"n": 9}, {"n": 10}, {"n": 11}, {"n": 12}]</script>
 <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
-<script src="/qui-ma-troll/rapport.js?v=641954c2"></script>
+<script src="/qui-ma-troll/rapport.js?v=989b22b0"></script>
 </body>
 </html>

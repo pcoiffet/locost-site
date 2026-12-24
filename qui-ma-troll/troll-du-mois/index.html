@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Troll du mois</title>
 <script>
-// Discord n'accepte que cette adresse de retour : une connexion partie du Bureau des pleurs y repasse aussitôt, jetons compris.
+// Discord n'accepte que cette adresse de retour : une connexion partie du Bureau des pleurs ou du rapport y repasse aussitôt, jetons compris.
 try {
-  if (sessionStorage.getItem("bureau-retour") && /[#?&](access_token|code|error)=/.test(location.hash + location.search)) location.replace("/qui-ma-troll/bureau-des-pleurs/" + location.search + location.hash);
-  sessionStorage.removeItem("bureau-retour");
+  var r = sessionStorage.getItem("connexion-retour"), vers = sessionStorage.getItem("bureau-retour") ? "/qui-ma-troll/bureau-des-pleurs/" : /^\/qui-ma-troll\/[\w\/-]*$/.test(r || "") ? r : "";
+  sessionStorage.removeItem("bureau-retour"); sessionStorage.removeItem("connexion-retour");
+  if (vers && vers !== location.pathname && /[#?&](access_token|code|error)=/.test(location.hash + location.search)) location.replace(vers + location.search + location.hash);
 } catch (e) { /* sans mémoire locale, la connexion reste sur cette page */ }
 </script>
 <meta name="description" content="Le groupe désigne le plus gros troll du mois sur League of Legends.">
