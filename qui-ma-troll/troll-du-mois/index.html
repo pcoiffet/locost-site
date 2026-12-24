@@ -9,12 +9,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="/qui-ma-troll/troll-du-mois/troll-du-mois.css?v=1">
+<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=05f549d1">
+<link rel="stylesheet" href="/qui-ma-troll/troll-du-mois/troll-du-mois.css?v=2">
 </head>
 <body>
+<header class="tete">
+  <a class="sortie" href="/">‹ locost.fr</a>
+  <a class="marque" href="/qui-ma-troll/">Qui troll qui&nbsp;?</a>
+  <nav class="onglets" aria-label="Pages du rapport">
+    <a href="/qui-ma-troll/#semaine">La semaine</a><a href="/qui-ma-troll/#joueurs">Les joueurs</a><a href="/qui-ma-troll/#saison">La saison</a><a href="/qui-ma-troll/troll-du-mois/" aria-current="page">Troll du mois</a>
+  </nav>
+  <a class="bouton-info" href="/qui-ma-troll/#info">Info</a>
+</header>
 <div class="app" id="app">
   <header class="haut">
-    <div class="marque"><a class="retour" href="/qui-ma-troll/">‹ Le rapport</a><b>TROLL DU MOIS</b><span id="mois"></span></div>
+    <div class="marque"><b>TROLL DU MOIS</b><span id="mois"></span></div>
     <div class="compteur" id="compteur" aria-live="polite"></div>
     <div class="compte-discord" id="compte"></div>
   </header>

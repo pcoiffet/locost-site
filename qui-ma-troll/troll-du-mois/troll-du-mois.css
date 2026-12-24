@@ -13,8 +13,8 @@
 }
 * { box-sizing: border-box; }
 html, body { overflow-x: clip; }
-body { background: var(--nuit); color: var(--texte); font: 16px/1.5 var(--corps); }
-.app { min-height: 100dvh; display: flex; flex-direction: column; position: relative; isolation: isolate;
+body { margin: 0; background: var(--nuit); color: var(--texte); font: 16px/1.5 var(--corps); }
+.app { min-height: calc(100dvh - 68px); display: flex; flex-direction: column; position: relative; isolation: isolate;
   padding-block: 18px 22px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 /* Fond : halo du joueur courant + grille hextech discrète */
 .app::before { content: ""; position: absolute; inset: 0; z-index: -2;
@@ -199,8 +199,6 @@ body { background: var(--nuit); color: var(--texte); font: 16px/1.5 var(--corps)
 }
 
 /* ---- Version locost.fr : connexion Discord, bandeau du compte à rebours, dernier troll, historique ---- */
-.retour { color: var(--texte2); text-decoration: none; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; }
-.retour:hover { color: var(--or); }
 .compte-discord { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .compte-discord .qui { font-size: .85rem; color: var(--texte2); }
 .compte-discord .qui b { color: var(--or-clair); font-weight: 600; }
@@ -249,3 +247,6 @@ body { background: var(--nuit); color: var(--texte); font: 16px/1.5 var(--corps)
   .dernier-texte { align-items: center; }
   .bandeau { justify-content: center; text-align: center; }
 }
+
+/* ---- Menu commun du rapport (/qui-ma-troll/menu.css) : place pour la barre du bas sur téléphone */
+@media (max-width: 720px) { .app { min-height: calc(100dvh - 48px); padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }

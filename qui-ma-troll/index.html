@@ -10,7 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=ef29eb48">
+<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=05f549d1">
+<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=0378c5ff">
 </head>
 <body>
 <header class="tete">
@@ -51,6 +52,12 @@
     </div>
   </section>
 
+  <section class="large" aria-labelledby="h-ret">
+    <h2 id="h-ret"></h2>
+    <p class="aide">Certains champions ont un casier. Ceux-là ont été rejoués cette semaine.</p>
+    <div class="legendes peu" id="retours"></div>
+  </section>
+
   <section class="large" aria-labelledby="h-fac">
     <h2 id="h-fac">La facture</h2>
     <p class="aide">Pourquoi chacun a ce score. Chaque barre donne les points de troll ajoutés (rouge) ou retirés (bleu) par un critère. La somme d'une ligne redonne exactement l'écart entre son score et 50.</p>
@@ -61,7 +68,7 @@
 
   <section class="large" aria-labelledby="h-tro">
     <h2 id="h-tro">Les trophées</h2>
-    <p class="aide" id="aide-tro"></p>
+    <p class="aide">Les chiffres les plus improbables de la semaine. Chaque signe compte pour un, sauf mention contraire.</p>
     <div class="vitrine" id="trophees"></div>
   </section>
 
@@ -100,6 +107,11 @@
       <div class="duo"><div class="scroll" id="duo-boite"><svg id="duos" role="group" aria-label="Taux de victoire de chaque duo sur la saison"></svg></div>
       <div class="paires" id="paires"></div></div>
     </section>
+    <section aria-labelledby="h-leg">
+      <h2 id="h-leg">Les champions traumatisants</h2>
+      <p class="aide">Le groupe n'a rien oublié. Leur dossier complet, sur toutes les games de groupe depuis la S1.</p>
+      <div class="legendes" id="legendes"></div>
+    </section>
     <section aria-labelledby="h-per">
       <h2 id="h-per">Perdus dans l'espace</h2>
       <p class="aide">Plus de game de groupe depuis au moins deux semaines. Plus ça dure, plus ils s'éloignent.</p>
@@ -119,6 +131,6 @@
 </dialog>
 <div id="tip" role="status" hidden></div>
 <script type="application/json" id="semaines">[{"n": 1, "page": "/qui-ma-troll/archives/S1/"}, {"n": 2, "page": "/qui-ma-troll/archives/S2/"}, {"n": 3, "page": "/qui-ma-troll/archives/S3/"}, {"n": 4, "page": "/qui-ma-troll/archives/S4/"}, {"n": 5}, {"n": 6}, {"n": 7}, {"n": 8}, {"n": 9}, {"n": 10}, {"n": 11}, {"n": 12}]</script>
-<script src="/qui-ma-troll/rapport.js?v=3b8b8a23"></script>
+<script src="/qui-ma-troll/rapport.js?v=4c13437e"></script>
 </body>
 </html>
