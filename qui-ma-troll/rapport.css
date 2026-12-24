@@ -33,8 +33,10 @@ footer { color: var(--sourd); font-size: var(--txt-note); padding-block: 24px 10
 
 /* ---- opening scene */
 #panne { padding-block: 48px; }
-.scene { position: relative; overflow: hidden; margin-block: 0 !important; height: var(--h, 720px); }
+#etoiles { position: fixed; inset: 0 auto auto 0; width: 100vw; height: max(100lvh, 100vh); z-index: -1; pointer-events: none; }
+.scene { position: relative; overflow-x: clip; margin-block: 0 !important; height: var(--h, 720px); }
 .scene canvas, .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene #ciel { z-index: -1; pointer-events: none; }   /* its glow spills under what follows the scene, without a hard edge */
 .scene svg { pointer-events: none; }
 .titre { position: absolute; z-index: 3; top: 22px; right: max(20px, calc((100% - 1140px) / 2)); width: min(620px, 52%); pointer-events: none; }
 .titre > * { pointer-events: auto; }

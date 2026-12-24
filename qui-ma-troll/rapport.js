@@ -25,7 +25,7 @@ const surnom = (p, c) => D.folk.find(l => l.p === p && l.c === c)?.sn || champ(c
 
 /* ------------------------------------------------------------------ opening scene */
 const scene = $("#scene"), ciel = $("#ciel"), cx = ciel.getContext("2d");
-let W = 0, H = 0, mob = false, trou = { x: 0, y: 0, r: 0 }, astres = [], etoiles = [], disque = [], halo = null, lueur = null, visible = true;
+let W = 0, H = 0, Eh = 0, Eb = 0, mob = false, trou = { x: 0, y: 0, r: 0 }, astres = [], etoiles = [], disque = [], halo = null, lueur = null, visible = true;
 
 function placer() {
   W = scene.clientWidth; mob = innerWidth <= 720;
@@ -62,9 +62,10 @@ function placer() {
     }
   }
   scene.style.setProperty("--h", H + "px");
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  ciel.width = W * dpr; ciel.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  etoiles = Array.from({ length: Math.round(W * H / 5200) }, () => [Math.random() * W, Math.random() * H, Math.random() * 1.1 + .3, Math.random() * 6.3]);
+  const dpr = Math.min(2, devicePixelRatio || 1), S2 = Math.ceil(trou.r * 3.7);   // the glow may spill past the scene: the canvas grows instead of cutting it
+  Eh = Math.max(0, Math.ceil(S2 - trou.y)); Eb = Math.max(0, Math.ceil(trou.y + S2 - H));
+  Object.assign(ciel.style, { top: -Eh + "px", height: H + Eh + Eb + "px" });
+  ciel.width = W * dpr; ciel.height = (H + Eh + Eb) * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, Eh * dpr);
   disque = Array.from({ length: mob ? 150 : 280 }, () => ({ a: Math.random() * 6.283, d: 1.45 + Math.pow(Math.random(), 1.5) * 1.75, l: .1 + Math.random() * .4, e: Math.random() * 1.5 + .5 }));
   peindreHalo(); boucle.une = false;                     // the canvas was just cleared: redraw it once, even with reduced motion
   astres.forEach((a, i) => {
@@ -128,8 +129,7 @@ function anneaux(avant, t) {                            // accretion disc: back 
   cx.restore();
 }
 function dessiner(t) {
-  cx.clearRect(0, 0, W, H);
-  cx.fillStyle = "#dfe6f5"; for (const [x, y, r, p] of etoiles) { cx.globalAlpha = .28 + .3 * Math.sin(t * .8 + p); cx.fillRect(x, y, r, r); } cx.globalAlpha = 1;
+  cx.clearRect(0, -Eh, W, H + Eh + Eb);
   cx.drawImage(halo, trou.x - halo.S / 2, trou.y - halo.S / 2, halo.S, halo.S);
   anneaux(false, t);
   const R = trou.r;                                     // light bent over the top, then the black disc
@@ -176,9 +176,24 @@ function saisir(a, i) {
   a.el.addEventListener("pointerup", fin); a.el.addEventListener("pointercancel", fin);
   a.el.addEventListener("click", e => { if (bouge) { bouge = false; e.preventDefault(); } else location.hash = "joueur-" + ancre(i); });
 }
-let avant = 0;
+/* the starfield behind the whole page, fixed: the report scrolls over it */
+const fond = $("#etoiles"), fx = fond.getContext("2d");
+function semer() {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = Math.max(innerHeight, screen.height || 0);
+  fond.width = w * dpr; fond.height = h * dpr; fx.setTransform(dpr, 0, 0, dpr, 0, 0); fond.h = h;
+  etoiles = Array.from({ length: Math.round(w * h / 5200) }, () => [Math.random() * w, Math.random() * h, Math.random() * 1.1 + .3, Math.random() * 6.3]);
+  scintiller.une = false;
+}
+function scintiller(t) {
+  if (calme && scintiller.une) return; scintiller.une = true;
+  fx.clearRect(0, 0, fond.width, fond.height); fx.fillStyle = "#dfe6f5";
+  for (const [x, y, r, p] of etoiles) { fx.globalAlpha = .28 + .3 * Math.sin(t * .8 + p); fx.fillRect(x, y, r, r); }
+}
+semer(); let large = innerWidth; addEventListener("resize", () => { if (innerWidth !== large || innerHeight > fond.h) { large = innerWidth; semer(); } });
+let avant = 0, image = 0;
 function boucle(ms) {
   const t = ms / 1000, dt = Math.min(.033, t - avant); avant = t;
+  if (!document.body.classList.contains("jeu") && image++ % 2 === 0) scintiller(t);   // every other frame is enough for a twinkle
   if (visible && D && !$("#p-semaine").hidden && !document.body.classList.contains("jeu")) { bouger(dt, t); if (!calme || !boucle.une) { dessiner(t); boucle.une = true; } }
   requestAnimationFrame(boucle);
 }
