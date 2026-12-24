@@ -327,7 +327,7 @@ function saison() {
   const svg = $("#saison"); svg.setAttribute("viewBox", `0 0 ${l} ${h}`); svg.style.width = l + "px"; svg.style.height = h + "px"; svg.innerHTML = o;
   $$(".lien", svg).forEach(g => activer(g, () => { location.hash = "joueur-" + ancre(+g.dataset.j); }));
   duos(petit); perdus(); records();
-  $("#legendes").closest("section").hidden = !D.folk.length; $("#legendes").innerHTML = D.folk.map(l => legende(l, false)).join("") + '<div class="legende libre"><h3>Place libre</h3><p class="joke">Un autre champion a traumatisé le groupe ?${BUREAU ? "" : " Les dénonciations se font sur le Discord."}</p>' + (BUREAU ? `<a class="outil" href="${BUREAU}?type=champion">Le dénoncer</a>` : "") + "</div>";
+  $("#legendes").closest("section").hidden = !D.folk.length; $("#legendes").innerHTML = D.folk.map(l => legende(l, false)).join("") + '<div class="legende libre"><h3>Place libre</h3><p class="joke">Un autre champion a traumatisé le groupe ?' + (BUREAU ? "" : " Les dénonciations se font sur le Discord.") + "</p>" + (BUREAU ? `<a class="outil" href="${BUREAU}?type=champion">Le dénoncer</a>` : "") + "</div>";
   const louches = D.joueurs.flatMap(j => j.louche || []).sort((a, b) => b.e - a.e);
   $("#suspects").closest("section").hidden = !louches.length; $("#suspects").innerHTML = louches.map(x => dossier(x, `${champ(x.c)} par ${D.joueurs[x.p].nom}`)).join("");
 }
