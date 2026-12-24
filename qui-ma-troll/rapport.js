@@ -250,7 +250,7 @@ function trophees() {                                    // at most five a week,
   $("#trophees").dataset.n = D.troph.length;
   $("#trophees").innerHTML = D.troph.map(t => { const [plein, total, legende] = t.signes; return `<article class="trophee"><header>${corps(t.qui, false)}<div><h3>${esc(t.titre)}</h3><b>${nom(t.qui)}</b>${t.record ? '<span class="record">Record de la saison</span>' : ""}</div></header>
     <p class="dit"><b>${esc(t.v)}</b> ${esc(t.l)}</p><div class="signes s-${t.signe}" style="--c:${taille(total)}px" aria-hidden="true">${'<i class="p"></i>'.repeat(plein)}${"<i></i>".repeat(total - plein)}</div>
-    <p class="joke">${esc(t.p)}</p><p class="suivi">${legende ? esc(legende) + " " : ""}${esc(t.suivi)}</p></article>`; }).join("");
+    <p class="joke">${esc(t.p)}</p>${legende || t.suivi ? `<p class="suivi">${esc([legende, t.suivi].filter(Boolean).join(" "))}</p>` : ""}</article>`; }).join("");
 }
 const legende = (l, ici) => { const b = ici ? l.sem : l; return `<article class="legende">${art(l.c)}${corps(l.p, l.s > 50)}<h3>${esc(l.t)}</h3><p class="bilan"><b>${b.kda.join("/")}</b>${s(b.n, "game")}, ${s(b.v, "victoire")}</p><p class="joke">${esc(l.mot)}</p><small>${ici ? `${s(l.n, "game")} depuis la S1, ${s(l.v, "victoire")}` : `Sa pire : ${l.pire.kda.join("/")}, le ${l.pire.d}`}</small></article>`; };
 function retours() {                                     // the cursed champions played this week
