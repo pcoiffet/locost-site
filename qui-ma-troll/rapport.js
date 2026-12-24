@@ -1,7 +1,7 @@
 "use strict";
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const RACINE = "/qui-ma-troll/";
+const RACINE = "/qui-ma-troll/", BUREAU = document.body.dataset.bureau === "1" ? RACINE + "bureau-des-pleurs/" : "";
 const SEMAINES = JSON.parse($("#semaines").textContent);   // every published week, oldest first; `page` = old frozen page (S1 to S4)
 const DISPO = SEMAINES.filter(w => !w.page).map(w => w.n), DERNIERE = DISPO.at(-1);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -20,6 +20,8 @@ const corps = (i, pleure) => { const j = D.joueurs[i]; return j.pied ? `<img alt
 const teinte = t => { t = Math.max(-1, Math.min(1, t)); return `color-mix(in oklab, ${t > 0 ? "var(--rouge)" : "var(--bleu)"} ${Math.round(Math.abs(t) * 100)}%, var(--neutre))`; };
 const typo = racine => { const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, v = n.data.replace(/ ([:;?!»%])/g, "\u00a0$1").replace(/« /g, "«\u00a0"); if (v !== n.data) n.data = v; } };
 const activer = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(e); } }); };
+
+const surnom = (p, c) => D.folk.find(l => l.p === p && l.c === c)?.sn || champ(c);   // yeyo671's Nunu is the Nunul
 
 /* ------------------------------------------------------------------ opening scene */
 const scene = $("#scene"), ciel = $("#ciel"), cx = ciel.getContext("2d");
@@ -209,7 +211,7 @@ function film() {
 function game() {
   const g = D.film[sel], m = pireDe(g);
   $("#game").innerHTML = `<div class="pas"><button type="button" aria-label="Game précédente" ${sel ? "" : "disabled"}>‹</button><button type="button" aria-label="Game suivante" ${sel < D.film.length - 1 ? "" : "disabled"}>›</button></div><header><span class="res">${g.v ? "Victoire" : "Défaite"}</span><small>${g.j}, ${g.h}</small></header><p class="det">${esc(g.f)}, ${g.m} min</p><ol>`
-    + g.q.map(q => `<li>${tete(q.p)}<b>${nom(q.p)}</b><b>${Math.round(q.s)}</b><span class="det">${esc(champ(q.c))}, ${q.k.join("/")}${q.e ? ` <span class="episode">épisode ${q.e}</span>` : ""}</span><span></span><span class="jauge"><i class="${q === m ? "r" : ""}" style="width:${q.s}%"></i></span></li>`).join("") + "</ol>";
+    + g.q.map(q => `<li>${tete(q.p)}<b>${nom(q.p)}</b><b>${Math.round(q.s)}</b><span class="det">${esc(surnom(q.p, q.c))}, ${q.k.join("/")}${q.e ? ` <span class="episode">épisode ${q.e}</span>` : ""}</span><span></span><span class="jauge"><i class="${q === m ? "r" : ""}" style="width:${q.s}%"></i></span></li>`).join("") + "</ol>";
   $$("#game .pas button").forEach((b, k) => b.addEventListener("click", () => { sel += k ? 1 : -1; film(); ($$("#game .pas button")[k].disabled ? $$("#game .pas button")[1 - k] : $$("#game .pas button")[k]).focus(); }));
   $$("#game li").forEach(li => { li.style.gridTemplateRows = "auto auto 8px"; });
 }
@@ -238,7 +240,7 @@ function pire() {
   const cote = (v, w) => `<div class="${v > w ? "gagne" : ""}"><b>${nb(v)}</b><span class="piste"><i style="width:${100 * v / Math.max(v, w)}%"></i></span></div>`;
   $("#pire").innerHTML = `<h2 id="h-pire">${esc(t.titre || "La pire game de la semaine")}</h2><p class="aide">La pire game de la semaine : ${p.score}/100 sur l'échelle du troll, ${p.victoire ? "victoire" : "défaite"} en ${p.minutes} minutes.</p>
   <div class="duel">
-    <div class="camp nous">${art(p.champion)}<span class="role">Le coupable</span>${D.joueurs[k].pied ? corps(k, true) : tete(k)}<b>${nom(k)}</b><p>${esc(champ(p.champion))} ${esc(p.poste.toLowerCase())}</p>${kda([p.k, p.d, p.a])}</div>
+    <div class="camp nous">${art(p.champion)}<span class="role">Le coupable</span>${D.joueurs[k].pied ? corps(k, true) : tete(k)}<b>${nom(k)}</b><p>${esc(surnom(k, p.champion))} ${esc(p.poste.toLowerCase())}</p>${kda([p.k, p.d, p.a])}</div>
     <div class="manches"><p class="vs" aria-hidden="true">VS</p>${p.comparaison.filter(c => c[1] + c[2]).map(([l, v, w]) => `<div class="manche" role="group" aria-label="${l} : ${nom(k)} ${nb(v)}, ${adv} ${nb(w)}">${cote(v, w)}<span>${l}${l === "Plus longue vie" ? " (min)" : ""}</span>${cote(w, v)}</div>`).join("")}</div>
     <div class="camp eux"><span class="sans-art" aria-hidden="true">${esc(champ(p.champion_adv)[0])}</span>${art(p.champion_adv)}<span class="role">L'adversaire</span><b>${adv}</b><p>${esc(champ(p.champion_adv))}${p.direct ? " " + esc(p.poste.toLowerCase()) : ", le pire d'en face"}</p>${kda(p.kda_adv)}</div>
   </div>
@@ -252,7 +254,10 @@ function trophees() {                                    // at most five a week,
     <p class="dit"><b>${esc(t.v)}</b> ${esc(t.l)}</p><div class="signes s-${t.signe}" style="--c:${taille(total)}px" aria-hidden="true">${'<i class="p"></i>'.repeat(plein)}${"<i></i>".repeat(total - plein)}</div>
     <p class="joke">${esc(t.p)}</p>${legende || t.suivi ? `<p class="suivi">${esc([legende, t.suivi].filter(Boolean).join(" "))}</p>` : ""}</article>`; }).join("");
 }
-const legende = (l, ici) => { const b = ici ? l.sem : l; return `<article class="legende">${art(l.c)}${corps(l.p, l.s > 50)}<h3>${esc(l.t)}</h3><p class="bilan"><b>${b.kda.join("/")}</b>${s(b.n, "game")}, ${s(b.v, "victoire")}</p><p class="joke">${esc(l.mot)}</p><small>${ici ? `${s(l.n, "game")} depuis la S1, ${s(l.v, "victoire")}` : `Sa pire : ${l.pire.kda.join("/")}, le ${l.pire.d}`}</small></article>`; };
+const legende = (l, ici, note = "") => { const b = ici ? l.sem : l; return `<article class="legende">${note}${art(l.c)}${corps(l.p, l.s > 50)}<h3>${esc(l.t)}</h3><p class="bilan"><b>${b.kda.join("/")}</b>${s(b.n, "game")}, ${s(b.v, "victoire")}</p><p class="joke">${esc(l.mot)}</p><small>${ici ? `${s(l.n, "game")} depuis la S1, ${s(l.v, "victoire")}` : `Sa pire : ${l.pire.kda.join("/")}, le ${l.pire.d}`}</small></article>`; };
+// a champion found by the numbers alone: x = {p, c, n, v, kda, s, e, pire}, e = gap with the rest of the player's games
+const etiquette = (sorte, mot) => `<span class="etiquette ${sorte}">${mot}</span>`;
+const dossier = (x, titre, note) => legende({ ...x, t: titre, mot: `${s(Math.abs(x.e), "point")} de troll de ${x.e > 0 ? "plus" : "moins"} qu'avec ses autres champions.` }, false, note);
 function retours() {                                     // the cursed champions played this week
   const l = D.folk.filter(x => x.sem); $("#retours").closest("section").hidden = !l.length; if (!l.length) return;
   $("#h-ret").textContent = l.length > 1 ? "Ils sont de retour" : "Il est de retour";
@@ -292,12 +297,14 @@ function fiche(i) {
   const co = D.duos.filter(d => d[0] === i || d[1] === i).map(d => [d[0] === i ? d[1] : d[0], d[2], d[3]]).sort((a, b) => b[2] / b[1] - a[2] / a[1]);
   const siens = D.film.filter(g => juges(g).length > 1 && juges(g).some(q => q.p === i)), par = new Map(); siens.forEach(g => { const p = pireDe(g).p; par.set(p, (par.get(p) || 0) + 1); });
   const acc = [...par].sort((a, b) => b[1] - a[1]), semD = dernier.troll === i ? "Troll de la semaine" : dernier.mvp === i ? "Le moins troll de la semaine" : x ? x.verdict : "";
-  const maudits = D.folk.filter(l => l.p === i), maxF = x ? Math.max(...C.flatMap(p => Object.values(p.sem.fac).map(Math.abs))) * 1.04 : 1;
+  const casier = D.folk.filter(l => l.p === i).map(l => legende(l, false, etiquette("maudit", l.s > 50 ? "Traumatisant" : "Légende"))).join("")
+    + (j.louche ? dossier(j.louche, champ(j.louche.c), etiquette("non", "À lui interdire")) : "") + (j.sur ? dossier(j.sur, champ(j.sur.c), etiquette("oui", "À lui laisser")) : "");
+  const maxF = x ? Math.max(...C.flatMap(p => Object.values(p.sem.fac).map(Math.abs))) * 1.04 : 1;
   $("#fiche").innerHTML = `<div class="fiche" style="--halo:${j.halo}"><div class="portrait">${corps(i, x ? x.score > 50 : false)}</div><div><h1 style="--l:${j.nom.length}">${nom(i)}</h1>`
     + (x ? `<p class="mot">${semD}, ${f(x.score)} de score de troll, soit ${f(x.note).replace(",0", "")}/20</p>${x.avis ? `<p class="avis">${esc(x.avis)}</p>` : ""}
       <dl class="chiffres"><div><dt>Bilan</dt><dd>${x.v}–${x.n - x.v}<small>${s(x.n, "game")}</small></dd></div><div><dt>KDA</dt><dd>${f(x.ratio, 2)}<small>${x.kda.map(v => f(v)).join(" / ")}</small></dd></div><div><dt>Pire du groupe</dt><dd>${x.pire}<small>sur ${s(x.pg, "game")}</small></dd></div><div><dt>Présence en fight</dt><dd>${x.kp} %<small>${x.dpm.toLocaleString("fr-FR")} dégâts/min</small></dd></div></dl>`
       : `<p class="mot">${j.hors ? `${s(j.hors, "game")} cette semaine, il en faut ${D.mini} pour être jugé.` : "Aucune game de groupe cette semaine."}</p><p class="avis">${j.derj > 1 ? `Dernière apparition le ${j.der}, il y a ${j.derj} jours.` : `Vu pour la dernière fois le ${j.der}.`}</p>`)
-    + `</div></div>${maudits.length ? `<section class="bloc"><h2>${maudits.length > 1 ? "Ses champions traumatisants" : "Son champion traumatisant"}</h2><div class="legendes peu">${maudits.map(l => legende(l, false)).join("")}</div></section>` : ""}<section class="bloc"><h2>Sa saison</h2><p class="aide">${s(j.tot, "game")} de groupe, ${Math.round(100 * j.vtot / j.tot)} % de victoires, ${j.titres ? s(j.titres, "titre") + " de troll" : "aucun titre de troll"}. Zone sombre : l'écart entre le plus propre et le plus troll du groupe.</p>${D.sem.some(q => q.q[i] && q.q[i][1] !== null) ? courbe(i) : `<p class="aide">Jamais ${D.mini} games dans la même semaine : pas encore de score.</p>`}</section><div class="deux"><div>`
+    + `${BUREAU ? `<a class="outil" href="${BUREAU}?contre=${encodeURIComponent(j.cle)}">Déposer une plainte contre ${nom(i)}</a>` : ""}</div></div>${j.lore ? `<section class="bloc rumeurs"><h2>Ce qui se dit sur le Discord</h2>${j.lore.map(l => `<p>${esc(l)}</p>`).join("")}</section>` : ""}${casier ? `<section class="bloc"><h2>Ses champions</h2><p class="aide">À lui interdire ou à lui laisser : au moins cinq games sur le champion depuis la S1, comparées à toutes ses autres.</p><div class="legendes">${casier}</div></section>` : ""}<section class="bloc"><h2>Sa saison</h2><p class="aide">${s(j.tot, "game")} de groupe, ${Math.round(100 * j.vtot / j.tot)} % de victoires, ${j.titres ? s(j.titres, "titre") + " de troll" : "aucun titre de troll"}. Zone sombre : l'écart entre le plus propre et le plus troll du groupe.</p>${D.sem.some(q => q.q[i] && q.q[i][1] !== null) ? courbe(i) : `<p class="aide">Jamais ${D.mini} games dans la même semaine : pas encore de score.</p>`}</section><div class="deux"><div>`
     + (x ? `<section><h2>Sa facture</h2><div class="perso-fac">${Object.entries(x.fac).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span>${COURT[k]}</span>${barre(v, maxF)}`).join("")}</div></section>` : "")
     + (acc.length ? `<section><h2>Qui a coulé ses games ?</h2><p class="aide">Le pire du groupe dans ses ${siens.length} games à plusieurs de la semaine.</p><div class="liste">${acc.map(([p, n]) => `<div>${tete(p)}<b>${nom(p)}</b><span class="rail"><i style="width:${100 * n / siens.length}%;background:${p === i ? "var(--neutre)" : "var(--rouge)"}"></i></span><em>${n} fois</em></div>`).join("")}</div></section>` : "") + "</div><div>"
     + (co.length ? `<section><h2>Avec qui ça gagne</h2><p class="aide">Toute la saison, à partir de 15 games ensemble. Le trait marque 50 %.</p><div class="liste">${co.map(([p, n, v]) => `<div data-tip="${v} victoires sur ${n}" tabindex="0">${tete(p)}<b>${nom(p)}</b><span class="rail"><i style="width:${100 * v / n}%;background:${teinte((.5 - v / n) / .13)}"></i><u style="left:50%"></u></span><em>${Math.round(100 * v / n)} %</em></div>`).join("")}</div></section>` : "") + "</div></div>";
@@ -320,7 +327,9 @@ function saison() {
   const svg = $("#saison"); svg.setAttribute("viewBox", `0 0 ${l} ${h}`); svg.style.width = l + "px"; svg.style.height = h + "px"; svg.innerHTML = o;
   $$(".lien", svg).forEach(g => activer(g, () => { location.hash = "joueur-" + ancre(+g.dataset.j); }));
   duos(petit); perdus(); records();
-  $("#legendes").closest("section").hidden = !D.folk.length; $("#legendes").innerHTML = D.folk.map(l => legende(l, false)).join("") + '<div class="legende libre"><h3>Place libre</h3><p class="joke">Un autre champion a traumatisé le groupe ? Les dénonciations se font sur le Discord.</p></div>';
+  $("#legendes").closest("section").hidden = !D.folk.length; $("#legendes").innerHTML = D.folk.map(l => legende(l, false)).join("") + '<div class="legende libre"><h3>Place libre</h3><p class="joke">Un autre champion a traumatisé le groupe ?${BUREAU ? "" : " Les dénonciations se font sur le Discord."}</p>' + (BUREAU ? `<a class="outil" href="${BUREAU}?type=champion">Le dénoncer</a>` : "") + "</div>";
+  const louches = D.joueurs.flatMap(j => j.louche || []).sort((a, b) => b.e - a.e);
+  $("#suspects").closest("section").hidden = !louches.length; $("#suspects").innerHTML = louches.map(x => dossier(x, `${champ(x.c)} par ${D.joueurs[x.p].nom}`)).join("");
 }
 function duos(petit) {
   const J = [...new Set(D.duos.flatMap(d => [d[0], d[1]]))].sort((a, b) => D.joueurs[b].tot - D.joueurs[a].tot), M = {}; D.duos.forEach(([a, b, n, v]) => { M[a + "," + b] = M[b + "," + a] = [n, v]; });
@@ -342,7 +351,19 @@ function perdus() {
   $("#h-per").closest("section").hidden = !l.length;
   $("#perdus").innerHTML = l.map(([j, i]) => `<div style="--t:${Math.round(Math.max(70, 176 - j.derj * 1.7))}px;--o:${Math.max(.6, 1 - j.derj / 160).toFixed(2)}">${corps(i, false)}<b>${nom(i)}</b><small>depuis ${j.derj} jours<br>${s(j.tot, "game")}, ${Math.round(100 * j.vtot / j.tot)} % de victoires</small></div>`).join("");
 }
-const records = () => { $("#records").innerHTML = D.records.map(r => `<div><h3>${esc(r.t)}</h3><p class="v">${esc(r.v)} <small>${esc(r.u)}</small></p><p>${tete(r.p)} ${nom(r.p)}</p><p>${r.c ? `${esc(champ(r.c))}, ${r.kda}, ` : "jusqu'au "}${r.d}</p></div>`).join(""); };
+const records = () => { $("#records").innerHTML = D.records.map(r => `<div><h3>${esc(r.t)}</h3><p class="v">${esc(r.v)} <small>${esc(r.u)}</small></p><p>${tete(r.p)} ${nom(r.p)}</p><p>${r.c ? `${esc(surnom(r.p, r.c))}, ${r.kda}, ` : "jusqu'au "}${r.d}</p></div>`).join(""); };
+
+/* ------------------------------------------------------------------ public complaints, newest first (Supabase, same base as the vote) */
+let plaintes = [];
+const placard = () => { $("#plaintes").hidden = !plaintes.length || D.semaine !== DERNIERE; };
+async function bureau() {
+  const c = window.TROLL_CONFIG; if (!BUREAU || !c) return;
+  const r = await fetch(c.supabaseUrl + "/rest/v1/rpc/registre_pleurs", { headers: { apikey: c.supabaseCle } }); if (!r.ok) return;
+  plaintes = (await r.json()).slice(0, 3);
+  $("#pieces").innerHTML = plaintes.map(d => `<article class="piece"><header><span>N° ${d.id}</span></header><h3>${esc(d.type === "champion" ? `${d.champion} par ${d.cible}` : d.cible ? `Contre ${d.cible}` : { idee: "Idée", avis: "Avis" }[d.type] || "Message")}</h3><p>${esc(d.texte)}</p>${d.reponse ? `<p class="reponse">${esc(d.reponse)}</p>` : ""}<small>Déposé par ${esc(d.auteur || "un anonyme")}</small></article>`).join("");
+  if (D) placard();   // otherwise charger() does it
+}
+bureau().catch(() => {});   // the report never depends on it
 
 /* ------------------------------------------------------------------ tooltip, routing, loading */
 const tip = $("#tip");
@@ -379,7 +400,7 @@ async function charger(n) {
   history.replaceState(null, "", (n === DERNIERE ? location.pathname : "?s=" + n) + location.hash);   // the address of an older week can be shared
   $("#h-film").closest("section").hidden = !D.film.length; ["#facture", "#table"].forEach(id => { $(id).closest("section").hidden = !C.length; });
   $("#jouer").hidden = !C.some(j => j.pied);
-  filtres(); if (C.length) facture(); pire(); trophees(); retours(); prono(); table(); route(false);
+  filtres(); if (C.length) facture(); pire(); trophees(); retours(); prono(); table(); placard(); route(false);
 }
 addEventListener("hashchange", () => route(true));
 let larg = innerWidth; addEventListener("resize", () => { if (innerWidth !== larg) { larg = innerWidth; clearTimeout(route.t); route.t = setTimeout(() => route(false), 150); } });

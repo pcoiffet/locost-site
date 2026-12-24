@@ -4,12 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Troll du mois</title>
+<script>
+// Discord n'accepte que cette adresse de retour : une connexion partie du Bureau des pleurs y repasse aussitôt, jetons compris.
+try {
+  if (sessionStorage.getItem("bureau-retour") && /[#?&](access_token|code|error)=/.test(location.hash + location.search)) location.replace("/qui-ma-troll/bureau-des-pleurs/" + location.search + location.hash);
+  sessionStorage.removeItem("bureau-retour");
+} catch (e) { /* sans mémoire locale, la connexion reste sur cette page */ }
+</script>
 <meta name="description" content="Le groupe désigne le plus gros troll du mois sur League of Legends.">
 <link rel="icon" href="/assets/images/locost-gris.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=05f549d1">
+<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=b92912cf">
 <link rel="stylesheet" href="/qui-ma-troll/troll-du-mois/troll-du-mois.css?v=2">
 </head>
 <body>
@@ -17,7 +24,7 @@
   <a class="sortie" href="/">‹ locost.fr</a>
   <a class="marque" href="/qui-ma-troll/">Qui troll qui&nbsp;?</a>
   <nav class="onglets" aria-label="Pages du rapport">
-    <a href="/qui-ma-troll/#semaine">La semaine</a><a href="/qui-ma-troll/#joueurs">Les joueurs</a><a href="/qui-ma-troll/#saison">La saison</a><a href="/qui-ma-troll/troll-du-mois/" aria-current="page">Troll du mois</a>
+    <a href="/qui-ma-troll/#semaine"><span class="long">La semaine</span><span class="court">Semaine</span></a><a href="/qui-ma-troll/#joueurs"><span class="long">Les joueurs</span><span class="court">Joueurs</span></a><a href="/qui-ma-troll/#saison"><span class="long">La saison</span><span class="court">Saison</span></a><a href="/qui-ma-troll/troll-du-mois/" aria-current=page>Troll du mois</a><a href="/qui-ma-troll/bureau-des-pleurs/"><span class="long">Bureau des pleurs</span><span class="court">Pleurs</span></a>
   </nav>
   <a class="bouton-info" href="/qui-ma-troll/#info">Info</a>
 </header>

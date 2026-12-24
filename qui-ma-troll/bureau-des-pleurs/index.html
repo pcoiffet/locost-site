@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Le Bureau des pleurs : page écrite ici. Son menu et ses styles de base (menu.css, rapport.css) viennent du rapport, leurs ?v= sont remis à jour par publier_locost.py. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bureau des pleurs · Qui troll qui ?</title>
+<meta name="description" content="Se plaindre d'un joueur, dénoncer un champion, proposer une idée pour le rapport.">
+<link rel="icon" href="/assets/images/locost-gris.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=b92912cf">
+<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=0cc5eab2">
+<link rel="stylesheet" href="/qui-ma-troll/bureau-des-pleurs/bureau.css?v=1">
+</head>
+<body>
+<header class="tete">
+  <a class="sortie" href="/">‹ locost.fr</a>
+  <a class="marque" href="/qui-ma-troll/">Qui troll qui&nbsp;?</a>
+  <nav class="onglets" aria-label="Pages du rapport">
+    <a href="/qui-ma-troll/#semaine"><span class="long">La semaine</span><span class="court">Semaine</span></a><a href="/qui-ma-troll/#joueurs"><span class="long">Les joueurs</span><span class="court">Joueurs</span></a><a href="/qui-ma-troll/#saison"><span class="long">La saison</span><span class="court">Saison</span></a><a href="/qui-ma-troll/troll-du-mois/">Troll du mois</a><a href="/qui-ma-troll/bureau-des-pleurs/" aria-current=page><span class="long">Bureau des pleurs</span><span class="court">Pleurs</span></a>
+  </nav>
+  <a class="bouton-info" href="/qui-ma-troll/#info">Info</a>
+</header>
+<main class="large bureau">
+  <h1 class="h-page">Bureau des pleurs</h1>
+  <p class="aide">Une plainte contre un joueur, un champion à dénoncer, une idée pour le rapport : tout est lu. La réponse dépend de l'humeur du guichet.</p>
+  <p class="avis-guichet" id="etat" role="status" hidden></p>
+
+  <div class="guichet">
+    <form id="depot" novalidate>
+      <fieldset class="choix-type"><legend>C'est pour quoi&nbsp;?</legend><div class="filtre" id="types"></div></fieldset>
+      <fieldset id="bloc-cible"><legend id="l-cible">Contre qui&nbsp;?</legend><div class="filtre" id="cibles"></div></fieldset>
+      <div class="champ" id="bloc-champion"><label for="champion">Avec quel champion&nbsp;?</label><input id="champion" list="champions" maxlength="30" autocomplete="off"><datalist id="champions"></datalist></div>
+      <div class="champ"><label for="texte" id="l-texte">Les faits</label><textarea id="texte" rows="5" maxlength="600"></textarea><small id="reste">600 caractères</small></div>
+      <label class="case"><input type="checkbox" id="anonyme"><span>Rester anonyme<small>Le pseudo Discord n'apparaît nulle part sur le site. BetifyBlackjack, qui tient la base, peut quand même le retrouver.</small></span></label>
+      <p class="erreur" id="erreur" role="alert" hidden></p>
+      <div class="actions"><button type="submit" class="deposer" id="deposer">Déposer</button><span id="compte"></span></div>
+    </form>
+    <aside class="accuse" id="accuse" aria-live="polite"></aside>
+  </div>
+
+  <section id="miens" aria-labelledby="h-miens" hidden><h2 id="h-miens">Mes dossiers</h2><div class="dossiers" id="liste-miens"></div></section>
+  <section id="registre" aria-labelledby="h-reg" hidden><h2 id="h-reg">Le registre</h2><p class="aide">Les dossiers rendus publics, avec la réponse du guichet.</p><div class="dossiers" id="liste-registre"></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
+<script src="/qui-ma-troll/bureau-des-pleurs/bureau.js?v=1"></script>
+</body>
+</html>

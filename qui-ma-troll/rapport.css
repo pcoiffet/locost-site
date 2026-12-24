@@ -24,6 +24,7 @@ button:active:not(.corps) { scale: .96; }
 .large { width: min(1180px, 100%); margin-inline: auto; padding-inline: 20px; }
 .page > section, #p-saison section { margin-block: clamp(56px, 8vw, 104px); }
 .aide { color: var(--gris); max-width: 66ch; margin-top: 10px; text-wrap: pretty; }
+.aide a { color: var(--or); text-underline-offset: 3px; } .aide a:hover { color: var(--encre); }
 .scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--ligne) transparent; }
 svg { display: block; font-family: var(--texte); }
 svg text { fill: var(--sourd); font-size: var(--txt-axe); }
@@ -212,7 +213,20 @@ footer { color: var(--sourd); font-size: var(--txt-note); padding-block: 24px 10
 .legende h3 { font-family: var(--titre); line-height: 1.2; text-wrap: balance; margin-top: 8px; }
 .legende .bilan { margin-top: 8px; font-weight: 600; } .legende .bilan b { display: block; font-size: var(--txt-chiffre); line-height: 1.2; }
 .legende .joke { font-style: italic; margin-top: 8px; text-wrap: pretty; } .legende small { display: block; color: var(--gris); font-size: var(--txt-note); margin-top: 8px; }
-.legende.libre { justify-content: center; text-align: center; background: none; border: 2px dashed var(--trait); } .legende.libre::after { content: none; }
+.legende.libre { justify-content: center; text-align: center; background: none; border: 2px dashed var(--trait); } .legende.libre::after { content: none; } .legende.libre .outil { margin: 18px auto 0; }
+.fiche .outil { margin-top: 18px; }
+/* a file from the Bureau des pleurs, here and on its own page */
+.dossiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-top: 24px; align-items: start; }
+.piece { padding: 18px 20px 20px; border-radius: 14px; background: var(--nuit2); }
+.piece header { display: flex; justify-content: space-between; gap: 12px; color: var(--gris); font-size: var(--txt-note); }
+.piece header b { flex: none; color: var(--or); } .piece header b.fait { color: var(--bleu); } .piece header b.classe { color: var(--sourd); }
+.piece h3 { margin-top: 8px; }
+.piece p { margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere; }
+.piece .reponse { padding-top: 10px; border-top: 1px solid var(--trait); font-style: italic; }
+.piece small { display: block; margin-top: 10px; color: var(--gris); font-size: var(--txt-note); }
+.etiquette { position: absolute; top: 14px; left: 14px; padding: 4px 12px; border-radius: 14px; background: var(--nuit); color: var(--or); font-weight: 700; font-size: var(--txt-note); }
+.etiquette.non { background: var(--rouge); color: var(--nuit); } .etiquette.oui { background: var(--bleu); color: var(--nuit); }
+.rumeurs p { font-size: var(--txt-inter); line-height: 1.4; max-width: 44ch; margin-top: 18px; text-wrap: pretty; }
 .legendes.peu { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 370px)); }
 .episode { color: var(--or); }
 @media (max-width: 720px) {                             /* a row to swipe: stacked, the seven files would take four screens */

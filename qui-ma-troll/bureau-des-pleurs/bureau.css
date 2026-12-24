@@ -1,0 +1,50 @@
+/* Le Bureau des pleurs. Couleurs, polices, .filtre, .portrait et .piece viennent de rapport.css. */
+.bureau { padding-block: 36px 60px; }
+.bureau section { margin-top: clamp(56px, 8vw, 96px); }
+.guichet { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px 64px; align-items: start; margin-top: 36px; }
+fieldset { border: 0; margin: 0 0 26px; padding: 0; }
+legend, .champ label { padding: 0; font-weight: 700; font-size: var(--txt-fort); }
+.bureau .filtre { margin: 12px 0 0; }
+.filtre label { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 16px; border-radius: 22px; background: var(--nuit2); color: var(--gris); font-weight: 600; font-size: var(--txt-note); cursor: pointer; }
+.filtre label:has(.tete-j) { padding: 5px 14px 5px 6px; }
+.filtre label:hover { color: var(--encre); background: var(--survol); }
+.filtre label:has(:checked) { background: var(--encre); color: var(--nuit); }
+.filtre label:has(:focus-visible) { outline: 2px solid var(--or); outline-offset: 3px; }
+.filtre input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.champ { margin-bottom: 26px; }
+.champ label { display: block; }
+.champ input, .champ textarea { display: block; width: 100%; margin-top: 12px; padding: 12px 16px; border: 1px solid var(--trait); border-radius: 12px; background: var(--nuit2); color: var(--encre); font: inherit; }
+.champ textarea { resize: vertical; min-height: 132px; }
+.champ input { max-width: 340px; }
+.champ ::placeholder { color: var(--sourd); opacity: 1; }
+.champ small, .case small { display: block; color: var(--gris); font-size: var(--txt-note); }
+.champ small { margin-top: 6px; }
+.case { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-weight: 600; }
+.case small { font-weight: 400; max-width: 52ch; }
+.case input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--or); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 26px; color: var(--gris); font-size: var(--txt-note); }
+.actions span button { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.deposer { min-height: 50px; padding: 10px 28px; border-radius: 25px; background: var(--or); color: var(--nuit); font-weight: 700; }
+.deposer:hover:not(:disabled) { background: var(--encre); }
+.deposer:disabled { background: var(--nuit3); color: var(--sourd); cursor: default; }
+.erreur { margin-top: 20px; color: var(--feu); font-weight: 600; }
+.avis-guichet { margin-top: 22px; padding: 14px 18px; border-radius: 12px; background: var(--nuit3); font-weight: 600; max-width: 66ch; }
+
+/* the accused, crying as soon as he is named */
+.accuse { position: sticky; top: 92px; text-align: center; }
+.accuse .portrait { aspect-ratio: 1; max-height: none; height: auto; }
+.accuse h2 { font-size: var(--txt-inter); margin-top: 4px; overflow-wrap: anywhere; }
+.accuse p { color: var(--gris); margin-top: 8px; text-wrap: balance; }
+.accuse .preuve { color: var(--encre); font-weight: 600; }
+.accuse .preuve b { display: block; font-size: var(--txt-chiffre); line-height: 1.2; }
+.tampon { position: absolute; left: 50%; top: 56%; padding: 6px 18px; border: 4px solid var(--rouge); border-radius: 8px; color: var(--rouge); background: rgba(8, 11, 19, .78);
+  font: 700 var(--txt-inter)/1.2 var(--titre); white-space: nowrap; transform: translate(-50%, -50%) rotate(-12deg); }
+.tampon.frappe { animation: frapper .4s cubic-bezier(.2, 1, .3, 1) both; }
+@keyframes frapper { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.8); opacity: 0; } }
+
+@media (max-width: 900px) {
+  .guichet { grid-template-columns: minmax(0, 1fr); }
+  .accuse { position: static; } .accuse .portrait { height: 250px; aspect-ratio: auto; }
+}
+@media (max-width: 720px) { .bureau { padding-block: 18px 40px; } .bureau #cibles { margin-inline: -20px; } .bureau #types { flex-wrap: wrap; padding: 0; } .filtre label { flex: none; } .champ input { max-width: none; } }
+@media (prefers-reduced-motion: reduce) { .tampon.frappe { animation: none; } }

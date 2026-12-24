@@ -15,9 +15,12 @@
 .onglets a { color: #b4bccb; font-weight: 600; padding: 9px 14px; border-radius: 8px; white-space: nowrap; }
 .onglets a:hover { color: #f3f1ec; }
 .onglets a[aria-current] { color: #f3f1ec; background: #1c2436; }
+.onglets .court { display: none; }
+@media (max-width: 1040px) { .onglets .long { display: none; } .onglets .court { display: inline; } }
 @media (max-width: 720px) {
   .tete { position: static; padding-block: 0; gap: 12px; }
   .onglets { position: fixed; inset: auto 0 0; z-index: 40; gap: 0; background: #0f1421; border-top: 1px solid #232b3d;
     padding: 6px 6px max(6px, env(safe-area-inset-bottom, 0px)); }
-  .onglets a { flex: 1; min-width: 0; text-align: center; padding: 11px 2px; font-size: .92rem; }
+  .onglets a { flex: 1 0 auto; text-align: center; padding: 11px 5px; font-size: .92rem; }
 }
+@media (max-width: 350px) { .onglets a { padding-inline: 3px; font-size: .8rem; } }

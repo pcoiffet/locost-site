@@ -10,15 +10,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=05f549d1">
-<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=0378c5ff">
+<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=b92912cf">
+<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=0cc5eab2">
 </head>
-<body>
+<body data-bureau="1">
 <header class="tete">
   <a class="sortie" href="/">‹ locost.fr</a>
   <a class="marque" href="#semaine">Qui troll qui&nbsp;?</a>
   <nav class="onglets" aria-label="Pages du rapport">
-    <a href="#semaine">La semaine</a><a href="#joueurs">Les joueurs</a><a href="#saison">La saison</a><a href="/qui-ma-troll/troll-du-mois/">Troll du mois</a>
+    <a href="#semaine"><span class="long">La semaine</span><span class="court">Semaine</span></a><a href="#joueurs"><span class="long">Les joueurs</span><span class="court">Joueurs</span></a><a href="#saison"><span class="long">La saison</span><span class="court">Saison</span></a><a href="/qui-ma-troll/troll-du-mois/">Troll du mois</a><a href="/qui-ma-troll/bureau-des-pleurs/"><span class="long">Bureau des pleurs</span><span class="court">Pleurs</span></a>
   </nav>
   <button type="button" class="bouton-info" id="ouvre-info" aria-haspopup="dialog">Info</button>
 </header>
@@ -72,6 +72,12 @@
     <div class="vitrine" id="trophees"></div>
   </section>
 
+  <section class="large" aria-labelledby="h-bur" id="plaintes" hidden>
+    <h2 id="h-bur">Au bureau des pleurs</h2>
+    <p class="aide">Les derniers dossiers rendus publics. <a href="/qui-ma-troll/bureau-des-pleurs/">Déposer le sien</a>, c'est gratuit.</p>
+    <div class="dossiers" id="pieces"></div>
+  </section>
+
   <section class="large" aria-labelledby="h-prono">
     <h2 id="h-prono"></h2>
     <p class="aide">La cote vient de la saison : semaines classées divisées par titres de troll. Le pari reste sur cet appareil et le résultat tombe avec le rapport suivant.</p>
@@ -112,6 +118,11 @@
       <p class="aide">Le groupe n'a rien oublié. Leur dossier complet, sur toutes les games de groupe depuis la S1.</p>
       <div class="legendes" id="legendes"></div>
     </section>
+    <section aria-labelledby="h-sus">
+      <h2 id="h-sus">Les suspects</h2>
+      <p class="aide">Pas encore des légendes, mais les chiffres les accusent : au moins cinq games depuis la S1, plus de la moitié perdues, et un score de troll nettement plus haut qu'avec les autres champions du même joueur.</p>
+      <div class="legendes" id="suspects"></div>
+    </section>
     <section aria-labelledby="h-per">
       <h2 id="h-per">Perdus dans l'espace</h2>
       <p class="aide">Plus de game de groupe depuis au moins deux semaines. Plus ça dure, plus ils s'éloignent.</p>
@@ -131,6 +142,7 @@
 </dialog>
 <div id="tip" role="status" hidden></div>
 <script type="application/json" id="semaines">[{"n": 1, "page": "/qui-ma-troll/archives/S1/"}, {"n": 2, "page": "/qui-ma-troll/archives/S2/"}, {"n": 3, "page": "/qui-ma-troll/archives/S3/"}, {"n": 4, "page": "/qui-ma-troll/archives/S4/"}, {"n": 5}, {"n": 6}, {"n": 7}, {"n": 8}, {"n": 9}, {"n": 10}, {"n": 11}, {"n": 12}]</script>
-<script src="/qui-ma-troll/rapport.js?v=4776868b"></script>
+<script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
+<script src="/qui-ma-troll/rapport.js?v=4c76c30c"></script>
 </body>
 </html>
