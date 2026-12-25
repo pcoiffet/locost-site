@@ -16,11 +16,12 @@ try {
 <link rel="icon" href="/assets/images/locost-gris.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="/qui-ma-troll/menu.css?v=b92912cf">
-<link rel="stylesheet" href="/qui-ma-troll/troll-du-mois/troll-du-mois.css?v=2">
+<link rel="stylesheet" href="/qui-ma-troll/troll-du-mois/troll-du-mois.css?v=3">
 </head>
 <body>
+<canvas id="etoiles" aria-hidden="true"></canvas>
 <header class="tete">
   <a class="sortie" href="/">‹ locost.fr</a>
   <a class="marque" href="/qui-ma-troll/">Qui troll qui&nbsp;?</a>
@@ -31,7 +32,7 @@ try {
 </header>
 <div class="app" id="app">
   <header class="haut">
-    <div class="marque"><b>TROLL DU MOIS</b><span id="mois"></span></div>
+    <div class="marque"><b>Troll du mois</b><span id="mois"></span></div>
     <div class="compteur" id="compteur" aria-live="polite"></div>
     <div class="compte-discord" id="compte"></div>
   </header>
@@ -70,6 +71,6 @@ try {
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
-<script src="/qui-ma-troll/troll-du-mois/troll-du-mois.js?v=1"></script>
+<script src="/qui-ma-troll/troll-du-mois/troll-du-mois.js?v=2"></script>
 </body>
 </html>

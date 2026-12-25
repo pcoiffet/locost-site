@@ -154,7 +154,7 @@ function scene(stage, j, sens, anime, pleure, tampon) {
   w.append(el("div", "aura"), el("div", "anneau"), t, el("div", "ombre"));
   if (tampon) w.append(el("div", "tampon", "Désigné"));
   stage.append(w);
-  $("app").style.setProperty("--halo", j.halo || "#c8aa6e");
+  $("app").style.setProperty("--halo", j.halo || "#d9b873");
 }
 const sceneVote = (j, sens, anime) => { const mien = monVote === j.cle; scene($("stage"), j, sens, anime, mien, mien); };
 
@@ -360,13 +360,13 @@ function afficherEtape() {
   o.classList.toggle("gagnant", e.type === "gagnant");
   const bloc = el("div", "rev-etape"); corps.append(bloc);
   if (e.type === "roulement") {
-    o.style.setProperty("--halo", "#c8aa6e");
+    o.style.setProperty("--halo", "#d9b873");
     bloc.append(el("p", "rev-place", "Roulement de tambour"), el("p", "rev-roulement", `Et le Troll ${de(d.titre)} est…`), el("p", "rev-points", "• • •"));
     setTimeout(() => { if (etapes[etape] === e) suite(); }, calme ? 1500 : 5200);
     return;
   }
   const j = e.j;
-  o.style.setProperty("--halo", e.type === "gagnant" ? "#e8545b" : (j.halo || "#c8aa6e"));
+  o.style.setProperty("--halo", e.type === "gagnant" ? "#f4594a" : (j.halo || "#d9b873"));
   bloc.append(el("p", "rev-place", e.type === "gagnant" ? "Troll du mois" : `${e.rang}e place`));
   const perso = el("div", "rev-perso");
   if (j.avatar) { const img = el("img"); img.src = e.type === "gagnant" && j.pleure ? j.pleure : j.avatar; img.alt = j.nom; perso.append(img); }
@@ -490,3 +490,36 @@ async function chargerMonVote() {
   if (J.length && i >= 0) { sceneVote(J[i], 1, false); bouton(); rendreMotif(); points(); }
 }
 demarrer();
+
+// ---------- Ciel étoilé, le même que derrière le rapport (rapport.js) ----------
+(function ciel() {
+  const toile = $("etoiles"), c = toile.getContext("2d"), hasard = (a, b) => a + Math.random() * (b - a);
+  let etoiles = [], filante = null, prochaine = hasard(7, 16), avant = 0, large = 0, haut = 0, impair = false;
+  function semer() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    large = innerWidth; haut = Math.max(innerHeight, screen.height || 0);
+    toile.width = large * dpr; toile.height = haut * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    etoiles = Array.from({ length: Math.round(large * haut / 5200) }, () => [hasard(0, large), hasard(0, haut), hasard(.3, 1.4), hasard(0, 6.3)]);
+  }
+  function dessiner(t) {
+    const dt = Math.min(.07, t - avant); avant = t;
+    c.clearRect(0, 0, large, haut); c.fillStyle = "#dfe6f5";
+    for (const [x, y, r, p] of etoiles) { c.globalAlpha = Math.max(0, .28 + .3 * Math.sin(t * .8 + p)); c.fillRect(x, y, r, r); }
+    c.globalAlpha = 1;
+    if (calme) return;
+    if (!filante && t > prochaine) {
+      const sens = Math.random() < .5 ? 1 : -1, angle = hasard(.15, .55), v = hasard(900, 1400);
+      filante = { x: sens > 0 ? hasard(0, large * .5) : hasard(large * .5, large), y: hasard(-40, innerHeight * .35), dx: sens * Math.cos(angle), dy: Math.sin(angle), v, age: 0, vie: hasard(.6, 1.1), queue: hasard(90, 170) };
+    }
+    if (!filante) return;
+    const f = filante; f.age += dt; f.x += f.dx * f.v * dt; f.y += f.dy * f.v * dt;
+    if (f.age >= f.vie) { filante = null; prochaine = t + hasard(7, 16); return; }
+    const fondu = Math.max(0, Math.min(1, f.age / .12, (f.vie - f.age) / .35)), qx = f.x - f.dx * f.queue, qy = f.y - f.dy * f.queue;
+    const g = c.createLinearGradient(f.x, f.y, qx, qy);
+    g.addColorStop(0, `rgba(255, 255, 255, ${.9 * fondu})`); g.addColorStop(1, "rgba(255, 255, 255, 0)");
+    c.strokeStyle = g; c.lineWidth = 1.6; c.lineCap = "round"; c.beginPath(); c.moveTo(f.x, f.y); c.lineTo(qx, qy); c.stroke();
+  }
+  semer(); dessiner(1);
+  addEventListener("resize", () => { if (innerWidth !== large || innerHeight > haut) { semer(); dessiner(avant); } });
+  if (!calme) requestAnimationFrame(function image(ms) { impair = !impair; if (impair) dessiner(ms / 1000); requestAnimationFrame(image); });
+})();
