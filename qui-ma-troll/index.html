@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=b92912cf">
-<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=0df30e43">
+<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=ce87c0d4">
+<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=a3597096">
 </head>
 <body data-bureau="1">
 <canvas id="etoiles" aria-hidden="true"></canvas>
@@ -37,6 +37,7 @@
       <p class="sur" id="sur">Troll de la semaine</p>
       <h1 id="troll"></h1>
       <p class="pique" id="pique"></p>
+      <button type="button" class="outil" id="retour-semaine" hidden>Retour à la semaine</button>
     </div>
     <div id="corps"></div>
   </section>
@@ -167,9 +168,11 @@
   </div>
 </div>
 </dialog>
+<section class="urne" id="urne" aria-live="polite" aria-label="Vote" hidden></section>
 <div id="tip" role="status" hidden></div>
 <script type="application/json" id="semaines">[{"n": 1, "page": "/qui-ma-troll/archives/S1/"}, {"n": 2, "page": "/qui-ma-troll/archives/S2/"}, {"n": 3, "page": "/qui-ma-troll/archives/S3/"}, {"n": 4, "page": "/qui-ma-troll/archives/S4/"}, {"n": 5}, {"n": 6}, {"n": 7}, {"n": 8}, {"n": 9}, {"n": 10}, {"n": 11}, {"n": 12}]</script>
 <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
-<script src="/qui-ma-troll/rapport.js?v=a53a9565"></script>
+<script src="/qui-ma-troll/bandeau.js?v=76c50c02"></script>
+<script src="/qui-ma-troll/rapport.js?v=b6cacc5b"></script>
 </body>
 </html>

@@ -29,6 +29,7 @@ let W = 0, H = 0, Eh = 0, Eb = 0, mob = false, trou = { x: 0, y: 0, r: 0 }, astr
 
 function placer() {
   W = scene.clientWidth; mob = innerWidth <= 720;
+  if (vote.on) { placerVote(); return; }
   const n = C.length, sc = C.map(j => j.sem.score), haut = Math.max(...sc), bas = Math.min(...sc), etendue = Math.max(4, haut - bas);
   astres.forEach(a => a.el.remove());
   let ech;
@@ -61,7 +62,11 @@ function placer() {
       let max = W - 76; l.slice().reverse().forEach(a => { a.hx = Math.min(a.hx, max); max = a.hx - e; });
     }
   }
-  scene.style.setProperty("--h", H + "px");
+  installer();
+  if (n) axe(ech, haut, bas);
+}
+function installer() {                                  // size the canvas, then put everyone in place
+  $("#axe").innerHTML = ""; scene.style.setProperty("--h", H + "px");
   const dpr = Math.min(2, devicePixelRatio || 1), S2 = Math.ceil(trou.r * 3.7);   // the glow may spill past the scene: the canvas grows instead of cutting it
   Eh = Math.max(0, Math.ceil(S2 - trou.y)); Eb = Math.max(0, Math.ceil(trou.y + S2 - H));
   Object.assign(ciel.style, { top: -Eh + "px", height: H + Eh + Eb + "px" });
@@ -69,6 +74,7 @@ function placer() {
   disque = Array.from({ length: mob ? 150 : 280 }, () => ({ a: Math.random() * 6.283, d: 1.45 + Math.pow(Math.random(), 1.5) * 1.75, l: .1 + Math.random() * .4, e: Math.random() * 1.5 + .5 }));
   peindreHalo(); boucle.une = false;                     // the canvas was just cleared: redraw it once, even with reduced motion
   astres.forEach((a, i) => {
+    if (a.vote) { monterSuspect(a); return; }
     const el = a.el = document.createElement("button"), j = a.j;
     el.type = "button"; el.className = "corps" + (a.un ? " un" : "") + (mob && !a.un ? " ligne" + (i % 2 ? "" : " droite") : "");
     el.style.setProperty("--t", a.t + "px");
@@ -79,7 +85,6 @@ function placer() {
     saisir(a, D.joueurs.indexOf(j)); $("#corps").append(el);
     a.w = el.offsetWidth; a.hh = el.offsetHeight;
   });
-  if (n) axe(ech, haut, bas); else $("#axe").innerHTML = "";
   bouger(0, 0);                                         // everyone in place before the first animation frame
 }
 
@@ -143,39 +148,179 @@ function bouger(dt, t) {
       a.tps += dt; const k = Math.min(1, a.tps / .8); a.ang += dt * (4 + 14 * k); const d = a.d0 * (1 - k);
       a.x = trou.x + Math.cos(a.ang) * d; a.y = trou.y + Math.sin(a.ang) * d * .6; a.z = 1 - k; a.rot += dt * 900;
       if (a.tps > 1.7) Object.assign(a, { etat: "", x: a.hx, y: a.hy, vx: 0, vy: 0, rot: 0, z: .01 });
+    } else if (a.etat === "lance") {                    // thrown at the hole: nothing pulls it back
+      const dx = trou.x - a.x, dy = trou.y - a.y, d = Math.hypot(dx, dy) || 1, v = 1500 * dt;
+      if (d - v < trou.r * .9) { a.x = trou.x - dx / d * trou.r * .9; a.y = trou.y - dy / d * trou.r * .9; avaler(a); } else { a.x += dx / d * v; a.y += dy / d * v; a.rot += dt * 540; }
     } else if (a.etat !== "tenu") {
       const by = calme ? 0 : Math.sin(t * .9 + a.ph) * 7, k = 26, fr = 4.2;
       a.vx += ((a.hx - a.x) * k - a.vx * fr) * dt; a.vy += ((a.hy + by - a.y) * k - a.vy * fr) * dt;
       a.x += a.vx * dt; a.y += a.vy * dt; a.z = Math.min(1, a.z + dt * 2.5); a.rot += (Math.sin(t * .6 + a.ph) * (calme ? 0 : 2.5) + a.vx * .015 - a.rot) * Math.min(1, dt * 6);
-      if (!a.un && Math.hypot(a.x - trou.x, a.y - trou.y) < trou.r) avaler(a);
+      if (!a.un && !a.etat && Math.hypot(a.x - trou.x, a.y - trou.y) < trou.r) avaler(a);
     }
-    const dx = mob && !a.un ? (a.el.classList.contains("droite") ? a.w - a.t / 2 : a.t / 2) : a.w / 2, dy = mob && !a.un ? a.hh / 2 : a.t / 2;
+    const col = mob && !a.un && !a.vote, dx = col ? (a.el.classList.contains("droite") ? a.w - a.t / 2 : a.t / 2) : a.w / 2, dy = col ? a.hh / 2 : a.t / 2;
     a.el.style.transform = `translate(${(a.x - dx).toFixed(1)}px,${(a.y - dy).toFixed(1)}px) scale(${a.z.toFixed(3)})`;
     a.el.firstElementChild.style.transform = `rotate(${a.rot.toFixed(1)}deg)`;
-    if (!mob) { const pied = a.y - dy + a.hh * a.z; a.fil.setAttribute("d", a.etat === "avale" ? "" : `M${a.vrai},${a.p} L${a.vrai},${a.p - 16} L${a.x},${Math.min(a.p - 16, pied + 4)}`); }
+    if (a.fil) { const pied = a.y - dy + a.hh * a.z; a.fil.setAttribute("d", a.etat === "avale" ? "" : `M${a.vrai},${a.p} L${a.vrai},${a.p - 16} L${a.x},${Math.min(a.p - 16, pied + 4)}`); }
   }
 }
-function avaler(a) { a.etat = "avale"; a.tps = 0; a.ang = Math.atan2(a.y - trou.y, a.x - trou.x); a.d0 = Math.hypot(a.x - trou.x, a.y - trou.y); a.el.classList.remove("tenu"); }
+function avaler(a) { a.etat = "avale"; a.tps = 0; a.ang = Math.atan2(a.y - trou.y, a.x - trou.x); a.d0 = Math.hypot(a.x - trou.x, a.y - trou.y); a.el.classList.remove("tenu"); jete(a); }
 function saisir(a, i) {
   let depart = null, pistes = [], bouge = false;
-  a.el.addEventListener("pointerdown", e => { if (e.button) return; depart = [e.clientX, e.clientY, a.x, a.y]; bouge = false; pistes = []; });
+  a.el.addEventListener("pointerdown", e => { if (e.button) return; depart = [e.clientX, e.clientY, a.x, a.y]; bouge = false; pistes = []; a.el.setPointerCapture(e.pointerId); });   // captured at once: a quick flick leaves the figure before the next event
   a.el.addEventListener("pointermove", e => {
     if (!depart || a.etat === "avale") return; const dx = e.clientX - depart[0], dy = e.clientY - depart[1];
     if (!bouge && Math.hypot(dx, dy) < 6) return;
-    if (!bouge) { bouge = true; a.etat = "tenu"; a.el.setPointerCapture(e.pointerId); a.el.classList.add("tenu"); }
+    if (!bouge) { bouge = true; a.etat = "tenu"; a.el.classList.add("tenu"); }
     a.x = depart[2] + dx; a.y = depart[3] + dy; pistes.push([e.timeStamp, a.x, a.y]); pistes = pistes.slice(-6);
     if (Math.hypot(a.x - trou.x, a.y - trou.y) < trou.r * .8) { avaler(a); depart = null; }
   });
   const fin = () => {
-    if (depart && bouge && a.etat === "tenu") {
+    if (bouge && a.etat === "tenu") {
       a.etat = ""; a.el.classList.remove("tenu"); const p = pistes[0], q = pistes.at(-1), d = q && Math.max(16, q[0] - p[0]) / 1000;
-      if (q) { a.vx = Math.max(-2600, Math.min(2600, (q[1] - p[1]) / d)); a.vy = Math.max(-2600, Math.min(2600, (q[2] - p[2]) / d)); }
+      if (q) { a.vx = Math.max(-2600, Math.min(2600, (q[1] - p[1]) / d)); a.vy = Math.max(-2600, Math.min(2600, (q[2] - p[2]) / d));
+        const v = Math.hypot(a.vx, a.vy), ex = trou.x - a.x, ey = trou.y - a.y;
+        if (a.vote && v > 260 && (a.vx * ex + a.vy * ey) / (v * Math.hypot(ex, ey)) > .85) a.etat = "lance"; }   // a vote thrown towards the hole gets there
     }
     depart = null;
   };
   a.el.addEventListener("pointerup", fin); a.el.addEventListener("pointercancel", fin);
-  a.el.addEventListener("click", e => { if (bouge) { bouge = false; e.preventDefault(); } else location.hash = "joueur-" + ancre(i); });
+  a.el.addEventListener("click", e => { if (bouge) { bouge = false; e.preventDefault(); } else if (a.vote) presenter(a); else location.hash = "joueur-" + ancre(i); });
 }
+/* ------------------------------------------------------------------ the monthly vote: same scene, the suspects of the month, and whoever falls in the hole gets the vote */
+const VM = window.VOTE_MOIS, vote = { on: false, D: null, moi: null, motif: "", votants: null, enCours: false }, urne = $("#urne");
+const attente = { lire: () => { try { return sessionStorage.getItem("vote-attente"); } catch { return null; } }, garder: c => sessionStorage.setItem("vote-attente", c), oublier: () => { try { sessionStorage.removeItem("vote-attente"); } catch {} } };
+const suspect = cle => vote.D?.joueurs.find(j => j.cle === cle);
+const nomDe = cle => suspect(cle)?.nom || cle;
+const suspects = async () => vote.D ||= await fetch(`${RACINE}troll-du-mois/donnees/${VM.cle}.json`, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+function placerVote() {
+  astres.forEach(a => a.el.remove()); astres = [];
+  const L = vote.melange || [], n = L.length, haut = $(".titre").offsetHeight + (mob ? 8 : 22);
+  if (mob) {
+    const cols = n > 4 || n === 3 ? 3 : 2, t = Math.min(104, W / cols - 14), y0 = haut + 250;
+    trou = { x: W * .5, y: haut + 112, r: 62 };
+    astres = L.map((j, i) => { const reste = n - Math.floor(i / cols) * cols, k = Math.min(cols, reste); return { j, t, vote: true, hx: W * ((i % cols) + .5) / k, hy: y0 + t / 2 + Math.floor(i / cols) * (t + 62) }; });
+    H = y0 + Math.ceil(n / cols) * (t + 62) + 8;
+  } else {
+    H = Math.min(820, Math.max(700, innerHeight - 64)); trou = { x: Math.max(170, W * .19), y: H * .56, r: Math.min(140, W * .11) };
+    const rangs = n > 4 ? 2 : 1, cols = Math.ceil(n / rangs), x0 = trou.x + trou.r * 2.1, x1 = W - Math.max(30, (W - 1240) / 2), pas = (x1 - x0) / cols, y0 = haut + 34;
+    const t = Math.max(96, Math.min(190, pas - 24, (H - y0) / rangs - 84));
+    astres = L.map((j, i) => { const r = Math.floor(i / cols), k = r ? n - cols : cols; return { j, t, vote: true, hx: x0 + pas * ((i % cols) + .5 + (cols - k) / 2), hy: y0 + (H - y0) / rangs * (r + .5) - 34 + (i % 2 ? 14 : -8) }; });
+  }
+  installer();
+}
+function monterSuspect(a) {
+  const el = a.el = document.createElement("button"), j = a.j;
+  el.type = "button"; el.className = "corps suspect"; el.style.setProperty("--t", a.t + "px");
+  el.innerHTML = `<span class="pied"></span><span><b>${esc(j.nom)}</b><br><span class="pts">${f(j.score)}</span></span>`;
+  Object.assign(a, { x: a.hx, y: a.hy, vx: 0, vy: 0, z: 1, ph: Math.random() * 6.3, rot: 0, etat: "" });
+  habiller(a); saisir(a, -1); $("#corps").append(el); a.w = el.offsetWidth; a.hh = el.offsetHeight;
+}
+function habiller(a, frappe) {                          // the accused comes back in tears, stamped
+  const j = a.j, lui = vote.moi === j.cle, img = lui && j.pleure || j.avatar;
+  a.el.firstElementChild.innerHTML = (img ? `<img alt="" src="${esc(img)}">` : `<span class="initiale">${esc(j.nom[0].toUpperCase())}</span>`) + (lui ? `<span class="tampon-vote${frappe && !calme ? " frappe" : ""}">Désigné</span>` : "");
+  a.el.setAttribute("aria-label", `${j.nom}, ${f(j.score)} de score de troll ce mois-ci${lui ? ", désigné" : ""}. Ouvrir pour voter`);
+}
+function titresVote() {
+  const h = $("#troll"), titre = `Troll ${VM.de}`; h.textContent = titre; h.style.setProperty("--l", titre.length);
+  $("#periode").textContent = "";
+  $("#sur").textContent = `Vote ouvert, ${VM.reste()}${vote.votants ? `, ${s(vote.votants, "votant")}` : ""}`;
+  $("#pique").textContent = !vote.D ? "Les suspects arrivent." : (vote.moi ? `Vote enregistré contre ${nomDe(vote.moi)}. Pour changer d'avis, il suffit d'en jeter un autre.` : "Attraper le coupable et le jeter dans le trou noir. Le vote est secret jusqu'au " + VM.premier + ".") + " Sous chaque nom, le score de troll du mois.";
+  typo($(".titre"));
+}
+function basculer(on) {                                 // called by route(): #vote opens it, any other address closes it
+  on = !!on && !!VM?.ouvert(); if (on === vote.on) { if (!on && !titres.fait) titres(); return; }
+  vote.on = on; document.body.classList.toggle("vote", on); $("#retour-semaine").hidden = !on; urne.hidden = true;
+  if (!on) { titres(); return; }
+  titresVote();
+  suspects().then(async d => {
+    if (!vote.melange) { vote.melange = d.joueurs.slice(); for (let k = vote.melange.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [vote.melange[k], vote.melange[r]] = [vote.melange[r], vote.melange[k]]; } }   // random order: nobody is first by default
+    if (vote.on) { titresVote(); placer(); }
+    compterVotants();
+    const parti = attente.lire(), souci = vote.souci; attente.oublier(); vote.souci = "";
+    await monVote(); if (!suspect(parti)) return;
+    if (souci) panneauConnexion(parti, souci); else if (compte()) deposer(parti);
+  }).catch(() => { if (vote.on) $("#pique").textContent = "Les suspects du mois ne chargent pas. Recharger la page devrait suffire."; });
+}
+async function compterVotants() {
+  try { const r = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/nb_votants?m=${VM.cle}`, { headers: { apikey: cfg.supabaseCle } }); if (r.ok) { vote.votants = await r.json(); if (vote.on) titresVote(); } } catch {}
+}
+const session = async () => compte() ? (await (await supabase()).auth.getSession()).data.session : null;
+function retenir(cle, motif) {
+  vote.moi = cle; vote.motif = motif || "";
+  try { if (cle) localStorage.setItem("qtq-vote-" + VM.cle, nomDe(cle)); else localStorage.removeItem("qtq-vote-" + VM.cle); } catch {}
+  dispatchEvent(new Event("vote-change"));
+}
+async function monVote() {                              // the vote already in the base, if any
+  try {
+    const x = await session(); if (!x) { retenir(null); return; }
+    const { data, error } = await (await supabase()).from("votes").select("cible, motif").eq("mois", VM.cle).eq("votant", x.user.id).maybeSingle();
+    if (error || vote.enCours) return;
+    retenir(data?.cible || null, data?.motif);
+    if (vote.on) { astres.forEach(a => habiller(a)); titresVote(); }
+  } catch {}
+}
+function jete(a) {                                      // someone just fell in
+  if (a.vote) deposer(a.j.cle, a);
+  else if (VM?.ouvert() && D.semaine === DERNIERE && !garde.lire("qtq-vote-" + VM.cle)) suspects().then(() => {   // in the weekly scene it stays a toy, unless the visitor says otherwise
+    const j = vote.D.joueurs.find(x => x.nom === a.j.nom); if (!j || vote.on) return;
+    panneau(`<h2>${esc(j.nom)} est dans le trou noir</h2><p>En faire un vote pour le Troll ${VM.de} ?</p>`, [["Voter contre " + j.nom, () => deposer(j.cle), 1], ["Non, c'était gratuit", fermerUrne]]);
+  }).catch(() => {});
+}
+async function deposer(cle, a) {
+  if (vote.enCours) return;
+  if (!VM.ouvert()) { panneau("<h2>Le vote est fermé</h2><p>La révélation est dans l'onglet Troll du mois.</p>", [["Fermer", fermerUrne]]); return; }
+  if (!compte()) { panneauConnexion(cle); return; }
+  if (vote.moi === cle) { panneauMotif(cle); return; }
+  const avant = [vote.moi, vote.motif]; vote.enCours = true;
+  try {
+    const x = await session(); if (!x) { vote.enCours = false; panneauConnexion(cle); return; }
+    const { error } = await (await supabase()).from("votes").upsert({ mois: VM.cle, cible: cle, motif: null }, { onConflict: "mois,votant" });
+    if (error) throw error;
+    retenir(cle);
+    setTimeout(() => { if (vote.on) astres.forEach(b => { if (b.vote) habiller(b, b.j.cle === cle); }); }, a && a.etat === "avale" ? Math.max(0, 1500 - a.tps * 1000) : 0);
+    if (vote.on) titresVote(); panneauMotif(cle); compterVotants();
+  } catch {
+    [vote.moi, vote.motif] = avant;
+    panneau(`<h2>Le vote n'est pas passé</h2><p>${esc(nomDe(cle))} s'en sort pour l'instant.</p>`, [["Réessayer", () => deposer(cle), 1], ["Fermer", fermerUrne]]);
+  } finally { vote.enCours = false; }
+}
+/* the card at the bottom of the screen: login, comment, or who is this */
+function panneau(html, boutons) {
+  urne.innerHTML = `<div>${html}</div><div class="urne-actions"></div>`;
+  boutons.forEach(([mot, fn, fort]) => { const b = document.createElement("button"); b.type = "button"; b.className = fort ? "fort" : "outil"; b.textContent = mot; b.addEventListener("click", () => fn(b)); $(".urne-actions", urne).append(b); });
+  typo(urne); urne.hidden = false; urne.style.animation = "none"; void urne.offsetWidth; urne.style.animation = "";
+}
+function fermerUrne() { urne.hidden = true; }
+function presenter(a) {
+  const j = a.j, i = D.joueurs.findIndex(x => x.nom === j.nom);
+  if (vote.moi === j.cle) { panneauMotif(j.cle); return; }
+  panneau(`<h2>${esc(j.nom)}</h2><p>${j.parties} games en ${VM.nom}, ${j.defaites} défaites, pire du groupe ${j.pire_du_groupe} fois.</p>${j.verdict ? `<p><em>${esc(j.verdict)}</em></p>` : ""}`,
+    [["Jeter dans le trou noir", () => { fermerUrne(); if (!a.etat) a.etat = "lance"; }, 1], ...(i >= 0 ? [["Voir sa fiche", () => { location.hash = "joueur-" + ancre(i); }]] : []), ["Fermer", fermerUrne]]);
+}
+function panneauConnexion(cle, souci) {
+  panneau(`<h2>${esc(nomDe(cle))} est dans le trou noir</h2><p>${souci ? souci + " " : ""}Pour que le vote compte, il faut un compte Discord : une personne, une voix.</p>`, [["Se connecter avec Discord", async b => {
+    b.disabled = true;
+    try {
+      attente.garder(cle); sessionStorage.setItem(RETOUR, location.pathname);
+      const { error } = await (await supabase()).auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + RACINE + "troll-du-mois/" } });
+      if (error) throw error;
+    } catch { attente.oublier(); try { sessionStorage.removeItem(RETOUR); } catch {} panneauConnexion(cle, "Discord ne répond pas."); }
+  }, 1], ["Plus tard", fermerUrne]]);
+}
+function panneauMotif(cle) {
+  panneau(`<h2>${esc(nomDe(cle))} est désigné</h2><p>Vote enregistré, modifiable jusqu'au ${VM.dernierJour} à minuit.</p>
+    <form id="motif"><label for="motif-texte">Un commentaire pour l'accusation ?</label><div><input id="motif-texte" maxlength="80" autocomplete="off" placeholder="En une phrase"><button class="fort">Envoyer</button></div><small id="motif-etat" role="status">Affiché avec le pseudo Discord à la révélation, le ${VM.premier}.</small></form>`, [["Fermer", fermerUrne]]);
+  const champ = $("#motif-texte"), etat = $("#motif-etat"); champ.value = vote.motif;
+  $("#motif").addEventListener("submit", async e => {
+    e.preventDefault(); const texte = champ.value.trim().slice(0, 80), b = $("#motif button"); b.disabled = true; etat.textContent = "Envoi…";
+    try {
+      const { error } = await (await supabase()).from("votes").upsert({ mois: VM.cle, cible: cle, motif: texte || null }, { onConflict: "mois,votant" });
+      if (error) throw error; vote.motif = texte; etat.textContent = texte ? `C'est noté. À lire le ${VM.premier}.` : "Commentaire retiré."; setTimeout(() => { if (etat.isConnected && document.activeElement !== champ) fermerUrne(); }, 1800);   // the suspects are under the card on a phone
+    } catch { etat.textContent = "Le commentaire n'est pas passé, réessayer."; } finally { b.disabled = false; }
+  });
+}
+urne.addEventListener("keydown", e => { if (e.key === "Escape") fermerUrne(); });
+$("#retour-semaine").addEventListener("click", () => { location.hash = "semaine"; });
 /* the starfield behind the whole page, fixed: the report scrolls over it */
 const fond = $("#etoiles"), fx = fond.getContext("2d");
 function semer() {
@@ -418,20 +563,25 @@ function route(haut) {
   const h = location.hash.slice(1), pj = h.startsWith("joueur-") ? D.joueurs.findIndex((j, i) => ancre(i) === h.slice(7)) : -1;
   const p = pj >= 0 || h === "joueurs" ? "joueurs" : h === "saison" ? "saison" : "semaine";
   $$(".page").forEach(x => { x.hidden = x.id !== "p-" + p; });
+  basculer(h === "vote");
   $$(".onglets a").forEach(a => { if (a.hash === "#" + p && a.host === location.host) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (p === "joueurs") fiche(pj >= 0 ? pj : joueur ?? (C.length ? D.joueurs.indexOf(C[0]) : D.joueurs.findIndex(j => j.tot >= 5))); if (p === "saison") saison(); if (p === "semaine") { placer(); if (D.film.length) film(); }
   typo($("main")); if (haut) scrollTo(0, 0);
+}
+function titres() {
+  titres.fait = true;
+  const q = D.sem.at(-1), t = C[0], x = t?.sem, titre = t ? t.nom : "Personne";
+  $("#periode").textContent = `Semaine ${D.semaine}, du ${q.du} au ${q.au}`; const h = $("#troll"); h.textContent = titre; h.style.setProperty("--l", Math.max(7, titre.length));
+  $("#sur").textContent = t ? `Troll de la semaine${t.titres > 1 ? `, son ${t.titres}e titre` : ", son premier titre"}` : "Troll de la semaine";
+  $("#pique").textContent = !t ? (D.film.length ? `${s(D.film.length, "game")} de groupe, mais aucun joueur n'en a fait ${D.mini}.` : "Aucune game de groupe.") : x.avis || `${x.n} games, ${x.morts} morts.`;
 }
 const panne = n => () => { const p = $("#panne"); p.textContent = `La semaine ${n} ne charge pas. Vérifie ta connexion, puis recharge la page.`; p.hidden = false; };
 const voisine = (id, w) => { const b = $(id); b.disabled = !w; b.onclick = !w ? null : w.page ? () => { location.href = w.page; } : () => charger(w.n).catch(panne(w.n)); };   // S1 to S4 only exist as old frozen pages
 async function charger(n) {
   const r = await fetch(`${RACINE}donnees/S${n}.json`); if (!r.ok) throw new Error(`S${n}: ${r.status}`); D = await r.json(); $("#panne").hidden = true;
-  C = D.joueurs.filter(j => j.sem).sort((a, b) => b.sem.score - a.sem.score); joueur = null; suivi = null;
-  const q = D.sem.at(-1), t = C[0], x = t?.sem, titre = t ? t.nom : "Personne", V = D.film.filter(g => g.v).length;
-  $("#periode").textContent = `Semaine ${n}, du ${q.du} au ${q.au}`; const h = $("#troll"); h.textContent = titre; h.style.setProperty("--l", Math.max(7, titre.length));
-  $("#sur").textContent = t ? `Troll de la semaine${t.titres > 1 ? `, son ${t.titres}e titre` : ", son premier titre"}` : "Troll de la semaine";
-  $("#pique").textContent = !t ? (D.film.length ? `${s(D.film.length, "game")} de groupe, mais aucun joueur n'en a fait ${D.mini}.` : "Aucune game de groupe.") : x.avis || `${x.n} games, ${x.morts} morts.`;
+  titres.fait = false; C = D.joueurs.filter(j => j.sem).sort((a, b) => b.sem.score - a.sem.score); joueur = null; suivi = null;
   const ho = D.joueurs.filter(j => j.hors); $("#hors").hidden = !ho.length; $("#hors").textContent = `Pas assez de games pour être jugés (il en faut ${D.mini}) : ${ho.map(j => `${j.nom}, ${s(j.hors, "game")}`).join(" ; ")}.`;
+  const V = D.film.filter(g => g.v).length;
   $("#aide-film").textContent = `${s(D.film.length, "game")}, ${s(V, "victoire")}, ${s(D.film.length - V, "défaite")}. Dans chaque colonne, un point par joueur du groupe : plus il est bas, plus il a trollé. Le visage est celui du pire de la game.`;
   const max = Math.max(...D.film.map(g => pireDe(g).s)); sel = D.film.findIndex(g => pireDe(g).s === max);
   const k = SEMAINES.findIndex(w => w.n === n); voisine("#avant", SEMAINES[k - 1]); voisine("#apres", SEMAINES[k + 1]);
@@ -490,9 +640,10 @@ async function auRetour() {   // supabase-js reads the tokens in the address and
   const refus = /[#?&]error=/.test(location.hash + location.search);
   try { if (!refus) await (await supabase()).auth.getSession(); } catch {}
   history.replaceState(null, "", location.pathname);
+  if (attente.lire()) { vote.souci = compte() ? "" : refus ? "Connexion annulée." : "La connexion n'a pas abouti."; location.hash = "vote"; return; }   // the throw that asked for the login is counted now
   ouvrirNews(); if (!compte()) ennui(refus ? "Connexion annulée. Le bouton reste là." : "La connexion n'a pas abouti, réessayer dans un instant.");
 }
-const accueil = () => { if (retour) auRetour(); else if (!garde.lire(VU)) setTimeout(ouvrirNews, calme ? 0 : 1400); };   // once per device, after the black hole has started
+const accueil = () => { if (retour) auRetour(); else if (!garde.lire(VU) && !vote.on) setTimeout(ouvrirNews, calme ? 0 : 1400); };   // once per device, after the black hole has started
 
 const force = +new URLSearchParams(location.search).get("s");   // ?s=8 : another week
 const depart = DISPO.includes(force) ? force : DERNIERE;
