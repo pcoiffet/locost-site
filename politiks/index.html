@@ -3,76 +3,70 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Politiks · présidentielle 2027</title>
-    <meta name="description" content="Pose une question, lis ce que chaque candidat à la présidentielle 2027 a vraiment écrit : citations exactes, tirées des textes officiels, avec leur source." />
-    <meta name="theme-color" content="#000000" />
-    <link rel="stylesheet" href="/css/locost.css?v=7" />
-    <link rel="stylesheet" href="/politiks/politiks.css?v=2" />
+    <title>Politiks · ce que proposent les candidats à la présidentielle 2027</title>
+    <meta name="description" content="Pose une question, lis ce que chaque candidat à la présidentielle 2027 a vraiment écrit : la phrase exacte, tirée de ses textes officiels, avec sa source." />
+    <meta name="theme-color" content="#faf6ef" />
+    <link rel="stylesheet" href="/politiks/politiks.css?v=3" />
   </head>
   <body>
-    <header class="barre">
-      <a class="point pk-logo" href="#">politiks</a>
-      <span id="etat">présidentielle 2027</span>
+    <header class="haut">
+      <a class="marque" href="#" aria-label="Politiks, accueil">
+        <span class="marque-point" aria-hidden="true"></span>Politiks<small>2027</small>
+      </a>
+      <nav class="nav">
+        <a href="#candidats">Candidats</a>
+        <a href="#methode">Comment ça marche</a>
+      </nav>
     </header>
 
-    <main class="pk" id="haut">
-      <!-- Accueil : recherche, questions du moment, thèmes -->
-      <section class="pk-hero" id="hero">
-        <p class="eyebrow">Présidentielle · 18 avril et 2 mai 2027</p>
-        <h1 class="glitch" data-text="Politiks">Politiks</h1>
-        <p class="pk-chapo">Pose une question. Lis ce que chaque candidat a <em>vraiment</em> écrit.</p>
-
-        <form id="recherche" class="pk-recherche" autocomplete="off" role="search">
-          <label class="pk-cache-visuel" for="q">Ta question</label>
-          <div class="pk-champ">
-            <span class="pk-invite" aria-hidden="true">&gt;</span>
-            <input id="q" type="search" placeholder="ex. retraite à 60 ans" enterkeyhint="search" />
-            <button type="submit" aria-label="Chercher">Chercher</button>
+    <main id="app">
+      <section class="hero" id="hero">
+        <p class="hero-sur">Présidentielle · 1<sup>er</sup> tour le 18 avril 2027</p>
+        <h1 class="hero-titre">Que proposent les candidats sur…</h1>
+        <form id="recherche" class="recherche" autocomplete="off" role="search">
+          <label class="cache" for="q">Ta question</label>
+          <div class="champ">
+            <svg class="champ-loupe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input id="q" type="search" placeholder="retraite, SMIC, école…" aria-label="Ta question ou un sujet" enterkeyhint="search" />
+            <button type="submit">Chercher</button>
           </div>
-          <div id="suggestions" class="pk-suggestions" role="listbox" aria-label="Questions proches"></div>
+          <div id="suggestions" class="suggestions" role="listbox" aria-label="Questions proches"></div>
         </form>
+        <div id="populaires" class="puces puces-hero" aria-label="Questions du moment"></div>
       </section>
 
-      <section id="accueil" class="pk-vue">
-        <div class="pk-bloc">
-          <h2 class="pk-titre-bloc">Questions du moment</h2>
-          <div id="populaires" class="pk-puces"></div>
+      <section id="accueil" class="accueil">
+        <div class="bloc">
+          <div class="bloc-tete">
+            <h2>Les candidats</h2>
+            <a class="lien-discret" href="#candidats">Voir leurs sources</a>
+          </div>
+          <div id="trombi" class="trombi"></div>
         </div>
-        <div class="pk-bloc">
-          <h2 class="pk-titre-bloc">Explorer par thème</h2>
-          <div id="themes" class="pk-themes"></div>
+        <div class="bloc">
+          <div class="bloc-tete"><h2>Explorer par thème</h2></div>
+          <div id="themes" class="themes"></div>
         </div>
-        <div class="pk-bloc pk-promesse">
-          <div><strong>Mot pour mot.</strong> Chaque citation est copiée telle quelle depuis le programme, le site ou le discours du candidat.</div>
-          <div><strong>Avec la source.</strong> Un lien vers la page exacte, pour vérifier et lire la suite.</div>
-          <div><strong>Sans avis.</strong> Aucun résumé, aucune note, aucun conseil de vote. Les candidats sont classés par ordre alphabétique.</div>
+        <div class="bloc promesse">
+          <div><span class="promesse-num">1</span><strong>Mot pour mot.</strong> Chaque citation est copiée telle quelle depuis le programme, le site ou le discours du candidat.</div>
+          <div><span class="promesse-num">2</span><strong>Avec la source.</strong> Un clic pour lire le passage entier, un autre pour ouvrir la page d’origine.</div>
+          <div><span class="promesse-num">3</span><strong>Sans avis.</strong> Aucun résumé, aucune note, aucun conseil de vote. Ordre alphabétique pour tous.</div>
         </div>
       </section>
 
-      <!-- Un thème : ses questions -->
-      <section id="vue-theme" class="pk-vue" hidden></section>
-
-      <!-- Une question : les citations -->
-      <section id="vue-resultats" class="pk-vue" hidden aria-live="polite"></section>
-
-      <!-- Les candidats et leurs sources -->
-      <section id="vue-candidats" class="pk-vue" hidden></section>
-
-      <section class="pk-methode" id="methode">
-        <details>
-          <summary>Comment ça marche, et ses limites</summary>
-          <div id="methode-texte"></div>
-        </details>
-        <p class="pk-pied">
-          <a href="#candidats">Les candidats et leurs sources</a>
-          <span aria-hidden="true">·</span>
-          <span id="maj"></span>
-        </p>
-      </section>
+      <section id="vue" class="vue" hidden aria-live="polite"></section>
     </main>
 
-    <a class="retour" href="/">← locost</a>
-    <div id="toast" class="pk-toast" role="status" aria-live="polite"></div>
-    <script src="/politiks/politiks.js?v=2" defer></script>
+    <footer class="pied">
+      <p id="maj"></p>
+      <p>
+        <a href="#methode">Méthode et limites</a> ·
+        <a href="#candidats">Sources</a> ·
+        <a href="#methode-photos">Crédits photos</a> ·
+        <a href="/">locost.fr</a>
+      </p>
+    </footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/politiks/politiks.js?v=3" defer></script>
   </body>
 </html>
