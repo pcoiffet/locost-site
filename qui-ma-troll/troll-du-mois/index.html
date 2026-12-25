@@ -12,12 +12,12 @@ try {
   if (vers && vers !== location.pathname && /[#?&](access_token|code|error)=/.test(location.hash + location.search)) location.replace(vers + location.search + location.hash);
 } catch (e) { /* sans mémoire locale, la connexion reste sur cette page */ }
 </script>
-<meta name="description" content="Le groupe désigne le plus gros troll du mois sur League of Legends.">
+<meta name="description" content="Le plus gros troll de chaque mois sur League of Legends, désigné par le groupe.">
 <link rel="icon" href="/assets/images/locost-gris.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=b92912cf">
+<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=ce87c0d4">
 <link rel="stylesheet" href="/qui-ma-troll/troll-du-mois/troll-du-mois.css?v=3">
 </head>
 <body>
@@ -33,24 +33,11 @@ try {
 <div class="app" id="app">
   <header class="haut">
     <div class="marque"><b>Troll du mois</b><span id="mois"></span></div>
-    <div class="compteur" id="compteur" aria-live="polite"></div>
     <div class="compte-discord" id="compte"></div>
   </header>
   <section class="bandeau" id="bandeau" aria-live="polite"></section>
 
-  <!-- Semaine de vote : les suspects un par un -->
-  <div id="vue-vote" hidden>
-    <section class="scene" id="scene" aria-roledescription="carrousel" aria-label="Les suspects, un par un">
-      <button class="nav prec" id="prec" type="button" aria-label="Joueur précédent">‹</button>
-      <div class="stage" id="stage"></div>
-      <article class="fiche" id="fiche" aria-live="polite"></article>
-      <button class="nav suiv" id="suiv" type="button" aria-label="Joueur suivant">›</button>
-    </section>
-    <nav class="points" id="points" aria-label="Aller à un joueur"></nav>
-    <p class="aide" id="aide"></p>
-  </div>
-
-  <!-- Hors semaine de vote : le dernier Troll du mois -->
+  <!-- Le dernier Troll du mois -->
   <section class="dernier" id="vue-dernier" hidden>
     <div class="stage" id="stage-dernier"></div>
     <div class="dernier-texte" id="texte-dernier"></div>
@@ -71,6 +58,7 @@ try {
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
+<script src="/qui-ma-troll/bandeau.js?v=76c50c02"></script>
 <script src="/qui-ma-troll/troll-du-mois/troll-du-mois.js?v=2"></script>
 </body>
 </html>
