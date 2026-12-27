@@ -421,7 +421,7 @@ function pire() {
   const p = D.pire, i = D.joueurs.findIndex(j => j.nom === p.nom), k = i < 0 ? D.film.flatMap(g => g.q).reduce((a, b) => b.s > a.s ? b : a).p : i, t = p.texte || {}, par = t.paragraphes || [];
   const nb = x => x.toLocaleString("fr-FR"), adv = esc(p.adversaire), kda = q => `<p class="kda" aria-label="${q[0]} kills, ${q[1]} morts, ${q[2]} assists">${q.join("<s>/</s>")}</p>`;
   const cote = (v, w) => `<div class="${v > w ? "gagne" : ""}"><b>${nb(v)}</b><span class="piste"><i style="width:${100 * v / Math.max(v, w)}%"></i></span></div>`;
-  $("#pire").innerHTML = `<h2 id="h-pire">${esc(t.titre || "La pire game de la semaine")}</h2><p class="aide">La pire game de la semaine : ${p.score}/100 sur l'échelle du troll, ${p.victoire ? "victoire" : "défaite"} en ${p.minutes} minutes.</p>
+  $("#pire").innerHTML = `<h2 id="h-pire">${esc(t.titre || "La pire game de la semaine")}</h2><p class="aide">La pire game de la semaine : ${p.score}/100 sur l'échelle du troll, ${p.victoire ? "victoire" : "défaite"} en ${p.minutes} minutes.${p.gravite != null ? ` Choisie sur le score de troll sans la vision, plus 2 points par mort au-delà de 8 : ${p.d} morts ici.` : ""}</p>
   <div class="duel">
     <div class="camp nous">${art(p.champion)}<span class="role">Le coupable</span>${D.joueurs[k].pied ? corps(k, true) : tete(k)}<b>${nom(k)}</b><p>${esc(surnom(k, p.champion))} ${esc(p.poste.toLowerCase())}</p>${kda([p.k, p.d, p.a])}</div>
     <div class="manches"><p class="vs" aria-hidden="true">VS</p>${p.comparaison.filter(c => c[1] + c[2]).map(([l, v, w]) => `<div class="manche" role="group" aria-label="${l} : ${nom(k)} ${nb(v)}, ${adv} ${nb(w)}">${cote(v, w)}<span>${l}${l === "Plus longue vie" ? " (min)" : ""}</span>${cote(w, v)}</div>`).join("")}</div>
