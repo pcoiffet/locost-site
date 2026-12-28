@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="/qui-ma-troll/menu.css?v=2ae76cd9">
-<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=720d3652">
+<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=9e7c116b">
 </head>
 <body data-bureau="1">
 <canvas id="etoiles" aria-hidden="true"></canvas>
@@ -146,7 +146,12 @@
 <dialog class="info" id="sel" aria-labelledby="sel-titre">
 <button type="button" class="info-fermer" aria-label="Fermer">×</button>
 <h2 id="sel-titre">Le sel de chacun</h2>
-<p>200 grains pour tout le monde. Ça ne sert encore à rien. « C'est moi » affiche cette bourse en haut de la page, sur cet appareil.</p>
+<p>200 grains au départ pour tout le monde. Ça ne sert encore à rien.</p>
+<p id="sel-etat" role="status"></p>
+<p class="news-erreur" id="sel-erreur" role="alert" hidden></p>
+<div class="news-actions" id="sel-actions">
+  <button type="button" class="news-discord" id="sel-discord">Se connecter avec Discord</button>
+</div>
 <ul id="sel-liste"></ul>
 </dialog>
 <dialog class="info news" id="news" aria-labelledby="news-titre">
@@ -167,7 +172,7 @@
   </div>
 </div>
 <div class="news-compte" id="news-compte">
-  <p id="news-etat">Le jour où on pourra parier son sel, il faudra un compte Discord. Le même sert déjà à voter pour le Troll du mois et à déposer au bureau des pleurs.</p>
+  <p id="news-etat">Chaque bourse est reliée au compte Discord de son joueur. Le même compte sert à voter pour le Troll du mois et à déposer au bureau des pleurs.</p>
   <p class="news-erreur" id="news-erreur" role="alert" hidden></p>
   <div class="news-actions">
     <button type="button" class="news-discord" id="news-discord">Se connecter avec Discord</button>
@@ -180,6 +185,6 @@
 <script type="application/json" id="semaines">[{"n": 1, "page": "/qui-ma-troll/archives/S1/"}, {"n": 2, "page": "/qui-ma-troll/archives/S2/"}, {"n": 3, "page": "/qui-ma-troll/archives/S3/"}, {"n": 4, "page": "/qui-ma-troll/archives/S4/"}, {"n": 5}, {"n": 6}, {"n": 7}, {"n": 8}, {"n": 9}, {"n": 10}, {"n": 11}, {"n": 12}, {"n": 13}]</script>
 <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
 <script src="/qui-ma-troll/bandeau.js?v=76c50c02"></script>
-<script src="/qui-ma-troll/rapport.js?v=27b7a2d8"></script>
+<script src="/qui-ma-troll/rapport.js?v=93f61db4"></script>
 </body>
 </html>

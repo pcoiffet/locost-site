@@ -621,7 +621,7 @@ let client = null;
 const supabase = async () => { if (!client) { if (!window.supabase) await charge("script", { src: SUPABASE }); client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle); } return client; };
 function ouvrirNews() {
   const qui = compte(); $("#news-discord").hidden = !!qui || !CLE;
-  if (qui) $("#news-etat").textContent = `Connecté avec Discord : ${qui}. Rien d'autre à faire quand les paris ouvriront.`;
+  if (qui) $("#news-etat").textContent = `Connecté avec Discord : ${qui}. ${monJoueur ? `Son sel est celui de ${monJoueur}.` : "Aucun joueur n'y est relié pour l'instant."}`;
   typo(news); if (!news.open && !info.open) news.showModal();
 }
 $("#ouvre-news").addEventListener("click", () => { ennui(""); ouvrirNews(); });
@@ -640,37 +640,60 @@ async function auRetour() {   // supabase-js reads the tokens in the address and
   const refus = /[#?&]error=/.test(location.hash + location.search);
   try { if (!refus) await (await supabase()).auth.getSession(); } catch {}
   history.replaceState(null, "", location.pathname);
-  if (attente.lire()) { vote.souci = compte() ? "" : refus ? "Connexion annulée." : "La connexion n'a pas abouti."; location.hash = "vote"; return; }   // the throw that asked for the login is counted now
+  if (attente.lire()) { vote.souci = compte() ? "" : refus ? "Connexion annulée." : "La connexion n'a pas abouti."; location.hash = "vote"; chargerSel(); return; }   // the throw that asked for the login is counted now
+  let duSel = false; try { duSel = !!sessionStorage.getItem(RETOUR_SEL); sessionStorage.removeItem(RETOUR_SEL); } catch {}
+  const souci = compte() ? "" : refus ? "Connexion annulée. Le bouton reste là." : "La connexion n'a pas abouti, réessayer dans un instant.";
+  await chargerSel();
+  if (duSel && ouvrirSel(souci)) return;
   ouvrirNews(); if (!compte()) ennui(refus ? "Connexion annulée. Le bouton reste là." : "La connexion n'a pas abouti, réessayer dans un instant.");
 }
 const accueil = () => { if (retour) auRetour(); else if (!garde.lire(VU) && !vote.on) setTimeout(ouvrirNews, calme ? 0 : 1400); };   // once per device, after the black hole has started
 
-/* ------------------------------------------------------------------ the salt: one wallet per player, only shown for now */
+/* ------------------------------------------------------------------ the salt: one wallet per player, tied to one Discord account (outils/sel.sql) */
 const CRISTAL = '<svg class="cristal" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 18 5.5 10 10 2 5.5Z" fill="#fff"/><path d="M2 5.5 10 10V19L2 14.5Z" fill="#c3cede"/><path d="M18 5.5 10 10V19L18 14.5Z" fill="#8b9ab2"/></svg>';
-let SEL = null;                                          // player name -> grains, null while missing: the page works without it
-const grains = n => SEL[n] === 1 ? "1 grain" : `${SEL[n].toLocaleString("fr-FR")} grains`;
-const selFiche = n => SEL && SEL[n] != null ? `<p class="sel-fiche">${CRISTAL}${grains(n)}</p>` : "";
-const moi = () => { const n = garde.lire("qtq-moi"); return SEL && n in SEL ? n : null; };
-const triSel = () => D.joueurs.map((j, i) => [j, i]).filter(([j]) => SEL[j.nom] != null).sort((a, b) => SEL[b[0].nom] - SEL[a[0].nom] || a[0].derj - b[0].derj || b[0].tot - a[0].tot);
-function compteur() {                                    // header: my own wallet once the visitor said who they are
-  const b = $("#ouvre-sel"), n = moi(); b.hidden = !SEL; if (b.hidden) return;
-  b.innerHTML = CRISTAL + (n ? `<b>${SEL[n].toLocaleString("fr-FR")}</b>` : "<span><i>Mon </i>sel</span>"); b.setAttribute("aria-label", n ? `${n} : ${grains(n)}. Voir toutes les bourses` : "Voir le sel de chacun");
+const RETOUR_SEL = "qtq-sel-retour";
+let SEL = null, monJoueur = null;                       // SEL: player name -> { solde }, null while missing: the page works without it
+const nb = n => SEL[n].solde.toLocaleString("fr-FR"), grains = n => `${nb(n)} grain${SEL[n].solde > 1 ? "s" : ""}`;
+const selFiche = n => SEL?.[n] ? `<p class="sel-fiche">${CRISTAL}${grains(n)}</p>` : "";
+const triSel = () => D.joueurs.map((j, i) => [j, i]).filter(([j]) => SEL[j.nom]).sort((a, b) => SEL[b[0].nom].solde - SEL[a[0].nom].solde || a[0].derj - b[0].derj || b[0].tot - a[0].tot);
+async function chargerSel() {
+  try {
+    let lignes = null;
+    if (compte() && await session()) { const { data } = await (await supabase()).rpc("bourses_sel"); lignes = data; }   // with the session, the base says which wallet is mine
+    if (!lignes) { const r = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/bourses_sel`, { method: "POST", headers: { apikey: cfg.supabaseCle } }); if (r.ok) lignes = await r.json(); }
+    if (!lignes?.length) return;
+    SEL = Object.fromEntries(lignes.map(l => [l.joueur, l])); monJoueur = lignes.find(l => l.a_moi)?.joueur || null;
+    if (D) compteur();
+  } catch {}
 }
-function bourses() {
-  const n = moi();
-  $("#sel-liste").innerHTML = triSel().map(([j, i]) => `<li class="${j.nom === n ? "moi" : ""}">${tete(i)}<b>${esc(j.nom).replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</b><span aria-label="${grains(j.nom)}">${CRISTAL} ${SEL[j.nom].toLocaleString("fr-FR")}</span><button type="button" data-moi="${esc(j.nom)}" aria-pressed="${j.nom === n}">C'est moi</button></li>`).join("");
+function compteur() {                                    // header: my own wallet once the account is tied to a player
+  const b = $("#ouvre-sel"), n = monJoueur; b.hidden = !SEL; if (b.hidden) return;
+  b.innerHTML = CRISTAL + (n ? `<b>${nb(n)}</b>` : "<span><i>Mon </i>sel</span>"); b.setAttribute("aria-label", n ? `${n} : ${grains(n)}. Voir toutes les bourses` : "Voir le sel de chacun");
+  const h = $("#p-joueur h1"); if (h && !$("#p-joueur .sel-fiche")) h.insertAdjacentHTML("afterend", selFiche(D.joueurs[joueur]?.nom));   // sheet drawn before the base answered
+}
+function bourses(souci) {
+  const qui = compte();
+  $("#sel-etat").textContent = monJoueur ? `Le compte Discord ${qui} est relié à ${monJoueur}.` : qui ? `Le compte Discord ${qui} n'est relié à aucun joueur pour l'instant. C'est BetifyBlackjack qui fait les liens.` : "Chaque bourse est reliée au compte Discord de son joueur. Se connecter pour afficher la sienne en haut de la page.";
+  $("#sel-erreur").textContent = souci || ""; $("#sel-erreur").hidden = !souci; $("#sel-actions").hidden = !!qui || !CLE;
+  $("#sel-liste").innerHTML = triSel().map(([j, i]) => `<li class="${j.nom === monJoueur ? "moi" : ""}">${tete(i)}<b>${esc(j.nom).replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</b><span aria-label="${grains(j.nom)}">${CRISTAL} ${nb(j.nom)}</span></li>`).join("");
+  typo($("#sel-etat"));
 }
 const dsel = $("#sel");
-const ouvrirSel = () => { bourses(); dsel.showModal(); };
-$("#ouvre-sel").addEventListener("click", ouvrirSel);
+const ouvrirSel = souci => { if (!SEL) return false; bourses(souci); if (!dsel.open) dsel.showModal(); return true; };
+$("#ouvre-sel").addEventListener("click", () => ouvrirSel());
 $(".info-fermer", dsel).addEventListener("click", () => dsel.close());
-dsel.addEventListener("click", e => {
-  const b = e.target.closest("[data-moi]"); if (e.target === dsel) dsel.close(); if (!b) return;
-  garde.ecrire("qtq-moi", b.dataset.moi === moi() ? "" : b.dataset.moi); compteur(); bourses(); $(`[data-moi="${CSS.escape(b.dataset.moi)}"]`).focus();
+dsel.addEventListener("click", e => { if (e.target === dsel) dsel.close(); });
+$("#sel-discord").addEventListener("click", async e => {
+  const b = e.currentTarget; b.disabled = true;
+  try {
+    sessionStorage.setItem(RETOUR, location.pathname); sessionStorage.setItem(RETOUR_SEL, "1");
+    const { error } = await (await supabase()).auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + RACINE + "troll-du-mois/" } });
+    if (error) throw error;
+  } catch { try { sessionStorage.removeItem(RETOUR); sessionStorage.removeItem(RETOUR_SEL); } catch {} bourses("La connexion Discord ne répond pas, réessayer dans un instant."); b.disabled = false; }
 });
-const chargerSel = async () => { try { const r = await fetch(`${RACINE}donnees/sel.json`, { cache: "no-cache" }); if (r.ok) SEL = (await r.json()).soldes; } catch {} };
 
 const force = +new URLSearchParams(location.search).get("s");   // ?s=8 : another week
 const depart = DISPO.includes(force) ? force : DERNIERE;
-chargerSel().then(() => charger(depart)).then(() => { requestAnimationFrame(boucle); accueil(); document.fonts?.ready.then(() => { if (!$("#p-semaine").hidden) placer(); }); }).catch(panne(depart));
+if (!retour) chargerSel();                               // back from Discord, auRetour loads it once the session is stored
+charger(depart).then(() => { requestAnimationFrame(boucle); accueil(); document.fonts?.ready.then(() => { if (!$("#p-semaine").hidden) placer(); }); }).catch(panne(depart));
 }
