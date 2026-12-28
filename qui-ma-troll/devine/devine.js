@@ -1,6 +1,7 @@
-// « À qui cette mort ? » : endless guessing game. A real death clip from the group's games loops full screen,
-// one translucent arrow opens "Voter" / "Revoir", the player picks the victim among the Mortys, then the next
-// random death, forever. Points and combos pop like LoL damage numbers; the total only shows when the player stops.
+// « À qui cette mort ? » : endless guessing game. A real death clip from the group's games plays full screen,
+// a replay button shows in the middle when it ends, one translucent arrow opens the Mortys, the player picks the
+// victim, then the next random death, forever. Points and combos pop like LoL damage numbers, and the running
+// total floats around the screen like a cartoon bubble that grows with the score.
 // Clips are listed in clips.json on Cloudflare R2 (written by recolte.py); players come from donnees/dossiers.json.
 "use strict";
 {
@@ -18,6 +19,7 @@ const memoire = { lire: k => { try { return +localStorage.getItem(k) || 0; } cat
 const DDRAGON = { FiddleSticks: "Fiddlesticks" };   // Riot's championName vs Data Dragon file name
 
 let CLIPS = [], JOUEURS = {}, sac = [], clip = null, debut = 0, repondu = true, version = "";
+
 let total = 0, serie = 0, meilleure = 0, trouves = 0, joues = 0;
 const video = $("clip"), fond = $("fond"), jeu = $("jeu");
 
@@ -29,9 +31,12 @@ function tirer() {
 const pointsMaintenant = () => Math.round(MAX - (MAX - MIN) * Math.min(1, (performance.now() - debut) / 1000 / DECOMPTE));
 
 function jouerClip() {
+  $("rejouer").hidden = true;
   video.currentTime = 0; video.play().catch(() => {});
   fond.currentTime = 0; fond.play().catch(() => {});
 }
+// the clip plays once; at the end a replay button waits in the middle
+video.addEventListener("ended", () => { fond.pause(); if (!jeu.hidden && !repondu && $("tiroir").hidden) $("rejouer").hidden = false; });
 
 function pleinEcran() {
   try {
@@ -41,12 +46,41 @@ function pleinEcran() {
 }
 
 // Floating numbers, LoL damage style: they pop, rise and fade on their own.
-function degat(texte, genre) {
-  const d = el("span", `dv-pop ${genre}`, texte);
-  d.style.setProperty("--x", `${Math.round(Math.random() * 120 - 60)}px`);
-  $("degats").append(d);
-  d.addEventListener("animationend", () => d.remove());
+function degat(texte, genre, retard = 0) {
+  setTimeout(() => {
+    const d = el("span", `dv-pop ${genre}`, texte);
+    d.style.setProperty("--x", `${Math.round(Math.random() * 160 - 80)}px`);
+    $("degats").append(d);
+    d.addEventListener("animationend", () => d.remove());
+  }, retard);
 }
+
+// The total: a cartoon bubble drifting around the screen, bigger as the score climbs.
+const bulle = { x: 0, y: 0, vx: 38, vy: 26, t: 0 };
+function placerBulle() {
+  bulle.x = innerWidth * (.25 + Math.random() * .5); bulle.y = innerHeight * (.18 + Math.random() * .2);
+  const a = Math.random() * Math.PI * 2; bulle.vx = Math.cos(a) * 40; bulle.vy = Math.sin(a) * 30;
+}
+function majScore(gain) {
+  $("points").textContent = total.toLocaleString("fr-FR");
+  $("score").style.setProperty("--taille", (1 + Math.min(1.4, Math.sqrt(total / 9000))).toFixed(3));
+  if (gain) { const s = $("score"); s.classList.remove("dv-gonfle"); void s.offsetWidth; s.classList.add("dv-gonfle"); }
+}
+function derive(now) {
+  if (!jeu.hidden) {
+    const dt = Math.min(.05, (now - (bulle.t || now)) / 1000), s = $("score"), w = s.offsetWidth, h = s.offsetHeight;
+    bulle.x += bulle.vx * dt; bulle.y += bulle.vy * dt;
+    // stay clear of the corners (buttons) and of the bottom third (arrow, drawer)
+    const minX = w / 2 + 12, maxX = innerWidth - w / 2 - 12, minY = h / 2 + 80, maxY = innerHeight * .55;
+    if (bulle.x < minX || bulle.x > maxX) { bulle.vx *= -1; bulle.x = Math.max(minX, Math.min(maxX, bulle.x)); }
+    if (bulle.y < minY || bulle.y > maxY) { bulle.vy *= -1; bulle.y = Math.max(minY, Math.min(maxY, bulle.y)); }
+    s.style.translate = `${Math.round(bulle.x - w / 2)}px ${Math.round(bulle.y - h / 2)}px`;
+    s.style.rotate = `${(Math.sin(now / 900) * 6).toFixed(2)}deg`;
+  }
+  bulle.t = now;
+  requestAnimationFrame(derive);
+}
+requestAnimationFrame(derive);
 
 function suspects() {
   const presents = (clip.presents || []).filter(c => c !== clip.victime && JOUEURS[c]);
@@ -64,20 +98,26 @@ function morty(cle) {
   return b;
 }
 
-function menu(ouvert) {
-  $("menu").hidden = !ouvert;
-  $("fleche").classList.toggle("dv-ouverte", ouvert);
-  $("fleche").setAttribute("aria-expanded", ouvert);
+function tiroir(ouvert) {
+  $("tiroir").hidden = !ouvert; $("bas").hidden = ouvert;
+  $("rejouer").hidden = ouvert || !video.ended;
+}
+
+// The champion to watch, top left: Data Dragon portrait when available, name always.
+function suspectChampion() {
+  if (!clip) return;
+  const champ = DDRAGON[clip.champion] || clip.champion;
+  $("nom-champion").textContent = lisible(clip.champion);
+  $("champion").hidden = !version;
+  if (version) $("champion").src = `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${champ}.png`;
 }
 
 function mortSuivante() {
   clip = tirer();
   repondu = false;
-  $("verdict").hidden = true; $("tiroir").hidden = true; $("bas").hidden = false; menu(false);
+  $("verdict").hidden = true; $("suspect").hidden = false; tiroir(false);
   jeu.dataset.format = clip.format || "portrait";
-  const champ = DDRAGON[clip.champion] || clip.champion;
-  $("champion").hidden = !version;
-  if (version) $("champion").src = `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${champ}.png`;
+  suspectChampion();
   $("mortys").replaceChildren(...suspects().map(morty));
   video.src = clip.src; fond.src = clip.src;
   jouerClip();
@@ -88,17 +128,23 @@ function mortSuivante() {
 function repondre(cle) {
   if (repondu) return;
   repondu = true;
-  const bon = cle === clip.victime, gain = bon ? pointsMaintenant() : 0, j = JOUEURS[clip.victime];
+  const bon = cle === clip.victime, gain = bon ? pointsMaintenant() : 0, j = JOUEURS[clip.victime], perdue = serie;
   joues++; total += gain;
   if (bon) { trouves++; serie++; meilleure = Math.max(meilleure, serie); } else serie = 0;
-  $("tiroir").hidden = true; $("bas").hidden = true;
+  $("tiroir").hidden = true; $("bas").hidden = true; $("rejouer").hidden = true; $("suspect").hidden = true;
   if (bon) {
     degat(`+${gain}`, "dv-or");
-    if (serie >= 2) setTimeout(() => degat(`COMBO ×${serie}`, "dv-combo"), 180);
-  } else degat("RATÉ", "dv-rouge");
-  $("pleure").src = j.av ? `${RACINE}pleurs/${j.cle}.webp` : "";
-  $("pleure").hidden = !j.av;
-  $("qui").textContent = `${nomDe(j)} · ${lisible(clip.champion)}`;
+    if (serie >= 2) degat(`COMBO ×${serie}`, "dv-combo", 220);
+  } else if (perdue >= 2) degat(`COMBO ×${perdue} PERDU`, "dv-rouge");
+  majScore(gain);
+  // only the victim's picture: normal face when found, crying face when missed
+  const v = $("visage");
+  v.hidden = !j.av;
+  if (j.av) v.src = bon ? `${RACINE}visages/${j.cle}.webp` : `${RACINE}devine/pleure/${j.cle}.webp`;
+  $("pp").dataset.initiale = j.av ? "" : j.nom[0].toUpperCase();
+  $("pp").className = `dv-pp ${bon ? "dv-reussi" : "dv-rate"}`;
+  $("sceau").className = `dv-sceau ${bon ? "dv-reussi" : "dv-rate"}`;
+  $("sceau").textContent = bon ? "Réussi" : "Raté";
   $("verdict").hidden = false;
   $("suivant").focus();
 }
@@ -108,6 +154,7 @@ function entrer() {
   $("bilan").hidden = true;
   jeu.hidden = false;
   document.body.classList.add("dv-en-jeu");
+  $("score").hidden = false; placerBulle(); majScore(0);
   mortSuivante();   // start the clip inside the click so autoplay is allowed
   pleinEcran();     // never awaited: some browsers leave the promise pending
 }
@@ -115,7 +162,7 @@ function entrer() {
 // Stop: the score only shows now.
 function terminer() {
   repondu = true; video.pause(); fond.pause();
-  $("verdict").hidden = true; $("tiroir").hidden = true; $("bas").hidden = true;
+  $("verdict").hidden = true; $("tiroir").hidden = true; $("bas").hidden = true; $("rejouer").hidden = true; $("score").hidden = true; $("suspect").hidden = true;
   const record = Math.max(total, memoire.lire("devine-record"));
   memoire.ecrire("devine-record", record);
   memoire.ecrire("devine-serie", Math.max(meilleure, memoire.lire("devine-serie")));
@@ -140,16 +187,21 @@ $("encore").addEventListener("click", entrer);
 $("sortir").addEventListener("click", sortir);
 $("quitter").addEventListener("click", () => $("bilan").hidden ? terminer() : sortir());
 $("plein").addEventListener("click", pleinEcran);
-$("fleche").addEventListener("click", () => menu($("menu").hidden));
-$("voter").addEventListener("click", () => { menu(false); $("tiroir").hidden = false; $("bas").hidden = true; });
-$("revoir").addEventListener("click", () => { menu(false); jouerClip(); });
-$("fermer").addEventListener("click", () => { $("tiroir").hidden = true; $("bas").hidden = false; jouerClip(); });
+$("fleche").addEventListener("click", () => tiroir(true));
+$("fermer").addEventListener("click", () => tiroir(false));
+$("rejouer").addEventListener("click", jouerClip);
 $("suivant").addEventListener("click", mortSuivante);
 document.addEventListener("keydown", e => {
   if (jeu.hidden) return;
   if (e.key === "Escape" && !document.fullscreenElement) $("bilan").hidden ? terminer() : sortir();
   if (e.key === "r" || e.key === "R") jouerClip();
+  if (!$("tiroir").hidden && /^[1-9]$/.test(e.key)) $("mortys").children[+e.key - 1]?.click();
+  if (e.key === "ArrowUp" && !$("bas").hidden) tiroir(true);
+  if (e.key === "ArrowRight" && !$("verdict").hidden) mortSuivante();
 });
+
+// champion portraits come from Riot's Data Dragon; fetched in parallel, the game works without them
+fetch("https://ddragon.leagueoflegends.com/api/versions.json").then(r => r.json()).then(v => { version = v[0]; suspectChampion(); }).catch(() => {});
 
 (async () => {
   try {
@@ -166,7 +218,5 @@ document.addEventListener("keydown", e => {
     $("info-accueil").textContent = "Les morts n'ont pas pu être chargées. Recharge la page.";
     $("jouer").disabled = true;
   }
-  // champion portraits come from Riot's Data Dragon; the game works without them
-  try { version = (await fetch("https://ddragon.leagueoflegends.com/api/versions.json").then(r => r.json()))[0]; } catch (e) { version = ""; }
 })();
 }

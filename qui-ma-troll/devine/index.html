@@ -12,20 +12,20 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="/qui-ma-troll/menu.css?v=ce87c0d4">
 <link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=a3597096">
-<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=5">
+<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=6">
 </head>
 <body>
 <header class="tete">
   <a class="sortie" href="/">‹ locost.fr</a>
   <a class="marque" href="/qui-ma-troll/">Qui troll qui&nbsp;?</a>
   <nav class="onglets" aria-label="Pages du rapport">
-    <a href="/qui-ma-troll/#semaine"><span class="long">La semaine</span><span class="court">Semaine</span></a><a href="/qui-ma-troll/#joueurs"><span class="long">Les joueurs</span><span class="court">Joueurs</span></a><a href="/qui-ma-troll/#saison"><span class="long">La saison</span><span class="court">Saison</span></a><a href="/qui-ma-troll/troll-du-mois/">Troll du mois</a><a href="/qui-ma-troll/bureau-des-pleurs/"><span class="long">Bureau des pleurs</span><span class="court">Pleurs</span></a>
+    <a href="/qui-ma-troll/#semaine"><span class="long">La semaine</span><span class="court">Semaine</span></a><a href="/qui-ma-troll/#joueurs"><span class="long">Les joueurs</span><span class="court">Joueurs</span></a><a href="/qui-ma-troll/#saison"><span class="long">La saison</span><span class="court">Saison</span></a><a href="/qui-ma-troll/troll-du-mois/">Troll du mois</a><a href="/qui-ma-troll/devine/" aria-current=page><span class="long">À qui cette mort ?</span><span class="court">Devine</span></a><a href="/qui-ma-troll/bureau-des-pleurs/"><span class="long">Bureau des pleurs</span><span class="court">Pleurs</span></a>
   </nav>
   <a class="bouton-info" href="/qui-ma-troll/#info">Info</a>
 </header>
 <main class="large devine">
   <h1 class="h-page">À qui cette mort&nbsp;?</h1>
-  <p class="aide">Une vraie mort du groupe, filmée dans le replay, pseudos effacés. Regarde, vote, recommence : ça ne s'arrête jamais, comme la file.</p>
+  <p class="aide">Une vraie mort du groupe, filmée dans le replay, pseudos effacés. Regarde le champion suivi, trouve qui le jouait, enchaîne : ça ne s'arrête jamais, comme la file.</p>
   <div class="dv-accueil">
     <button type="button" class="dv-jouer" id="jouer">Jouer</button>
     <p class="aide" id="info-accueil"></p>
@@ -34,32 +34,34 @@
 
 <!-- the game itself: a full-screen layer over the page -->
 <div class="dv-jeu" id="jeu" hidden>
-  <video id="fond" class="dv-fond" playsinline muted loop preload="auto" aria-hidden="true"></video>
-  <video id="clip" playsinline muted loop preload="auto"></video>
+  <video id="fond" class="dv-fond" playsinline muted preload="auto" aria-hidden="true"></video>
+  <video id="clip" playsinline muted preload="auto"></video>
 
-  <img class="dv-champion" id="champion" alt="">
+  <div class="dv-suspect" id="suspect" aria-label="Champion à suivre">
+    <img id="champion" alt="" hidden>
+    <span><small>Suspect</small><b id="nom-champion"></b></span>
+  </div>
   <div class="dv-coin">
     <button type="button" class="dv-rond" id="plein" aria-label="Plein écran">⛶</button>
     <button type="button" class="dv-rond" id="quitter" aria-label="Terminer">✕</button>
   </div>
-  <div class="dv-degats" id="degats" aria-live="polite"></div>
+  <div class="dv-score" id="score" aria-live="polite"><span id="points">0</span></div>
+  <div class="dv-degats" id="degats"></div>
+
+  <button type="button" class="dv-rejouer" id="rejouer" aria-label="Revoir le clip" hidden><span>↻</span></button>
 
   <div class="dv-bas" id="bas">
-    <div class="dv-menu" id="menu" hidden>
-      <button type="button" class="dv-choix" id="voter">Voter</button>
-      <button type="button" class="dv-choix" id="revoir">Revoir</button>
-    </div>
-    <button type="button" class="dv-fleche" id="fleche" aria-label="Menu" aria-expanded="false"><span>⌃</span></button>
+    <button type="button" class="dv-fleche" id="fleche" aria-label="Voter"><span>⌃</span></button>
   </div>
 
   <div class="dv-tiroir" id="tiroir" hidden>
     <div class="dv-mortys" id="mortys" role="group" aria-label="Qui est mort ?"></div>
-    <button type="button" class="dv-lien" id="fermer">Revoir le clip</button>
+    <button type="button" class="dv-lien" id="fermer">Retour au clip</button>
   </div>
 
   <div class="dv-verdict" id="verdict" hidden>
-    <img id="pleure" alt="">
-    <p class="dv-nom" id="qui"></p>
+    <div class="dv-pp" id="pp"><img id="visage" alt=""></div>
+    <p class="dv-sceau" id="sceau"></p>
     <button type="button" class="dv-fleche dv-suivant" id="suivant" aria-label="Mort suivante"><span>›</span></button>
   </div>
 
@@ -69,6 +71,6 @@
     <div class="dv-actions"><button type="button" class="dv-jouer" id="encore">Rejouer</button><button type="button" class="dv-lien" id="sortir">Retour</button></div>
   </div>
 </div>
-<script src="/qui-ma-troll/devine/devine.js?v=5"></script>
+<script src="/qui-ma-troll/devine/devine.js?v=6"></script>
 </body>
 </html>
