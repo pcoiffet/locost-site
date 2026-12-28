@@ -6,62 +6,78 @@
 .dv-jouer:disabled { background: var(--nuit3); color: var(--sourd); cursor: default; }
 body.dv-en-jeu { overflow: hidden; }
 
-/* ---- full-screen game layer */
+/* ---- full-screen game layer: the clip and almost nothing else */
 .dv-jeu { position: fixed; inset: 0; z-index: 100; background: #000; color: var(--encre); overflow: hidden; font: 17px/1.4 var(--texte); }
 .dv-jeu video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
-/* blurred copy of the clip fills the sides on wide screens */
 .dv-jeu video.dv-fond { object-fit: cover; filter: blur(28px) brightness(.45) saturate(1.2); scale: 1.15; }
-@media (max-aspect-ratio: 3/4) { .dv-jeu video { object-fit: cover; } .dv-jeu video.dv-fond { display: none; } }
+/* landscape clips fill a landscape screen; portrait leftovers keep the blurred sides */
+@media (min-aspect-ratio: 4/3) { .dv-jeu[data-format="paysage"] video#clip { object-fit: cover; } .dv-jeu[data-format="paysage"] video.dv-fond { display: none; } }
+@media (max-aspect-ratio: 3/4) { .dv-jeu[data-format="portrait"] video#clip { object-fit: cover; } .dv-jeu[data-format="portrait"] video.dv-fond { display: none; } }
 
-.dv-haut { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center;
-  padding: max(12px, env(safe-area-inset-top)) 14px 24px; background: linear-gradient(rgb(0 0 0 / .55), transparent); }
-.dv-compteurs { display: flex; gap: 12px; align-items: center; font-variant-numeric: tabular-nums; }
-.dv-compteurs b { font: 700 var(--txt-inter)/1 var(--titre); color: var(--or); }
-.dv-compteurs span { color: var(--feu); font-weight: 700; font-size: var(--txt-note); }
-.dv-rond { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; font-size: 1.3rem; color: var(--encre);
-  background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.dv-rond:hover { background: rgb(255 255 255 / .22); }
-.dv-jauge { position: absolute; top: 0; inset-inline: 0; height: 3px; }
-.dv-jauge i { display: block; height: 100%; width: 100%; background: var(--or); }
+.dv-rond { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-size: 1.05rem; color: var(--encre); opacity: .55;
+  background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity .15s; }
+.dv-rond:hover { opacity: 1; }
+.dv-coin { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; display: flex; gap: 8px; }
 
-.dv-indices { position: absolute; left: 14px; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; justify-items: center; pointer-events: none; }
-.dv-indices li { padding: 5px 14px; border-radius: 16px; background: rgb(8 11 19 / .75); font-size: var(--txt-note); font-weight: 600; animation: dv-monte .25s ease-out; }
+/* who to watch: the victim's champion, top left */
+.dv-champion { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; width: 64px; height: 64px; border-radius: 50%;
+  border: 2px solid var(--or); box-shadow: 0 0 0 4px rgb(0 0 0 / .35), 0 0 22px rgb(217 184 115 / .45); }
 
-/* bottom bar: replay + translucent vote button */
-.dv-bas { position: absolute; inset: auto 0 0; display: flex; justify-content: center; align-items: center; gap: 14px;
-  padding: 30px 16px max(20px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(0 0 0 / .5)); }
-.dv-voter { min-height: 56px; min-width: 200px; padding: 8px 34px; border-radius: 28px; font-weight: 700; font-size: var(--txt-fort); color: var(--encre);
-  background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.dv-voter:hover { background: rgb(255 255 255 / .24); }
-.dv-voter small { margin-left: 8px; color: var(--or); font-weight: 600; font-variant-numeric: tabular-nums; }
-.dv-voter.dv-plein { background: var(--or); color: var(--nuit); border-color: var(--or); }
+/* one translucent arrow; it unfolds into Voter / Revoir */
+.dv-bas { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; justify-items: center; gap: 10px; }
+.dv-fleche { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; color: var(--encre); font-size: 1.6rem; line-height: 1;
+  background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .3); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  opacity: .7; transition: opacity .15s, background .15s; animation: dv-respire 2.6s ease-in-out infinite; }
+.dv-fleche span { display: block; translate: 0 4px; transition: rotate .2s; }
+.dv-fleche:hover, .dv-fleche.dv-ouverte { opacity: 1; background: rgb(255 255 255 / .2); animation: none; }
+.dv-fleche.dv-ouverte span { rotate: 180deg; translate: 0 -4px; }
+.dv-menu { display: flex; gap: 10px; animation: dv-monte .2s ease-out; }
+.dv-choix { min-height: 48px; min-width: 128px; padding: 6px 22px; border-radius: 24px; font-weight: 700; color: var(--encre);
+  background: rgb(8 11 19 / .55); border: 1px solid rgb(255 255 255 / .28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.dv-choix:hover { background: rgb(255 255 255 / .2); }
+#voter { border-color: var(--or); color: var(--or); }
 
 /* vote drawer with the Mortys */
-.dv-tiroir { position: absolute; inset: auto 0 0; max-height: 88%; overflow-y: auto; padding: 22px 16px max(18px, env(safe-area-inset-bottom));
-  background: rgb(8 11 19 / .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 22px 22px 0 0;
-  border-top: 1px solid rgb(255 255 255 / .15); animation: dv-tiroir .28s cubic-bezier(.2, .9, .3, 1.1); text-align: center; }
-.dv-question { font: 700 var(--txt-inter)/1.1 var(--titre); margin-bottom: 14px; }
-.dv-mortys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 640px; margin-inline: auto; }
-.dv-morty { display: grid; justify-items: center; align-content: end; gap: 6px; padding: 8px 4px 10px; border-radius: 16px; min-height: 150px;
-  background: rgb(255 255 255 / .05); border: 1px solid rgb(255 255 255 / .1); }
-.dv-morty:hover { background: rgb(255 255 255 / .12); border-color: var(--or); }
-.dv-morty img { height: 120px; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .5)); transition: translate .15s; }
-.dv-morty:hover img { translate: 0 -4px; }
-.dv-initiale { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 18px; border-radius: 50%; background: var(--nuit3); font: 700 2rem var(--titre); color: var(--gris); }
-.dv-pseudo { font-weight: 700; font-size: var(--txt-note); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dv-lien { margin-top: 14px; min-height: 44px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
+.dv-tiroir { position: absolute; inset: auto 0 0; max-height: 88%; overflow-y: auto; padding: 22px 16px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(8 11 19 / .9) 22%); text-align: center; animation: dv-tiroir .28s cubic-bezier(.2, .9, .3, 1.1); }
+.dv-mortys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 640px; margin-inline: auto; padding-top: 30px; }
+.dv-morty { display: grid; justify-items: center; align-content: end; gap: 6px; padding: 6px 4px 10px; border-radius: 16px; min-height: 150px; background: none; }
+.dv-morty img { height: 130px; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 8px 12px rgb(0 0 0 / .6)); transition: translate .15s, scale .15s; }
+.dv-morty:hover img { translate: 0 -8px; scale: 1.06; }
+.dv-initiale { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 22px; border-radius: 50%; background: var(--nuit3); font: 700 2rem var(--titre); color: var(--gris); }
+.dv-pseudo { font-weight: 700; font-size: var(--txt-note); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 4px #000; }
+.dv-morty:hover .dv-pseudo { color: var(--or); }
+.dv-lien { min-height: 44px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
+.dv-tiroir .dv-lien { margin-top: 6px; }
 
-/* verdict */
-.dv-verdict { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 6px; text-align: center;
-  padding: 60px 16px max(20px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(8 11 19 / .92) 30%); }
-.dv-verdict img { height: min(34vh, 260px); width: auto; animation: dv-entre .4s cubic-bezier(.2, .9, .3, 1.3); filter: drop-shadow(0 10px 20px rgb(0 0 0 / .6)); }
-.dv-gain { font: 700 var(--txt-geant)/1 var(--titre); color: var(--or); }
-.dv-gain.dv-rate { font-size: var(--txt-chiffre); color: var(--rouge); }
+/* damage-style numbers */
+.dv-degats { position: absolute; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.dv-pop { position: absolute; left: var(--x); top: 0; translate: -50% -50%; white-space: nowrap; font: 800 3.2rem/1 var(--titre);
+  -webkit-text-stroke: 1.5px rgb(0 0 0 / .7); text-shadow: 0 3px 12px rgb(0 0 0 / .7); animation: dv-degat 1.4s cubic-bezier(.2, .8, .3, 1) forwards; }
+.dv-or { color: #ffd65c; }
+.dv-combo { color: var(--feu); font-size: 2.2rem; top: 54px; animation-duration: 1.6s; }
+.dv-rouge { color: var(--rouge); animation-name: dv-chute; }
+
+/* verdict: the crying Morty, the name, an arrow to the next one */
+.dv-verdict { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 4px; text-align: center;
+  padding: 40px 16px max(22px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(8 11 19 / .85) 35%); }
+.dv-verdict img { height: min(32vh, 240px); width: auto; animation: dv-entre .4s cubic-bezier(.2, .9, .3, 1.3); filter: drop-shadow(0 10px 20px rgb(0 0 0 / .6)); }
+.dv-nom { font: 700 var(--txt-inter)/1.2 var(--titre); }
+.dv-suivant { margin-top: 10px; font-size: 2rem; }
+.dv-suivant span { translate: 2px 0; }
+
+/* end of session: the only place the score shows */
+.dv-bilan { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 20px;
+  background: rgb(8 11 19 / .88); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.dv-total { font: 700 var(--txt-geant)/1 var(--titre); color: var(--or); }
 .dv-detail { color: var(--gris); max-width: 40ch; }
-.dv-actions { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.dv-actions { display: flex; gap: 18px; align-items: center; margin-top: 12px; }
 
-@keyframes dv-monte { from { opacity: 0; translate: 0 6px; } }
+@keyframes dv-monte { from { opacity: 0; translate: 0 8px; } }
 @keyframes dv-tiroir { from { translate: 0 100%; } }
 @keyframes dv-entre { from { opacity: 0; scale: .6; translate: 0 30px; } }
-@media (prefers-reduced-motion: reduce) { .dv-indices li, .dv-tiroir, .dv-verdict img { animation: none; } }
-@media (min-width: 900px) { .dv-mortys { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 1000px; } }
+@keyframes dv-respire { 50% { translate: 0 -4px; } }
+@keyframes dv-degat { 0% { opacity: 0; scale: .4; } 12% { opacity: 1; scale: 1.25; } 25% { scale: 1; } 100% { opacity: 0; translate: -50% -170px; } }
+@keyframes dv-chute { 0% { opacity: 0; scale: 1.6; } 15% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: -50% 60px; } }
+@media (prefers-reduced-motion: reduce) { .dv-fleche, .dv-tiroir, .dv-verdict img, .dv-menu { animation: none; } .dv-pop { animation-duration: 2s; } }
+@media (min-width: 900px) { .dv-mortys { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 1100px; } .dv-morty img { height: 170px; } }

@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="/qui-ma-troll/menu.css?v=ce87c0d4">
 <link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=a3597096">
-<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=4">
+<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=5">
 </head>
 <body>
 <header class="tete">
@@ -34,36 +34,41 @@
 
 <!-- the game itself: a full-screen layer over the page -->
 <div class="dv-jeu" id="jeu" hidden>
-  <video id="fond" class="dv-fond" playsinline muted preload="auto" aria-hidden="true"></video>
-  <video id="clip" playsinline muted preload="auto"></video>
-  <div class="dv-haut">
-    <button type="button" class="dv-rond" id="quitter" aria-label="Quitter">✕</button>
-    <div class="dv-compteurs"><span id="serie"></span><b id="total">0</b><button type="button" class="dv-rond" id="plein" aria-label="Plein écran">⛶</button></div>
+  <video id="fond" class="dv-fond" playsinline muted loop preload="auto" aria-hidden="true"></video>
+  <video id="clip" playsinline muted loop preload="auto"></video>
+
+  <img class="dv-champion" id="champion" alt="">
+  <div class="dv-coin">
+    <button type="button" class="dv-rond" id="plein" aria-label="Plein écran">⛶</button>
+    <button type="button" class="dv-rond" id="quitter" aria-label="Terminer">✕</button>
   </div>
-  <div class="dv-jauge"><i id="jauge"></i></div>
-  <ol class="dv-indices" id="indices"></ol>
+  <div class="dv-degats" id="degats" aria-live="polite"></div>
 
   <div class="dv-bas" id="bas">
-    <button type="button" class="dv-rond" id="revoir" aria-label="Revoir l'action">↺</button>
-    <button type="button" class="dv-voter" id="voter">Voter <small id="enjeu"></small></button>
+    <div class="dv-menu" id="menu" hidden>
+      <button type="button" class="dv-choix" id="voter">Voter</button>
+      <button type="button" class="dv-choix" id="revoir">Revoir</button>
+    </div>
+    <button type="button" class="dv-fleche" id="fleche" aria-label="Menu" aria-expanded="false"><span>⌃</span></button>
   </div>
 
   <div class="dv-tiroir" id="tiroir" hidden>
-    <p class="dv-question">Qui est mort&nbsp;?</p>
     <div class="dv-mortys" id="mortys" role="group" aria-label="Qui est mort ?"></div>
     <button type="button" class="dv-lien" id="fermer">Revoir le clip</button>
   </div>
 
   <div class="dv-verdict" id="verdict" hidden>
     <img id="pleure" alt="">
-    <p class="dv-gain" id="gain"></p>
-    <p class="dv-detail" id="detail"></p>
-    <div class="dv-actions">
-      <button type="button" class="dv-rond" id="revoir2" aria-label="Revoir l'action">↺</button>
-      <button type="button" class="dv-voter dv-plein" id="suivant">Mort suivante</button>
-    </div>
+    <p class="dv-nom" id="qui"></p>
+    <button type="button" class="dv-fleche dv-suivant" id="suivant" aria-label="Mort suivante"><span>›</span></button>
+  </div>
+
+  <div class="dv-bilan" id="bilan" hidden>
+    <p class="dv-total" id="total"></p>
+    <p class="dv-detail" id="resume"></p>
+    <div class="dv-actions"><button type="button" class="dv-jouer" id="encore">Rejouer</button><button type="button" class="dv-lien" id="sortir">Retour</button></div>
   </div>
 </div>
-<script src="/qui-ma-troll/devine/devine.js?v=4"></script>
+<script src="/qui-ma-troll/devine/devine.js?v=5"></script>
 </body>
 </html>
