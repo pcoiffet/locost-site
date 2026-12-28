@@ -7,13 +7,14 @@
 
   const cfg = window.TROLL_CONFIG || {};
   const sb = cfg.supabaseUrl && cfg.supabaseCle && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle) : null;
+  const AV = window.AVATARS;
   const app = document.getElementById("app");
-  const ligne = document.getElementById("etat-ligne");
+  const reseau = document.getElementById("etat-ligne");
   const barreDroite = document.getElementById("barre-droite");
 
   const ROLES = { civil: "Civil", undercover: "Undercover", white: "Mister White" };
   const ROLES_ARTICLE = { civil: "un civil", undercover: "l'undercover", white: "Mister White" };
-  const PAQUETS = { classique: "Classiques", lol: "League of Legends", groupe: "Vannes du groupe" };
+  const PAQUETS = { classique: "Classiques", lol: "League of Legends", groupe: "Vannes du groupe", anime: "Animés" };
   const ERREURS = {
     salle_inconnue: "Cette salle n'existe pas, ou plus (elles s'effacent après deux jours sans partie).",
     joueur_inconnu: "Ta place dans cette salle a disparu. Rejoins-la à nouveau.",
@@ -23,6 +24,7 @@
     salle_pleine: "La salle est pleine (20 joueurs).",
     pas_hote: "Seul l'hôte peut faire ça.",
     partie_en_cours: "Une manche est en cours.",
+    pas_de_manche: "Aucune manche en cours.",
     pas_assez: "Il faut au moins 3 joueurs.",
     trop_d_imposteurs: "Trop d'imposteurs pour ce nombre de joueurs.",
     aucun_mot: "Aucun mot dans les paquets choisis.",
@@ -53,12 +55,19 @@
     return n;
   }
 
+  // Avatar : le SVG est fabriqué par avatars.js à partir d'un simple numéro, jamais à partir d'un texte de joueur.
+  function avatar(n, cls, o) {
+    const d = el("span", { class: "avatar" + (cls ? " " + cls : "") });
+    d.innerHTML = AV.svg(n, o);
+    return d;
+  }
+
   let toastMinuterie = 0;
   function toast(msg, type) {
-    let t = document.querySelector(".uc-toast");
-    if (!t) { t = el("div", { class: "uc-toast", role: "status", "aria-live": "polite" }); document.body.append(t); }
+    let t = document.querySelector(".toast");
+    if (!t) { t = el("div", { class: "toast", role: "status", "aria-live": "polite" }); document.body.append(t); }
     t.textContent = msg;
-    t.className = "uc-toast visible" + (type === "ok" ? " ok" : "");
+    t.className = "toast visible" + (type === "ok" ? " ok" : "");
     clearTimeout(toastMinuterie);
     toastMinuterie = setTimeout(() => t.classList.remove("visible"), 3200);
   }
@@ -75,60 +84,105 @@
     return data;
   }
 
-  const lireJetons = () => { try { return JSON.parse(localStorage.getItem("uc-jetons")) || {}; } catch { return {}; } };
-  const garderJeton = (c, j) => { const t = lireJetons(); t[c] = j; try { localStorage.setItem("uc-jetons", JSON.stringify(t)); } catch {} };
-  const oublierJeton = c => { const t = lireJetons(); delete t[c]; try { localStorage.setItem("uc-jetons", JSON.stringify(t)); } catch {} };
-  const pseudoMemo = () => { try { return localStorage.getItem("uc-pseudo") || ""; } catch { return ""; } };
-  const garderPseudo = p => { try { localStorage.setItem("uc-pseudo", p); } catch {} };
-  const lien = c => `${location.origin}/undercover/?s=${c}`;
+  // Mode test (/undercover/test/) : chaque onglet est un joueur différent (jetons dans sessionStorage),
+  // pour tester une partie seul en ouvrant plusieurs onglets.
+  const TEST = !!window.UC_TEST;
+  const BASE = TEST ? "/undercover/test/" : "/undercover/";
+  const stock = () => (TEST ? sessionStorage : localStorage);
+  const lire = (k, d) => { try { return stock().getItem(k) ?? d; } catch { return d; } };
+  const ecrire = (k, v) => { try { stock().setItem(k, v); } catch {} };
+  const lireJetons = () => { try { return JSON.parse(lire("uc-jetons", "{}")) || {}; } catch { return {}; } };
+  const garderJeton = (c, j) => { const t = lireJetons(); t[c] = j; ecrire("uc-jetons", JSON.stringify(t)); };
+  const oublierJeton = c => { const t = lireJetons(); delete t[c]; ecrire("uc-jetons", JSON.stringify(t)); };
+  const lien = c => `${location.origin}${BASE}?s=${c}`;
   const nettoyerCode = s => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
 
   // ---------- Accueil : créer ou rejoindre ----------
 
   let code = nettoyerCode(new URLSearchParams(location.search).get("s"));
   let jeton = code ? lireJetons()[code] : null;
+  let monAvatar = Number(lire("uc-avatar", String(AV.hasard()))) || 0;
 
-  function regles() {
-    return el("details", { class: "uc-regles" },
-      el("summary", { text: "Règles" }),
-      el("p", { text: "Tout le monde reçoit le même mot secret, sauf l'undercover, qui a un mot voisin (et ne le sait pas), et Mister White, qui n'a rien du tout." }),
-      el("p", { text: "Chacun son tour, on donne un indice sur son mot, sans le dire. Puis on vote pour éliminer un suspect, qui révèle son rôle. En cas d'égalité, on revote entre les ex aequo." }),
-      el("p", { text: "Les civils gagnent quand tous les imposteurs sont dehors. Les imposteurs gagnent s'il ne reste plus qu'un civil. Mister White éliminé a une dernière chance : s'il devine le mot des civils, il gagne seul." }),
-      el("p", { class: "uc-dim", text: "Points : civils gagnants 2, undercover gagnant 10, Mister White 6." }));
+
+  // Le bonhomme : un gros avatar à toucher, qui ouvre la fenêtre de personnalisation.
+  function perso(surValide) {
+    const tete = el("button", { class: "perso", type: "button", "aria-label": "Personnaliser mon bonhomme",
+      onclick: () => personnaliser(n => { tete.replaceChildren(avatar(n, "grand pop"), el("span", { class: "crayon", text: "✎" })); if (surValide) surValide(n); }) },
+      avatar(monAvatar, "grand"), el("span", { class: "crayon", text: "✎" }));
+    return tete;
+  }
+
+  // Fenêtre de personnalisation : couleur, yeux, bouche, chapeau ; chaque choix est montré sur le bonhomme lui-même.
+  function personnaliser(surValide) {
+    let choix = AV.decoder(monAvatar);
+    const fond = el("div", { class: "voile", onclick: e => { if (e.target === fond) fermer(); } });
+    const apercu = el("div", { class: "perso-apercu" });
+    const rangees = el("div", { class: "perso-rangees" });
+    const RANGEES = [["c", "Couleur"], ["y", "Yeux"], ["b", "Bouche"], ["a", "Chapeau"]];
+    const dessiner = () => {
+      apercu.replaceChildren(avatar(AV.coder(choix), "grand pop"));
+      rangees.replaceChildren(...RANGEES.map(([k, titre]) => el("div", { class: "perso-rangee" },
+        el("div", { class: "etiquette", text: titre }),
+        el("div", { class: "perso-options" }, AV.parties[k].map((v, i) => {
+          const actif = choix[k] === i;
+          const b = k === "c"
+            ? el("button", { class: "pastille-couleur" + (actif ? " actif" : ""), type: "button", style: "background:" + v, "aria-label": "Couleur " + (i + 1) })
+            : el("button", { class: "option" + (actif ? " actif" : ""), type: "button", title: v, "aria-label": v }, avatar(AV.coder({ ...choix, [k]: i }), "option-tete"));
+          b.addEventListener("click", () => { choix = { ...choix, [k]: i }; dessiner(); });
+          return b;
+        })))));
+    };
+    const fermer = () => { fond.remove(); document.removeEventListener("keydown", echap); };
+    const echap = e => { if (e.key === "Escape") fermer(); };
+    document.addEventListener("keydown", echap);
+    fond.append(el("div", { class: "fenetre", role: "dialog", "aria-modal": "true", "aria-label": "Personnaliser mon bonhomme" },
+      el("div", { class: "fenetre-haut" }, apercu,
+        el("button", { class: "petit", type: "button", text: "Au hasard", onclick: () => { choix = AV.decoder(AV.hasard()); dessiner(); } })),
+      rangees,
+      el("button", { class: "gros", type: "button", text: "C'est moi !", onclick: () => {
+        monAvatar = AV.coder(choix); ecrire("uc-avatar", String(monAvatar)); fermer(); surValide(monAvatar);
+      } })));
+    dessiner();
+    document.body.append(fond);
   }
 
   function champPseudo(id) {
-    return el("input", { id, class: "uc-champ", type: "text", maxlength: 20, placeholder: "ton pseudo", value: pseudoMemo(),
+    return el("input", { id, class: "champ", type: "text", maxlength: 20, placeholder: "Ton pseudo", value: lire("uc-pseudo", ""),
       autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Pseudo" });
   }
 
+  function logo() {
+    return el("h1", { class: "logo" }, el("span", { text: "Under" }), el("span", { text: "cover" }));
+  }
+
   function vueAccueil() {
-    app.replaceChildren(
-      el("div", { class: "eyebrow", text: "Jeu de bluff" }),
-      el("h1", { class: "glitch", "data-text": "Undercover", text: "Undercover" }),
-      el("p", { class: "uc-intro", text: "Un mot secret chacun, un intrus qui en a un presque pareil, un Mister White qui n'a rien. Crée une salle, colle le lien sur Discord, et accusez-vous." }),
-      el("form", { class: "uc-bloc", onsubmit: creer },
-        el("label", { class: "eyebrow", for: "pseudo-creer", text: "Créer une salle" }),
+    barreDroite.textContent = "";
+    app.replaceChildren(el("div", { class: "accueil" },
+      el("div", { class: "accueil-titre" }, logo()),
+      el("form", { class: "carte entree", onsubmit: creer },
+        perso(),
         champPseudo("pseudo-creer"),
-        el("button", { class: "bouton", type: "submit", text: "Créer" })),
-      el("form", { class: "uc-bloc", onsubmit: e => { e.preventDefault(); const c = nettoyerCode(document.getElementById("code-rejoindre").value); if (c.length === 5) location.search = "?s=" + c; else toast("Un code fait 5 caractères."); } },
-        el("label", { class: "eyebrow", for: "code-rejoindre", text: "Ou rejoindre avec un code" }),
-        el("input", { id: "code-rejoindre", class: "uc-champ uc-code-champ", type: "text", maxlength: 5, placeholder: "ABCDE", autocomplete: "off", autocapitalize: "characters", spellcheck: "false" }),
-        el("button", { class: "bouton", type: "submit", text: "Rejoindre" })),
-      regles());
+        el("button", { class: "gros", type: "submit", text: "Créer une salle" }),
+        el("div", { class: "ou" }, el("span", { text: "ou rejoindre avec un code" })),
+        el("div", { class: "ligne-code" },
+          el("input", { id: "code-rejoindre", class: "champ code", type: "text", maxlength: 5, placeholder: "ABCDE", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", "aria-label": "Code de la salle" }),
+          el("button", { class: "moyen", type: "button", text: "Go", onclick: () => {
+            const c = nettoyerCode(document.getElementById("code-rejoindre").value);
+            if (c.length === 5) location.search = "?s=" + c; else toast("Un code fait 5 caractères.");
+          } })))));
   }
 
   function vueRejoindre(msg) {
-    app.replaceChildren(
-      el("div", { class: "eyebrow", text: "Invitation" }),
-      el("h1", { class: "glitch", "data-text": "Salle " + code, text: "Salle " + code }),
-      msg ? el("p", { class: "uc-alerte", text: msg }) : null,
-      el("form", { class: "uc-bloc", onsubmit: rejoindre },
-        el("label", { class: "eyebrow", for: "pseudo-rejoindre", text: "Ton pseudo" }),
+    barreDroite.textContent = "salle " + code;
+    app.replaceChildren(el("div", { class: "accueil" },
+      el("div", { class: "accueil-titre" }, logo(),
+        el("p", { class: "accroche" }, "On t'attend dans la salle ", el("b", { text: code }), ".")),
+      el("form", { class: "carte entree", onsubmit: rejoindre },
+        msg ? el("p", { class: "alerte", text: msg }) : null,
+        perso(),
         champPseudo("pseudo-rejoindre"),
-        el("button", { class: "bouton", type: "submit", text: "Entrer dans la salle" })),
-      el("a", { class: "uc-lien-discret", href: "/undercover/", text: "créer une autre salle" }),
-      regles());
+        el("button", { class: "gros", type: "submit", text: "Entrer dans la salle" }),
+        el("a", { class: "discret", href: BASE, text: "Créer une autre salle" }))));
     setTimeout(() => document.getElementById("pseudo-rejoindre")?.focus(), 50);
   }
 
@@ -136,13 +190,13 @@
     e.preventDefault();
     const p = document.getElementById("pseudo-creer").value.trim();
     if (!p) return toast(ERREURS.pseudo_invalide);
-    const b = e.submitter || e.target.querySelector("button");
+    const b = e.submitter || e.target.querySelector("button[type=submit]");
     b.disabled = true;
     try {
-      const r = await rpc("uc_creer", { p_pseudo: p });
-      garderPseudo(p);
+      const r = await rpc("uc_creer", { p_pseudo: p, p_avatar: monAvatar });
+      ecrire("uc-pseudo", p);
       code = r.code; jeton = r.jeton; garderJeton(code, jeton);
-      history.replaceState(null, "", "/undercover/?s=" + code);
+      history.replaceState(null, "", BASE + "?s=" + code);
       demarrer();
     } catch (err) { toast(err.message); b.disabled = false; }
   }
@@ -151,11 +205,11 @@
     e.preventDefault();
     const p = document.getElementById("pseudo-rejoindre").value.trim();
     if (!p) return toast(ERREURS.pseudo_invalide);
-    const b = e.submitter || e.target.querySelector("button");
+    const b = e.submitter || e.target.querySelector("button[type=submit]");
     b.disabled = true;
     try {
-      const r = await rpc("uc_rejoindre", { p_code: code, p_pseudo: p });
-      garderPseudo(p);
+      const r = await rpc("uc_rejoindre", { p_code: code, p_pseudo: p, p_avatar: monAvatar });
+      ecrire("uc-pseudo", p);
       jeton = r.jeton; garderJeton(code, jeton);
       demarrer();
     } catch (err) {
@@ -172,7 +226,7 @@
   function demarrer() {
     demarre = true;
     signature = ""; cleAction = "";
-    app.replaceChildren(el("p", { class: "uc-dim", text: "connexion à la salle…" }));
+    app.replaceChildren(el("p", { class: "note centre", text: "Connexion à la salle…" }));
     tick();
   }
 
@@ -187,8 +241,8 @@
     enCours = true;
     try {
       const e = await rpc("uc_etat", { p_code: code, p_jeton: jeton });
-      ligne.textContent = "en ligne";
-      ligne.classList.remove("hs");
+      reseau.className = "reseau ok";
+      reseau.title = "connecté";
       const s = JSON.stringify(e);
       if (s !== signature) { signature = s; etat = e; rendre(); }
     } catch (err) {
@@ -197,8 +251,8 @@
         enCours = false;
         return vueRejoindre(err.message);
       }
-      ligne.textContent = "signal perdu";
-      ligne.classList.add("hs");
+      reseau.className = "reseau hs";
+      reseau.title = "connexion perdue";
     }
     enCours = false;
     planifier();
@@ -226,113 +280,150 @@
   const estHote = () => etat.hote === etat.moi.id;
   const enPartie = () => ["indices", "vote", "white"].includes(etat.etat);
 
-  // replaceChildren écrirait « null » pour une branche vide : on filtre.
+  // Best score of the room wears the crown (ties share it).
+  const meneurs = () => {
+    const max = Math.max(0, ...etat.joueurs.map(j => j.score || 0));
+    return new Set(max > 0 ? etat.joueurs.filter(j => j.score === max).map(j => j.id) : []);
+  };
+  // Player's face reacts to the game: K.O. once out, sweating during the vote, crowned if leading.
+  function bonhomme(j, cls = "") {
+    if (!j) return avatar(0, cls);
+    const enJeu = enPartie() || etat.etat === "fin";
+    const ko = enJeu && j.en_jeu && (!j.vivant || j.parti);
+    const sueur = etat.etat === "vote" && j.en_jeu && j.vivant;
+    const accuse = sueur && etat.mon_vote === j.id;
+    const c = [cls, ko ? "ko" : "", sueur ? (accuse ? "accuse" : "inquiet") : ""].filter(Boolean).join(" ");
+    return avatar(j.avatar, c, { ko, sueur, couronne: meneurs().has(j.id) });
+  }
   const remplir = (zone, enfants) => zone.replaceChildren(...enfants.flat().filter(Boolean));
 
   function rendre() {
     if (carteManche !== etat.manche) { carteManche = etat.manche; carteVisible = false; }
-    barreDroite.textContent = `salle ${etat.code} · ${etat.joueurs.filter(j => !j.parti).length} joueurs`;
+    barreDroite.textContent = `salle ${etat.code}`;
+    document.body.dataset.etat = etat.etat;
 
     // Les zones sans champ de saisie sont reconstruites à chaque changement ;
     // la zone d'action ne l'est que si sa clé change, pour ne pas effacer un indice en cours de frappe.
-    let zones = app.querySelector(".uc-salle");
+    let zones = app.querySelector(".salle");
     if (!zones) {
-      zones = el("div", { class: "uc-salle" },
-        el("section", { class: "uc-tete" }),
-        el("section", { class: "uc-carte-zone" }),
-        el("section", { class: "uc-annonce-zone", "aria-live": "polite" }),
-        el("section", { class: "uc-action" }),
-        el("section", { class: "uc-table" }),
-        el("section", { class: "uc-scores-zone" }),
-        el("section", { class: "uc-pied" }));
+      zones = el("div", { class: "salle" },
+        el("div", { class: "col-jeu" },
+          el("section", { class: "z-tete" }),
+          el("section", { class: "z-carte" }),
+          el("section", { class: "z-annonce", "aria-live": "polite" }),
+          el("section", { class: "z-action" })),
+        el("div", { class: "col-table" },
+          el("section", { class: "z-table" }),
+          el("section", { class: "z-scores" }),
+          el("section", { class: "z-pied" })));
       app.replaceChildren(zones);
       cleAction = "";
     }
-    remplir(zones.querySelector(".uc-tete"), tete());
-    remplir(zones.querySelector(".uc-carte-zone"), carte());
-    remplir(zones.querySelector(".uc-annonce-zone"), annonce());
+    remplir(zones.querySelector(".z-tete"), tete());
+    remplir(zones.querySelector(".z-carte"), carte());
+    remplir(zones.querySelector(".z-annonce"), annonce());
     const cle = cleZoneAction();
-    if (cle !== cleAction) { cleAction = cle; remplir(zones.querySelector(".uc-action"), action()); }
-    else majAction(zones.querySelector(".uc-action"));
-    remplir(zones.querySelector(".uc-table"), table());
-    remplir(zones.querySelector(".uc-scores-zone"), scores());
-    remplir(zones.querySelector(".uc-pied"), pied());
+    if (cle !== cleAction) { cleAction = cle; remplir(zones.querySelector(".z-action"), action()); }
+    else majAction(zones.querySelector(".z-action"));
+    remplir(zones.querySelector(".z-table"), table());
+    remplir(zones.querySelector(".z-scores"), scores());
+    remplir(zones.querySelector(".z-pied"), pied());
   }
 
   function tete() {
-    const copier = el("button", { class: "uc-petit", type: "button", text: "Copier le lien", onclick: async () => {
+    const copier = el("button", { class: "petit", type: "button", text: "Copier le lien", onclick: async () => {
       try { await navigator.clipboard.writeText(lien(etat.code)); toast("Lien copié, colle-le sur Discord.", "ok"); }
       catch { prompt("Copie ce lien :", lien(etat.code)); }
     } });
-    const sous = { attente: "salle d'attente", indices: `manche ${etat.manche} · tour ${etat.tour} · indices`,
-      vote: `manche ${etat.manche} · tour ${etat.tour} · vote${etat.scrutin === 2 ? " (second tour)" : ""}`,
-      white: `manche ${etat.manche} · dernière chance`, fin: `manche ${etat.manche} · terminée` }[etat.etat];
-    return [
-      el("div", { class: "uc-tete-ligne" },
-        el("div", {}, el("div", { class: "eyebrow", text: "Salle" }), el("div", { class: "uc-code", text: etat.code })),
-        copier),
-      el("div", { class: "uc-phase", text: sous }),
-    ];
+    const etapes = { attente: "Salle d'attente", indices: "Indices", vote: etat.scrutin === 2 ? "Second vote" : "Vote", white: "Dernière chance", fin: "Résultats" };
+    return [el("div", { class: "tete" },
+      el("div", {},
+        el("div", { class: "etiquette", text: "Code de la salle" }),
+        el("div", { class: "code-salle", text: etat.code })),
+      el("div", { class: "tete-boutons" },
+        etat.etat === "attente" || etat.etat === "fin" ? el("button", { class: "petit", type: "button", text: "Changer de tête", onclick: () => {
+          monAvatar = parId(etat.moi.id)?.avatar ?? monAvatar;
+          personnaliser(n => agir("uc_avatar", { p_avatar: n }));
+        } }) : null,
+        copier)),
+      el("div", { class: "phase" },
+        el("span", { class: "pastille-phase " + etat.etat, text: etapes[etat.etat] }),
+        etat.manche ? el("span", { class: "doux", text: `manche ${etat.manche}${enPartie() ? ` · tour ${etat.tour}` : ""}` }) : null)];
   }
 
   function carte() {
     const m = etat.moi;
-    const joueurMoi = parId(m.id);
-    if (etat.etat === "attente" || !joueurMoi?.en_jeu) {
-      if (etat.etat !== "attente" && !joueurMoi?.en_jeu) return [el("p", { class: "uc-note", text: "Tu es arrivé en pleine manche : tu regardes celle-ci, tu joues la suivante." })];
-      return [];
-    }
-    let contenu;
-    if (m.role === "white" && !m.mot) {
-      contenu = [el("div", { class: "eyebrow", text: "Tu es" }), el("div", { class: "uc-mot rouge", text: "Mister White" }),
-        el("div", { class: "uc-dim", text: "Pas de mot. Écoute les autres et bluffe." })];
-    } else {
-      contenu = [el("div", { class: "eyebrow", text: "Ton mot" }), el("div", { class: "uc-mot", text: m.mot || "?" })];
-      if (m.role && etat.etat === "fin") contenu.push(el("div", { class: "uc-dim", text: "Tu étais " + ROLES_ARTICLE[m.role] + "." }));
-    }
-    const c = el("button", { class: "uc-carte" + (carteVisible ? " ouverte" : ""), type: "button", "aria-pressed": String(carteVisible),
+    const jm = parId(m.id);
+    if (etat.etat === "attente") return [];
+    if (!jm?.en_jeu) return [el("p", { class: "note", text: "Tu es arrivé en pleine manche : tu regardes celle-ci, tu joues la suivante." })];
+    const white = m.role === "white" && !m.mot;
+    const face = white
+      ? [el("span", { class: "etiquette", text: "Tu es" }), el("span", { class: "mot", text: "Mister White" })]
+      : [el("span", { class: "etiquette", text: "Ton mot secret" }), el("span", { class: "mot", text: m.mot || "?" }),
+         m.role && etat.etat === "fin" ? el("span", { class: "doux", text: "Tu étais " + ROLES_ARTICLE[m.role] + "." }) : null];
+    const c = el("button", { class: "carte-secrete" + (carteVisible ? " ouverte" : "") + (white ? " blanche" : ""), type: "button", "aria-pressed": String(carteVisible),
       onclick: () => { carteVisible = !carteVisible; c.classList.toggle("ouverte", carteVisible); c.setAttribute("aria-pressed", String(carteVisible)); } },
-      el("div", { class: "uc-carte-dos" }, el("div", { class: "eyebrow", text: "Carte secrète" }), el("div", { class: "uc-dim", text: "touche pour la retourner" })),
-      el("div", { class: "uc-carte-face" }, ...contenu, el("div", { class: "uc-carte-cacher", text: "touche pour cacher" })));
-    return [c];
+      el("span", { class: "dos" }, el("span", { class: "dos-motif" }), el("span", { class: "dos-texte", text: "Touche pour voir ton mot" })),
+      el("span", { class: "face" }, ...face, el("span", { class: "cacher", text: "touche pour cacher" })));
+    return [c, estHote() && enPartie() ? changerMot() : null];
+  }
+
+  // Host only: drop this word and start a new round right away (no points given).
+  let motArme = 0;
+  function changerMot() {
+    const arme = Date.now() - motArme < 3000;
+    return el("button", { class: "petit changer-mot" + (arme ? " arme" : ""), type: "button",
+      text: arme ? "Sûr ? Touche encore" : "Changer de mot",
+      onclick: e => {
+        if (Date.now() - motArme < 3000) { motArme = 0; return agir("uc_changer_mot", null, e.currentTarget); }
+        motArme = Date.now();
+        const b = e.currentTarget;
+        b.classList.add("arme"); b.textContent = "Sûr ? Touche encore";
+        setTimeout(() => { if (b.isConnected && Date.now() - motArme >= 3000) { b.classList.remove("arme"); b.textContent = "Changer de mot"; } }, 3050);
+      } });
   }
 
   function annonce() {
     const d = etat.dernier;
     if (!d || d.manche !== etat.manche) return [];
     const blocs = [];
-    if (d.egalite) {
-      blocs.push(el("p", {}, "Égalité entre ", (d.candidats || []).map(nomDe).join(" et "), ". Second vote, entre eux seulement."));
+    let visuel = null;
+    if (d.change) {
+      if (etat.etat !== "indices" || etat.tour !== 1) return [];
+      blocs.push(el("p", { class: "annonce-titre", text: "Nouveau mot !" }),
+        el("p", {}, nomDe(etat.hote), " a zappé « ", el("b", { text: d.civil || "?" }), " » / « ", el("b", { text: d.undercover || "?" }), " »."));
+    } else if (d.egalite) {
+      blocs.push(el("p", { class: "annonce-titre", text: "Égalité !" }),
+        el("p", {}, (d.candidats || []).map(nomDe).join(" et "), " sont à égalité. Second vote, entre eux seulement."));
     } else if (d.pseudo) {
-      const roleCls = d.role === "civil" ? "" : " rouge";
-      blocs.push(el("p", {}, el("strong", { text: d.pseudo }), d.parti ? " a quitté la partie. C'était " : " est éliminé. C'était ",
-        el("strong", { class: roleCls.trim(), text: ROLES_ARTICLE[d.role] || "?" }), "."));
-      if (d.hasard) blocs.push(el("p", { class: "uc-dim", text: "Encore une égalité : le sort a tranché." }));
-      if (d.devine != null) blocs.push(el("p", {}, "Mister White a tenté « ", el("strong", { text: d.devine }), " » : ",
-        el("strong", { class: d.juste ? "vert" : "rouge", text: d.juste ? "c'était ça." : "raté." })));
+      visuel = avatar(parId(d.id)?.avatar ?? 0, "taille-m ko", { ko: true });
+      blocs.push(el("p", { class: "annonce-titre" }, d.pseudo, d.parti ? " est parti" : " est éliminé"),
+        el("p", {}, "C'était ", el("span", { class: "role " + d.role, text: ROLES_ARTICLE[d.role] || "?" }), "."));
+      if (d.hasard) blocs.push(el("p", { class: "doux", text: "Encore une égalité : le sort a tranché." }));
+      if (d.devine != null) blocs.push(el("p", {}, "Mister White a tenté « ", el("b", { text: d.devine }), " » : ",
+        el("b", { class: d.juste ? "vert" : "rouge", text: d.juste ? "c'était ça !" : "raté." })));
     }
-    if (d.votes?.length) {
-      blocs.push(el("p", { class: "uc-votes" }, d.votes.map(v => `${nomDe(v.de)} → ${nomDe(v.pour)}`).join(" · ")));
-    }
+    if (d.votes?.length) blocs.push(el("p", { class: "votes" }, d.votes.map(v => `${nomDe(v.de)} → ${nomDe(v.pour)}`).join("   ·   ")));
     if (!blocs.length) return [];
     const cle = JSON.stringify(d);
     const neuf = cle !== annonceVue;
     annonceVue = cle;
-    return [el("div", { class: "uc-annonce" + (neuf ? " neuve" : "") }, ...blocs)];
+    return [el("div", { class: "annonce" + (neuf ? " neuve" : "") }, visuel, el("div", {}, ...blocs))];
   }
 
   function cleZoneAction() {
     const base = [etat.etat, etat.manche, etat.tour, etat.scrutin, etat.parleur, etat.hote === etat.moi.id, etat.moi.vivant];
     if (etat.etat === "attente" || etat.etat === "fin")
       base.push(etat.nb_under, etat.nb_white, (etat.paquets || []).join(), etat.joueurs.filter(j => !j.parti).length, etat.gagnant);
-    if (etat.etat === "vote") base.push(etat.mon_vote, vivants().map(j => j.id).join());
+    if (etat.etat === "indices") base.push(parId(etat.parleur)?.avatar);
+    if (etat.etat === "vote") base.push(etat.mon_vote, vivants().map(j => j.id + j.avatar).join());
     if (etat.etat === "white") base.push(etat.dernier?.id);
     return JSON.stringify(base);
   }
 
   // Ce qui bouge sans reconstruire la zone d'action (compteur de votes).
   function majAction(zone) {
-    const c = zone.querySelector(".uc-compte");
+    const c = zone.querySelector(".compte");
     if (c) c.textContent = compteVotes();
   }
   const compteVotes = () => { const v = vivants(); return `${v.filter(j => j.a_vote).length} / ${v.length} ont voté`; };
@@ -341,56 +432,59 @@
     const moi = etat.moi;
     const jm = parId(moi.id);
     switch (etat.etat) {
-      case "attente": return [
-        estHote() ? null : el("p", { class: "uc-note" }, "En attente de ", el("strong", { text: nomDe(etat.hote) }), ", l'hôte, qui lance quand tout le monde est là."),
-        ...(estHote() ? reglages("Lancer la partie") : [])];
+      case "attente": return estHote() ? reglages("Lancer la partie") : [el("div", { class: "carte action" },
+        el("p", { class: "action-titre" }, "On attend ", el("span", { class: "surligne", text: nomDe(etat.hote) })))];
 
       case "indices": {
         if (etat.parleur === moi.id) {
-          const champ = el("input", { class: "uc-champ", type: "text", maxlength: 40, placeholder: "ton indice", autocomplete: "off", spellcheck: "false", "aria-label": "Ton indice" });
+          const champ = el("input", { class: "champ", type: "text", maxlength: 40, placeholder: "Ton indice", autocomplete: "off", spellcheck: "false", "aria-label": "Ton indice" });
           setTimeout(() => champ.focus(), 30);
-          return [el("form", { class: "uc-bloc large", onsubmit: e => { e.preventDefault(); const t = champ.value.trim(); if (t) agir("uc_indice", { p_texte: t }, e.submitter); } },
-            el("label", { class: "eyebrow vert", text: "À toi : un indice, un seul mot si possible" }), champ,
-            el("button", { class: "bouton", type: "submit", text: "Envoyer" }))];
+          return [el("form", { class: "carte action a-toi", onsubmit: e => { e.preventDefault(); const t = champ.value.trim(); if (t) agir("uc_indice", { p_texte: t }, e.submitter); } },
+            el("p", { class: "action-titre", text: "À toi de parler !" }),
+            el("p", { class: "doux", text: "Par pitié, sois pas trop OBVIOUS." }),
+            el("div", { class: "ligne-code" }, champ, el("button", { class: "moyen", type: "submit", text: "Envoyer" })))];
         }
-        return [el("p", { class: "uc-note" }, "C'est à ", el("strong", { text: nomDe(etat.parleur) }), " de donner son indice."),
-          estHote() ? el("button", { class: "uc-petit", type: "button", text: "Passer son tour", onclick: e => agir("uc_passer", null, e.currentTarget) }) : null];
+        const p = parId(etat.parleur);
+        return [el("div", { class: "carte action" },
+          el("div", { class: "au-micro" }, bonhomme(p, "taille-m parle"),
+            el("div", {}, el("div", { class: "etiquette", text: "Au micro" }), el("div", { class: "action-titre", text: p?.pseudo ?? "?" }))))];
       }
 
       case "vote": {
-        const hote = estHote() ? el("button", { class: "uc-petit", type: "button", text: "Clore le vote maintenant", onclick: e => agir("uc_clore_vote", null, e.currentTarget) }) : null;
-        if (!jm?.en_jeu || !moi.vivant) return [el("p", { class: "uc-note", text: "Tu ne votes pas : regarde-les s'accuser." }), el("p", { class: "uc-compte uc-dim", text: compteVotes() }), hote];
+        const hote = estHote() ? el("button", { class: "petit", type: "button", text: "Clore le vote", onclick: e => agir("uc_clore_vote", null, e.currentTarget) }) : null;
+        if (!jm?.en_jeu || !moi.vivant) return [el("div", { class: "carte action" },
+          el("p", { class: "action-titre", text: "Regarde-les s'accuser" }), el("p", { class: "compte doux", text: compteVotes() }), hote)];
         const cibles = vivants().filter(j => j.id !== moi.id && (!etat.egalite || etat.egalite.includes(j.id)));
-        return [
-          el("div", { class: "eyebrow", text: etat.scrutin === 2 ? "Second vote : départagez-les" : "Qui est l'intrus ?" }),
-          el("div", { class: "uc-choix" }, cibles.map(j => el("button", { class: "uc-cible" + (etat.mon_vote === j.id ? " choisie" : ""), type: "button",
-            text: j.pseudo, onclick: e => agir("uc_voter", { p_cible: j.id }, e.currentTarget) }))),
-          el("p", { class: "uc-compte uc-dim", text: compteVotes() }),
-          el("p", { class: "uc-dim petit", text: "Tu peux changer d'avis tant que tout le monde n'a pas voté." }),
-          hote];
+        return [el("div", { class: "carte action" },
+          el("p", { class: "action-titre", text: etat.scrutin === 2 ? "Départagez-les !" : "Qui est l'intrus ?" }),
+          el("div", { class: "cibles" }, cibles.map(j => el("button", { class: "cible" + (etat.mon_vote === j.id ? " choisie" : ""), type: "button",
+            onclick: e => agir("uc_voter", { p_cible: j.id }, e.currentTarget) }, bonhomme(j), el("span", { text: j.pseudo })))),
+          el("div", { class: "bas-action" }, el("span", { class: "compte doux", text: compteVotes() }), hote))];
       }
 
       case "white": {
         if (etat.dernier?.id === moi.id) {
-          const champ = el("input", { class: "uc-champ", type: "text", maxlength: 40, placeholder: "le mot des civils", autocomplete: "off", spellcheck: "false" });
+          const champ = el("input", { class: "champ", type: "text", maxlength: 40, placeholder: "Le mot des civils", autocomplete: "off", spellcheck: "false" });
           setTimeout(() => champ.focus(), 30);
-          return [el("form", { class: "uc-bloc large", onsubmit: async e => { e.preventDefault(); const t = champ.value.trim(); if (t) await agir("uc_deviner", { p_mot: t }, e.submitter); } },
-            el("label", { class: "eyebrow rouge", text: "Démasqué. Dernière chance : quel est le mot des civils ?" }), champ,
-            el("button", { class: "bouton", type: "submit", text: "Tenter" }))];
+          return [el("form", { class: "carte action a-toi", onsubmit: async e => { e.preventDefault(); const t = champ.value.trim(); if (t) await agir("uc_deviner", { p_mot: t }, e.submitter); } },
+            el("p", { class: "action-titre", text: "Démasqué ! Dernière chance" }),
+            el("div", { class: "ligne-code" }, champ, el("button", { class: "moyen", type: "submit", text: "Tenter" })))];
         }
-        return [el("p", { class: "uc-note" }, el("strong", { text: etat.dernier?.pseudo || "Mister White" }), " cherche le mot des civils. S'il trouve, il gagne seul.")];
+        return [el("div", { class: "carte action" },
+          el("p", { class: "action-titre" }, el("span", { class: "surligne", text: etat.dernier?.pseudo || "Mister White" }), " tente sa chance…"))];
       }
 
       case "fin": {
-        const titres = { civils: "Les civils gagnent.", imposteurs: "Les imposteurs gagnent.", white: "Mister White a trouvé le mot. Il gagne seul." };
+        const titres = { civils: "Les civils gagnent !", imposteurs: "Les imposteurs gagnent !", white: "Mister White a trouvé !" };
+        const gagnants = etat.joueurs.filter(j => j.en_jeu && (etat.gagnant === "civils" ? j.role === "civil" : etat.gagnant === "white" ? j.role === "white" : j.role !== "civil"));
         return [
-          el("div", { class: "uc-fin" },
-            el("div", { class: "uc-fin-titre" + (etat.gagnant === "civils" ? " vert" : " rouge"), text: titres[etat.gagnant] || "Fin de la manche." }),
-            el("div", { class: "uc-mots" },
-              el("div", {}, el("div", { class: "eyebrow", text: "Civils" }), el("div", { class: "uc-mot petit", text: etat.mots?.civil || "?" })),
-              el("div", {}, el("div", { class: "eyebrow", text: "Undercover" }), el("div", { class: "uc-mot petit rouge", text: etat.mots?.undercover || "?" })))),
-          estHote() ? null : el("p", { class: "uc-note" }, el("strong", { text: nomDe(etat.hote) }), " peut relancer une manche."),
-          ...(estHote() ? reglages("Nouvelle manche") : [])];
+          el("div", { class: "carte fin " + etat.gagnant },
+            el("p", { class: "fin-titre", text: titres[etat.gagnant] || "Fin de la manche" }),
+            el("div", { class: "podium" }, gagnants.map(j => el("div", { class: "gagnant" }, bonhomme(j, "taille-m saute"), el("span", { text: j.pseudo })))),
+            el("div", { class: "mots" },
+              el("div", { class: "mot-fin civil" }, el("span", { class: "etiquette", text: "Mot des civils" }), el("b", { text: etat.mots?.civil || "?" })),
+              el("div", { class: "mot-fin undercover" }, el("span", { class: "etiquette", text: "Mot de l'undercover" }), el("b", { text: etat.mots?.undercover || "?" })))),
+          estHote() ? reglages("Nouvelle manche") : el("p", { class: "note" }, el("b", { text: nomDe(etat.hote) }), " peut relancer une manche.")];
       }
     }
     return [];
@@ -401,29 +495,31 @@
     const n = etat.joueurs.filter(j => !j.parti).length;
     const u = etat.nb_under, w = etat.nb_white, civ = n - u - w;
     let souci = "";
-    if (n < 3) souci = `Encore ${3 - n} joueur${3 - n > 1 ? "s" : ""} au minimum.`;
+    if (n < 3) souci = `Encore ${3 - n} joueur${3 - n > 1 ? "s" : ""} au minimum. Envoie le lien !`;
     else if (u + w < 1) souci = "Il faut au moins un imposteur.";
     else if (civ < 2 || civ <= u + w) souci = "Trop d'imposteurs pour " + n + " joueurs.";
     const paquets = new Set(etat.paquets || []);
     if (!paquets.size) souci = souci || "Choisis au moins un paquet de mots.";
 
     const envoyer = (nu, nw, pq) => agir("uc_config", { p_under: nu, p_white: nw, p_paquets: pq });
-    const pas = (nom, val, min, max, f) => el("div", { class: "uc-pas" },
-      el("span", { text: nom }),
-      el("button", { class: "uc-petit", type: "button", "aria-label": "moins", text: "−", disabled: val <= min, onclick: () => f(val - 1) }),
-      el("span", { class: "uc-val", text: String(val) }),
-      el("button", { class: "uc-petit", type: "button", "aria-label": "plus", text: "+", disabled: val >= max, onclick: () => f(val + 1) }));
+    const pas = (nom, cls, val, min, max, f) => el("div", { class: "pas" },
+      el("span", { class: "role " + cls, text: nom }),
+      el("div", { class: "compteur" },
+        el("button", { type: "button", "aria-label": "moins", text: "−", disabled: val <= min, onclick: () => f(val - 1) }),
+        el("b", { text: String(val) }),
+        el("button", { type: "button", "aria-label": "plus", text: "+", disabled: val >= max, onclick: () => f(val + 1) })));
 
-    return [el("div", { class: "uc-reglages" },
-      el("div", { class: "eyebrow", text: "Réglages de l'hôte" }),
-      pas("Undercover", u, 0, 4, v => envoyer(v, w, [...paquets])),
-      pas("Mister White", w, 0, 2, v => envoyer(u, v, [...paquets])),
-      el("div", { class: "uc-paquets" }, (etat.paquets_dispo || []).map(p => el("button", {
-        class: "uc-paquet" + (paquets.has(p.paquet) ? " actif" : ""), type: "button", "aria-pressed": String(paquets.has(p.paquet)),
+    return [el("div", { class: "carte action reglages" },
+      el("p", { class: "action-titre", text: "Réglages" }),
+      pas("Undercover", "undercover", u, 0, 4, v => envoyer(v, w, [...paquets])),
+      pas("Mister White", "white", w, 0, 2, v => envoyer(u, v, [...paquets])),
+      el("div", { class: "etiquette", text: "Paquets de mots" }),
+      el("div", { class: "paquets" }, (etat.paquets_dispo || []).map(p => el("button", {
+        class: "paquet" + (paquets.has(p.paquet) ? " actif" : ""), type: "button", "aria-pressed": String(paquets.has(p.paquet)),
         onclick: () => { const s = new Set(paquets); s.has(p.paquet) ? s.delete(p.paquet) : s.add(p.paquet); envoyer(u, w, [...s]); } },
-        PAQUETS[p.paquet] || p.paquet, el("span", { class: "uc-dim", text: " " + p.n })))),
-      el("p", { class: "uc-dim petit", text: n >= 3 && !souci ? `${n} joueurs : ${civ} civils, ${u} undercover, ${w} Mister White.` : souci }),
-      el("button", { class: "bouton", type: "button", text: libelle, disabled: !!souci, onclick: e => agir("uc_lancer", null, e.currentTarget) }))];
+        PAQUETS[p.paquet] || p.paquet, el("small", { text: String(p.n) })))),
+      el("p", { class: "doux resume", text: n >= 3 && !souci ? `${n} joueurs : ${civ} civils, ${u} undercover, ${w} Mister White.` : souci }),
+      el("button", { class: "gros", type: "button", text: libelle, disabled: !!souci, onclick: e => agir("uc_lancer", null, e.currentTarget) }))];
   }
 
   function table() {
@@ -434,20 +530,18 @@
       liste = etat.ordre.map(parId).filter(Boolean).concat(etat.joueurs.filter(j => !vus.has(j.id)));
     } else liste = etat.joueurs.filter(j => !j.parti);
 
-    const indicesDe = id => etat.indices.filter(i => i.joueur === id);
-    const lignes = liste.map(j => {
+    const tuiles = liste.map((j, k) => {
       const parle = etat.etat === "indices" && etat.parleur === j.id;
-      const ind = indicesDe(j.id);
-      const etiquettes = [];
-      if (j.id === etat.hote) etiquettes.push(el("span", { class: "uc-tag", text: "hôte" }));
-      if (j.id === etat.moi.id) etiquettes.push(el("span", { class: "uc-tag", text: "toi" }));
-      if (!j.en_jeu && enJeu) etiquettes.push(el("span", { class: "uc-tag", text: "spectateur" }));
-      if (etat.etat === "vote" && j.en_jeu && j.vivant && j.a_vote) etiquettes.push(el("span", { class: "uc-tag vert", text: "a voté" }));
-      if (j.role && (!j.vivant || etat.etat === "fin")) etiquettes.push(el("span", { class: "uc-tag" + (j.role === "civil" ? "" : " rouge"), text: ROLES[j.role] }));
-      if (etat.etat === "fin" && j.mot) etiquettes.push(el("span", { class: "uc-tag", text: j.mot }));
-      if (j.parti) etiquettes.push(el("span", { class: "uc-tag", text: "parti" }));
+      const mort = j.en_jeu && !j.vivant && enJeu;
+      const ind = etat.indices.filter(i => i.joueur === j.id);
+      const badges = [];
+      if (j.id === etat.hote) badges.push(el("span", { class: "badge hote", text: "hôte" }));
+      if (!j.en_jeu && enJeu) badges.push(el("span", { class: "badge", text: "spectateur" }));
+      if (etat.etat === "vote" && j.en_jeu && j.vivant && j.a_vote) badges.push(el("span", { class: "badge vote", text: "a voté" }));
+      if (j.role && (!j.vivant || etat.etat === "fin")) badges.push(el("span", { class: "badge role " + j.role, text: ROLES[j.role] }));
+      if (j.parti) badges.push(el("span", { class: "badge", text: "parti" }));
 
-      const kick = estHote() && j.id !== etat.moi.id && !j.parti ? el("button", { class: "uc-exclure", type: "button", text: "×", "aria-label": "Exclure " + j.pseudo,
+      const kick = estHote() && j.id !== etat.moi.id && !j.parti ? el("button", { class: "exclure", type: "button", text: "×", "aria-label": "Exclure " + j.pseudo,
         onclick: e => {
           const b = e.currentTarget;
           if (b.dataset.arme) return agir("uc_exclure", { p_joueur: j.id }, b);
@@ -455,38 +549,44 @@
           setTimeout(() => { if (b.isConnected) { delete b.dataset.arme; b.textContent = "×"; } }, 3000);
         } }) : null;
 
-      return el("li", { class: "uc-joueur" + (parle ? " parle" : "") + (j.en_jeu && !j.vivant && enJeu ? " mort" : "") + (j.en_ligne ? "" : " absent") },
-        el("div", { class: "uc-joueur-ligne" },
-          el("span", { class: "uc-pastille", title: j.en_ligne ? "en ligne" : "hors ligne" }),
-          el("span", { class: "uc-nom", text: j.pseudo }),
-          ...etiquettes, kick),
-        ind.length ? el("div", { class: "uc-indices" }, ind.map(i => el("span", { class: "uc-indice", title: "tour " + i.tour, text: i.texte }))) : null);
+      return el("li", { class: "joueur" + (parle ? " parle" : "") + (mort ? " mort" : "") + (j.en_ligne ? "" : " absent") },
+        el("div", { class: "joueur-haut" },
+          bonhomme(j, parle ? "parle" : ""),
+          el("div", { class: "joueur-infos" },
+            el("div", { class: "nom" }, enJeu ? el("small", { text: String(k + 1) }) : null, j.pseudo),
+            badges.length ? el("div", { class: "badges" }, badges) : null,
+            etat.etat === "fin" && j.mot ? el("div", { class: "doux petit-texte", text: "mot : " + j.mot }) : null),
+          kick),
+        ind.length || parle ? el("div", { class: "bulles" },
+          ind.map(i => el("span", { class: "bulle", title: "tour " + i.tour, text: i.texte })),
+          parle ? el("span", { class: "bulle attente" }, el("i"), el("i"), el("i")) : null) : null);
     });
-    return [el("div", { class: "eyebrow", text: enJeu ? "Ordre de parole" : "Joueurs" }), el("ol", { class: "uc-liste" }, lignes)];
+    return [el("div", { class: "titre-section" }, el("span", { text: enJeu ? "Ordre de parole" : "Dans la salle" }), el("small", { text: String(liste.filter(j => !j.parti).length) })),
+      el("ol", { class: "joueurs" }, tuiles)];
   }
 
   function scores() {
     if (!etat.manche || !etat.joueurs.some(j => j.score > 0)) return [];
     const tri = etat.joueurs.filter(j => !j.parti || j.score > 0).slice().sort((a, b) => b.score - a.score);
-    return [el("details", { class: "uc-scores", open: etat.etat === "fin" },
+    return [el("details", { class: "carte douce scores", open: etat.etat === "fin" },
       el("summary", { text: "Scores de la salle" }),
-      el("ol", {}, tri.map(j => el("li", {}, el("span", { text: j.pseudo }), el("span", { class: "uc-val", text: String(j.score) })))))];
+      el("ol", {}, tri.map(j => el("li", {}, bonhomme(j, "mini"), el("span", { text: j.pseudo }), el("b", { text: String(j.score) })))))];
   }
 
   function pied() {
     return [
-      regles(),
-      el("button", { class: "uc-lien-discret", type: "button", text: "quitter la salle", onclick: async e => {
+      TEST ? el("button", { class: "petit test", type: "button", text: "+ Ouvrir un joueur de plus (onglet)", onclick: () => window.open(lien(etat.code), "_blank", "noopener") }) : null,
+      el("button", { class: "discret", type: "button", text: "Quitter la salle", onclick: async e => {
         const b = e.currentTarget;
-        if (!b.dataset.arme) { b.dataset.arme = "1"; b.textContent = "sûr ? touche encore pour quitter"; return setTimeout(() => { if (b.isConnected) { delete b.dataset.arme; b.textContent = "quitter la salle"; } }, 3000); }
+        if (!b.dataset.arme) { b.dataset.arme = "1"; b.textContent = "Sûr ? Touche encore pour quitter"; return setTimeout(() => { if (b.isConnected) { delete b.dataset.arme; b.textContent = "Quitter la salle"; } }, 3000); }
         try { await rpc("uc_quitter", { p_code: code, p_jeton: jeton }); } catch {}
-        oublierJeton(code); location.href = "/undercover/";
+        oublierJeton(code); location.href = BASE;
       } })];
   }
 
   // ---------- Démarrage ----------
 
-  if (!sb) app.replaceChildren(el("p", { class: "uc-alerte", text: "Connexion à la base impossible. Recharge la page." }));
+  if (!sb) app.replaceChildren(el("p", { class: "alerte", text: "Connexion à la base impossible. Recharge la page." }));
   else if (code && jeton) demarrer();
   else if (code) vueRejoindre();
   else vueAccueil();
