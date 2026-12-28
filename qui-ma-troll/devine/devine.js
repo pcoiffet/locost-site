@@ -4,7 +4,7 @@
 {
 const RACINE = "/qui-ma-troll/", ICI = RACINE + "devine/";
 // The clip list lives next to the videos on Cloudflare R2, written by recolte.py on BetifyBlackjack's PC.
-const SOURCE = "";   // e.g. "https://pub-xxxx.r2.dev/clips.json"; empty = local clips.json
+const SOURCE = "https://pub-248838650d0040ecb630299f542e6ee4.r2.dev/clips.json";   // empty = local clips.json
 const MANCHES = 5, NB_SUSPECTS = 6, MAX = 1000, MIN = 200;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, ...dedans) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...dedans.filter(x => x != null && x !== "")); return e; };
