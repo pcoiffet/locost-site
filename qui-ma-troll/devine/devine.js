@@ -3,6 +3,8 @@
 "use strict";
 {
 const RACINE = "/qui-ma-troll/", ICI = RACINE + "devine/";
+// The clip list lives next to the videos on Cloudflare R2, written by recolte.py on BetifyBlackjack's PC.
+const SOURCE = "";   // e.g. "https://pub-xxxx.r2.dev/clips.json"; empty = local clips.json
 const MANCHES = 5, NB_SUSPECTS = 6, MAX = 1000, MIN = 200;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, ...dedans) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...dedans.filter(x => x != null && x !== "")); return e; };
@@ -123,11 +125,12 @@ $("suivant").addEventListener("click", () => { n++; n < partie.length ? manche()
 (async () => {
   try {
     const [c, d] = await Promise.all([
-      fetch(ICI + "clips.json", { cache: "no-cache" }).then(r => r.json()),
+      fetch(SOURCE || ICI + "clips.json", { cache: "no-cache" }).then(r => r.json()),
       fetch(RACINE + "donnees/dossiers.json", { cache: "no-cache" }).then(r => r.json()),
     ]);
-    for (const j of d.joueurs) if (j.cle && j.cle !== "?") JOUEURS[j.cle] = j;
-    CLIPS = c.clips.filter(x => JOUEURS[x.victime]);
+    const discord = c.joueurs || {}, base = new URL(SOURCE || ICI + "clips.json", location.href);
+    for (const j of d.joueurs) if (j.cle && j.cle !== "?") JOUEURS[j.cle] = { ...j, discord: discord[j.cle] };
+    CLIPS = c.clips.filter(x => JOUEURS[x.victime]).map(x => ({ ...x, src: new URL(x.src, base).href }));
     $("info-accueil").textContent = `${CLIPS.length} mort${CLIPS.length > 1 ? "s" : ""} en stock, mises à jour le ${c.maj.split("-").reverse().join("/")}.`;
     if (!CLIPS.length) $("jouer").disabled = true;
   } catch (e) {
