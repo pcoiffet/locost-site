@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Undercover (test) · Locost</title>
+    <meta name="description" content="Undercover en ligne : un mot secret chacun, un intrus, un Mister White. Une salle, un lien, on joue sur Discord." />
+    <meta name="theme-color" content="#fff4ea" />
+    <meta name="robots" content="noindex" />
+    <!-- Univers à part (demande de Paul, 28/12/2026) : clair, doux et joyeux, sans css/locost.css. -->
+    <link rel="stylesheet" href="/undercover/test/undercover.css?v=3" />
+  </head>
+  <body>
+    <div class="ciel" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <header class="haut">
+      <a class="hub" href="/">&larr; locost</a>
+      <span class="badge-test">version test</span>
+      <span class="haut-droite" id="barre-droite"></span>
+      <span class="reseau" id="etat-ligne" title="connexion"></span>
+    </header>
+
+    <main class="uc" id="app">
+      <noscript><p class="note">Il faut JavaScript pour jouer.</p></noscript>
+    </main>
+
+    <script>window.UC_TEST = true;</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
+    <script src="/undercover/test/avatars.js?v=1"></script>
+    <script src="/undercover/test/undercover.js?v=3"></script>
+  </body>
+</html>
