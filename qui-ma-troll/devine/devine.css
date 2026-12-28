@@ -76,18 +76,8 @@ body.dv-en-jeu { overflow: hidden; }
 .dv-score[data-feu="3"] { color: #fff1a8; scale: 1.25; box-shadow: 4px 5px 0 rgb(0 0 0 / .75), 0 0 40px rgb(255 70 10 / .95), 0 0 80px rgb(255 40 0 / .5);
   animation: dv-brasier .18s infinite alternate; }
 .dv-score[data-feu="3"].dv-gonfle { animation: dv-gonfle .55s cubic-bezier(.3, 1.8, .5, 1), dv-brasier .18s .55s infinite alternate; }
-/* flames: teardrops licking up behind the pill, more and taller with the heat */
-.dv-flammes { position: absolute; left: 6%; right: 6%; top: 4px; height: 0; z-index: -1; display: flex; justify-content: space-around; align-items: flex-end; }
-.dv-flammes i { --h: 0px; width: var(--h); height: var(--h); margin-inline: -3px; border-radius: 50% 0 50% 50%; rotate: -45deg; opacity: 0;
-  background: radial-gradient(circle at 62% 38%, #fff6b0 0 14%, #ffc531 30%, #ff7a12 55%, #e8320a 80%); box-shadow: 0 0 14px rgb(255 90 10 / .7);
-  transition: width .35s, height .35s, opacity .35s; animation: dv-flamme .42s ease-in-out infinite alternate; }
-.dv-flammes i:nth-child(2n) { animation-duration: .33s; animation-delay: -.15s; }
-.dv-flammes i:nth-child(3n) { animation-duration: .5s; animation-delay: -.3s; }
-.dv-score[data-feu="1"] .dv-flammes i:nth-child(even) { --h: 14px; opacity: .85; }
-.dv-score[data-feu="2"] .dv-flammes i { --h: 20px; opacity: .95; }
-.dv-score[data-feu="2"] .dv-flammes i:nth-child(3) { --h: 26px; }
-.dv-score[data-feu="3"] .dv-flammes i { --h: 28px; opacity: 1; }
-.dv-score[data-feu="3"] .dv-flammes i:nth-child(odd) { --h: 36px; }
+/* flames: a particle fire drawn by devine.js on a canvas behind the pill */
+.dv-feu { position: absolute; left: -60px; right: -60px; bottom: 30%; height: 150px; width: calc(100% + 120px); z-index: -1; pointer-events: none; }
 
 /* damage-style numbers: big, outlined, they pop and go */
 .dv-degats { position: absolute; left: 50%; top: 30%; width: 0; height: 0; pointer-events: none; z-index: 3; }
@@ -150,5 +140,5 @@ body.dv-en-jeu { overflow: hidden; }
 @keyframes dv-respire { 50% { translate: 0 -4px; } }
 @keyframes dv-degat { 0% { opacity: 0; scale: .4; } 12% { opacity: 1; scale: 1.25; } 25% { scale: 1; } 100% { opacity: 0; translate: -50% -170px; } }
 @keyframes dv-chute { 0% { opacity: 0; scale: 1.6; } 15% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: -50% 60px; } }
-@media (prefers-reduced-motion: reduce) { .dv-fleche, .dv-tiroir, .dv-pp, .dv-sceau, .dv-rejouer, .dv-score, .dv-flammes i { animation: none !important; } .dv-pop { animation-duration: 2s; } }
+@media (prefers-reduced-motion: reduce) { .dv-fleche, .dv-tiroir, .dv-pp, .dv-sceau, .dv-rejouer, .dv-score { animation: none !important; } .dv-pop { animation-duration: 2s; } }
 @media (min-width: 900px) { .dv-mortys { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 1100px; } .dv-morty img { height: 170px; } }

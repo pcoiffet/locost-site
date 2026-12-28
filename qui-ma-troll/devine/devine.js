@@ -55,6 +55,63 @@ function degat(texte, genre, retard = 0) {
   }, retard);
 }
 
+// Particle fire behind the score: additive blending, particles cool from white to yellow, orange, red, then fade.
+const brasier = (() => {
+  const c = $("feu"), ctx = c.getContext("2d"), P = [], calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const DEBIT = [0, 70, 160, 300], HAUT = [0, .6, .9, 1.35], GROS = [1, .7, .9, 1.15];   // particles per second and flame height per heat level
+  let w = 0, h = 0, avant = 0, tourne = false, reste = 0;
+  let n = 0;
+  const o = {
+    get niveau() { return n; }, set niveau(v) { n = v; lancer(); },
+    gerbe(k) { if (calme) return; taille(); for (let i = 0; i < k; i++) naitre(1.5); lancer(); },
+    fumee() { if (calme) return; taille(); for (let i = 0; i < 14; i++) naitre(.5, true); lancer(); },
+  };
+  function taille() {
+    const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+    if (Math.round(r.width * d) !== c.width || Math.round(r.height * d) !== c.height) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+    w = r.width; h = r.height; ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  function naitre(force = 1, fumee = false) {
+    const marge = 64;   // the pill sits between 60 px margins of the canvas
+    P.push({ x: marge + Math.random() * (w - 2 * marge), y: h - 4 - Math.random() * 14,
+             vx: (Math.random() - .5) * 24, vy: -(45 + Math.random() * 75) * force * (HAUT[o.niveau] || .8),
+             r: (12 + Math.random() * 12) * (GROS[o.niveau] || 1) * (fumee ? 1.2 : 1), vie: 0, duree: .4 + Math.random() * .45, fumee, phase: Math.random() * 6 });
+    if (!fumee && o.niveau >= 3 && Math.random() < .12)   // sparks
+      P.push({ x: marge + Math.random() * (w - 2 * marge), y: h - 10, vx: (Math.random() - .5) * 80, vy: -(160 + Math.random() * 120), r: 1.6, vie: 0, duree: .7, etincelle: true, phase: 0 });
+  }
+  function couleur(p, k) {
+    if (p.fumee) return `rgba(150,150,150,${.35 * (1 - k)})`;
+    if (p.etincelle) return `rgba(255,230,150,${1 - k})`;
+    const a = .55 * (1 - k) ** 1.2;
+    if (k < .15) return `rgba(255,236,170,${a})`;
+    if (k < .5) return `rgba(255,${Math.round(170 - (k - .15) * 260)},30,${a})`;
+    return `rgba(${Math.round(240 - (k - .5) * 160)},${Math.round(60 - (k - .5) * 100)},8,${a * .7})`;
+  }
+  function image(now) {
+    const dt = Math.min(.05, (now - (avant || now)) / 1000); avant = now;
+    taille();
+    reste += DEBIT[o.niveau] * dt;
+    while (reste >= 1) { naitre(); reste--; }
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i]; p.vie += dt;
+      const k = p.vie / p.duree;
+      if (k >= 1) { P.splice(i, 1); continue; }
+      p.x += (p.vx + Math.sin(now / 120 + p.phase) * 14) * dt; p.y += p.vy * dt;
+      p.vx *= .97; if (!p.etincelle) p.vx += (w / 2 - p.x) * .9 * dt;   // flames lean toward the middle
+      const r = p.etincelle ? p.r : p.r * (1 - k * .6);
+      ctx.globalCompositeOperation = p.fumee ? "source-over" : "lighter";
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, couleur(p, k)); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    if (o.niveau || P.length) requestAnimationFrame(image); else { tourne = false; avant = 0; ctx.clearRect(0, 0, w, h); }
+  }
+  function lancer() { if (!tourne && !calme && !$("score").hidden) { tourne = true; requestAnimationFrame(image); } }
+  return o;
+})();
+
 // The total: fixed at the top, it counts up, pops on every gain and catches fire as the streak grows.
 let affiche = 0, compteur = 0;
 function majScore(gain) {
@@ -70,6 +127,8 @@ function majScore(gain) {
   // heat: 0 cold, 1 warm (×2), 2 burning (×3-4), 3 on fire (×5+)
   const feu = serie >= 5 ? 3 : serie >= 3 ? 2 : serie >= 2 ? 1 : 0;
   s.dataset.feu = feu;
+  brasier.niveau = feu;
+  if (gain) brasier.gerbe(18 + feu * 22); else if (gain === 0) brasier.fumee();
   $("serie").textContent = serie >= 2 ? `×${serie}` : "";
   s.classList.remove("dv-gonfle", "dv-eteint");
   void s.offsetWidth;
