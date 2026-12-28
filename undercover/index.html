@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Undercover · Locost</title>
+    <meta name="description" content="Undercover en ligne : un mot secret chacun, un intrus, un Mister White. Une salle, un lien, on joue sur Discord." />
+    <meta name="theme-color" content="#fff4ea" />
+    <meta name="robots" content="noindex" />
+    <!-- Univers à part (demande de Paul, 28/12/2026) : clair, doux et joyeux, sans css/locost.css. -->
+    <link rel="stylesheet" href="/undercover/undercover.css?v=11" />
+    <script>
+      // Night mode: saved choice, else the device setting. Set before paint to avoid a flash.
+      (function () {
+        var t = localStorage.getItem("uc-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "nuit" : "jour");
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="ciel" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <header class="haut">
+      <a class="hub" href="/">&larr; locost</a>
+      <span class="haut-droite" id="barre-droite"></span>
+      <span class="reseau" id="etat-ligne" title="connexion"></span>
+      <button class="theme" id="theme" type="button"></button>
+    </header>
+
+    <main class="uc" id="app">
+      <noscript><p class="note">Il faut JavaScript pour jouer.</p></noscript>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
+    <script src="/undercover/avatars.js?v=10"></script>
+    <script src="/undercover/undercover.js?v=10"></script>
+    <script>
+      (function () {
+        var b = document.getElementById("theme"), meta = document.querySelector('meta[name="theme-color"]');
+        function maj() {
+          var nuit = document.documentElement.dataset.theme === "nuit";
+          b.textContent = nuit ? "☀️" : "🌙";
+          b.setAttribute("aria-label", nuit ? "Mode jour" : "Mode nuit");
+          meta.content = nuit ? "#16132a" : "#fff4ea";
+        }
+        b.addEventListener("click", function () {
+          var t = document.documentElement.dataset.theme === "nuit" ? "jour" : "nuit";
+          document.documentElement.dataset.theme = t;
+          localStorage.setItem("uc-theme", t);
+          maj();
+        });
+        maj();
+      })();
+    </script>
+  </body>
+</html>
