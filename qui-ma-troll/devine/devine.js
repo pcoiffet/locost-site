@@ -30,6 +30,24 @@ function tirer() {
 }
 const pointsMaintenant = () => Math.round(MAX - (MAX - MIN) * Math.min(1, (performance.now() - debut) / 1000 / DECOMPTE));
 
+// Sound: only clips filmed with audio ("son": true in clips.json) show the volume control; the level is remembered.
+const VOLUME = "devine-volume";
+function appliquerSon() {
+  const v = Math.max(0, Math.min(1, +$("volume").value));
+  video.volume = v; video.muted = !clip?.son || v === 0;
+  $("muet").textContent = v === 0 ? "🔇" : v < .5 ? "🔉" : "🔊";
+  $("muet").setAttribute("aria-label", v === 0 ? "Remettre le son" : "Couper le son");
+  $("son").hidden = !clip?.son;
+}
+try { const v = localStorage.getItem(VOLUME); if (v !== null) $("volume").value = v; } catch (e) { /* private mode */ }
+let avantMuet = .6;
+$("volume").addEventListener("input", () => { try { localStorage.setItem(VOLUME, $("volume").value); } catch (e) { /* private mode */ } appliquerSon(); });
+$("muet").addEventListener("click", () => {
+  const v = +$("volume").value;
+  if (v > 0) { avantMuet = v; $("volume").value = 0; } else $("volume").value = avantMuet || .6;
+  $("volume").dispatchEvent(new Event("input"));
+});
+
 function jouerClip() {
   $("rejouer").hidden = true;
   video.currentTime = 0; video.play().catch(() => {});
@@ -178,6 +196,7 @@ function mortSuivante() {
   if (jv.av) for (const d of ["visages/", "devine/pleure/"]) new Image().src = `${RACINE}${d}${jv.cle}.webp`;
   video.poster = clip.poster || ""; fond.poster = clip.poster || "";   // preview image while the clip loads
   video.src = clip.src; fond.src = clip.src;
+  appliquerSon();
   jouerClip();
   debut = performance.now();
   if (sac[0]?.poster) new Image().src = sac[0].poster;
@@ -314,6 +333,7 @@ document.addEventListener("keydown", e => {
   if (jeu.hidden) return;
   if (e.key === "Escape" && !document.fullscreenElement) $("bilan").hidden ? terminer() : sortir();
   if (e.key === "r" || e.key === "R") jouerClip();
+  if ((e.key === "m" || e.key === "M") && clip?.son) $("muet").click();
   if (!$("tiroir").hidden && /^[1-9]$/.test(e.key)) $("mortys").children[+e.key - 1]?.click();
   if (e.key === "ArrowUp" && !$("bas").hidden) tiroir(true);
   if (e.key === "ArrowRight" && !$("verdict").hidden) mortSuivante();

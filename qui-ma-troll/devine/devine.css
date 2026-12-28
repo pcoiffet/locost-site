@@ -17,7 +17,12 @@ body.dv-en-jeu { overflow: hidden; }
 .dv-rond { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-size: 1.05rem; color: var(--encre); opacity: .55;
   background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity .15s; }
 .dv-rond:hover { opacity: 1; }
-.dv-coin { z-index: 5; position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; display: flex; gap: 8px; }
+.dv-coin { z-index: 5; position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; display: flex; gap: 8px; align-items: center; }
+/* volume: a speaker button, the slider unfolds on hover or focus */
+.dv-son { display: flex; align-items: center; flex-direction: row-reverse; gap: 6px; }
+.dv-son[hidden] { display: none; }
+.dv-son input { width: 0; opacity: 0; accent-color: var(--or); transition: width .2s, opacity .2s; }
+.dv-son:hover input, .dv-son:focus-within input { width: 110px; opacity: 1; }
 
 /* who to watch: the victim's champion, top left, small and translucent */
 .dv-suspect { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; display: flex; align-items: center; gap: 10px; z-index: 2;
