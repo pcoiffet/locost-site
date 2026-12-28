@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Undercover · Locost</title>
+    <meta name="description" content="Undercover en ligne : un mot secret chacun, un intrus, un Mister White. Une salle, un lien, on joue sur Discord." />
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="/css/locost.css?v=7" />
+    <link rel="stylesheet" href="/undercover/undercover.css?v=1" />
+  </head>
+  <body>
+    <div class="fond" aria-hidden="true">
+      <canvas class="bruit"></canvas>
+      <div class="filigrane" style="background-image: url('/assets/images/locost-gris.png')"></div>
+    </div>
+
+    <header class="barre">
+      <span class="point" id="etat-ligne">canal chiffré</span>
+      <span id="barre-droite">undercover</span>
+    </header>
+
+    <main class="uc" id="app">
+      <noscript><p class="uc-note">Il faut JavaScript pour jouer.</p></noscript>
+    </main>
+
+    <a class="retour" href="/">&lt; locost.fr</a>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
+    <script src="/js/bruit.js?v=7"></script>
+    <script>lancerBruit(document.querySelector('.fond .bruit'), { echelle: 4, intervalle: 90, dechirures: 0.08 });</script>
+    <script src="/undercover/undercover.js?v=1"></script>
+  </body>
+</html>
