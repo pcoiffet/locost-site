@@ -1,0 +1,43 @@
+/* « À qui cette mort ? ». Couleurs et polices viennent de rapport.css. */
+.devine { padding-block: 28px 120px; }
+.dv-entete .aide { margin-top: 8px; }
+.dv-accueil, .dv-fin { margin-top: 32px; display: grid; gap: 14px; justify-items: start; }
+.dv-jouer { min-height: 50px; padding: 10px 30px; border-radius: 25px; background: var(--or); color: var(--nuit); font-weight: 700; font-size: var(--txt-fort); }
+.dv-jouer:hover:not(:disabled) { background: var(--encre); }
+.dv-jouer:disabled { background: var(--nuit3); color: var(--sourd); cursor: default; }
+
+.dv-manche { margin-top: 22px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.dv-barre { display: flex; justify-content: space-between; gap: 12px; color: var(--gris); font-weight: 600; font-size: var(--txt-note); font-variant-numeric: tabular-nums; }
+.dv-barre #total { color: var(--or); }
+.dv-ecran { position: relative; width: min(100%, calc(54svh * 9 / 16)); aspect-ratio: 9 / 16; margin-inline: auto; border-radius: 14px; overflow: hidden; background: #000; border: 1px solid var(--ligne); }
+.dv-ecran video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dv-jauge { position: absolute; inset: 0 0 auto; height: 4px; background: rgb(0 0 0 / .4); }
+.dv-jauge i { display: block; height: 100%; width: 100%; background: var(--or); }
+.dv-indices { position: absolute; left: 10px; right: 10px; bottom: 10px; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.dv-indices li { justify-self: start; padding: 4px 12px; border-radius: 14px; background: rgb(8 11 19 / .82); font-size: var(--txt-note); font-weight: 600; animation: monte .25s ease-out; }
+.dv-verdict { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; gap: 12px; padding: 40px 14px 14px; background: linear-gradient(transparent, rgb(8 11 19 / .95) 45%); }
+.dv-verdict img { width: 92px; flex: none; margin-bottom: -14px; }
+.dv-verdict .dv-sentence { font: 700 var(--txt-chiffre)/1.1 var(--titre); color: var(--or); }
+.dv-verdict p + p { color: var(--gris); font-size: var(--txt-note); margin-top: 4px; }
+
+.dv-suspects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dv-suspect { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px 6px 6px; border-radius: 26px; background: var(--nuit2); border: 1px solid var(--ligne); color: var(--encre); font-weight: 600; text-align: left; }
+.dv-suspect:hover:not(:disabled) { background: var(--survol); }
+.dv-suspect .dv-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-suspect:disabled { cursor: default; opacity: .45; }
+.dv-suspect.dv-coupable { opacity: 1; border-color: var(--or); background: #2a2414; }
+.dv-suspect.dv-rate { opacity: 1; border-color: var(--rouge); background: var(--sang); }
+.dv-visage { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--nuit3) center / cover; display: grid; place-items: center; font-weight: 700; color: var(--gris); }
+.dv-suite { display: flex; justify-content: center; }
+
+.dv-score-fin { font: 700 var(--txt-geant)/1 var(--titre); color: var(--or); }
+@keyframes monte { from { opacity: 0; translate: 0 6px; } }
+@media (prefers-reduced-motion: reduce) { .dv-indices li { animation: none; } }
+
+@media (min-width: 900px) {
+  .dv-manche { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "dvbarre dvbarre" "dvecran dvsuspects" "dvecran dvsuite"; align-items: start; column-gap: 40px; }
+  .dv-barre { grid-area: dvbarre; }
+  .dv-ecran { grid-area: dvecran; width: calc(70svh * 9 / 16); }
+  .dv-suspects { grid-area: dvsuspects; grid-template-columns: minmax(0, 1fr); max-width: 380px; }
+  .dv-suite { grid-area: dvsuite; justify-content: flex-start; }
+}
