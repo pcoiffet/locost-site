@@ -63,72 +63,84 @@ function pleinEcran() {
   } catch (e) { /* not available here */ }
 }
 
-// Floating numbers, LoL damage style: they pop, rise and fade on their own.
-function degat(texte, genre, retard = 0) {
-  setTimeout(() => {
-    const d = el("span", `dv-pop ${genre}`, texte);
-    d.style.setProperty("--x", `${Math.round(Math.random() * 160 - 80)}px`);
-    $("degats").append(d);
-    d.addEventListener("animationend", () => d.remove());
-  }, retard);
+// Points fly into the score: "+N" pops in the middle of the screen, then shrinks into the pill, which swallows it.
+function envol(texte, arrivee) {
+  const d = el("span", "dv-pop dv-or", texte), s = $("score");
+  $("degats").append(d);
+  const a = d.getBoundingClientRect(), b = s.getBoundingClientRect();
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  if (calme || !d.animate) { d.remove(); arrivee(); return; }
+  const anim = d.animate([
+    { transform: "translate(0,0) scale(.4)", opacity: 0 },
+    { transform: "translate(0,0) scale(1.25)", opacity: 1, offset: .18 },
+    { transform: "translate(0,0) scale(1)", opacity: 1, offset: .45 },
+    { transform: `translate(${dx}px,${dy}px) scale(.25)`, opacity: .2 },
+  ], { duration: 950, easing: "cubic-bezier(.5,0,.75,0)" });
+  anim.onfinish = () => { d.remove(); arrivee(); };
 }
+// Combo banner right under the score: one at a time, stamped in, gone in about a second.
+function bandeau(texte, genre) {
+  $("degats").querySelectorAll(".dv-bandeau").forEach(x => x.remove());
+  const d = el("span", `dv-bandeau ${genre}`, texte);
+  $("degats").append(d);
+  d.addEventListener("animationend", () => d.remove());
+}
+const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Particle fire behind the score: additive blending, particles cool from white to yellow, orange, red, then fade.
+// Fire behind the score: a small WebGL shader (fractal noise rising through a rounded-rectangle distance field,
+// black-body colour ramp). Heat follows the streak; each gain flares it up, a miss chokes it.
 const brasier = (() => {
-  const c = $("feu"), ctx = c.getContext("2d"), P = [], calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const DEBIT = [0, 70, 160, 300], HAUT = [0, .6, .9, 1.35], GROS = [1, .7, .9, 1.15];   // particles per second and flame height per heat level
-  let w = 0, h = 0, avant = 0, tourne = false, reste = 0;
-  let n = 0;
-  const o = {
-    get niveau() { return n; }, set niveau(v) { n = v; lancer(); },
-    gerbe(k) { if (calme) return; taille(); for (let i = 0; i < k; i++) naitre(1.5); lancer(); },
-    fumee() { if (calme) return; taille(); for (let i = 0; i < 14; i++) naitre(.5, true); lancer(); },
-  };
-  function taille() {
-    const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
-    if (Math.round(r.width * d) !== c.width || Math.round(r.height * d) !== c.height) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
-    w = r.width; h = r.height; ctx.setTransform(d, 0, 0, d, 0, 0);
-  }
-  function naitre(force = 1, fumee = false) {
-    // the canvas overflows the pill by 60 px on each side and 50 px below: flames are born behind the pill, never at an edge
-    const ph = $("score").offsetHeight, haut = h - 50 - ph, marge = 60 + ph * .35;
-    P.push({ x: marge + Math.random() * (w - 2 * marge), y: haut + ph * (.15 + Math.random() * .3),
-             vx: (Math.random() - .5) * 24, vy: -(70 + Math.random() * 90) * force * (HAUT[o.niveau] || .8),
-             r: (12 + Math.random() * 12) * (GROS[o.niveau] || 1) * (fumee ? 1.2 : 1), vie: 0, duree: .5 + Math.random() * .5, fumee, phase: Math.random() * 6 });
-    if (!fumee && o.niveau >= 3 && Math.random() < .12)   // sparks
-      P.push({ x: marge + Math.random() * (w - 2 * marge), y: haut + 4, vx: (Math.random() - .5) * 80, vy: -(160 + Math.random() * 120), r: 1.6, vie: 0, duree: .7, etincelle: true, phase: 0 });
-  }
-  function couleur(p, k) {
-    if (p.fumee) return `rgba(150,150,150,${.35 * (1 - k)})`;
-    if (p.etincelle) return `rgba(255,230,150,${1 - k})`;
-    const a = .75 * (1 - k) ** 1.2;
-    if (k < .15) return `rgba(255,236,170,${a})`;
-    if (k < .5) return `rgba(255,${Math.round(170 - (k - .15) * 260)},30,${a})`;
-    return `rgba(${Math.round(240 - (k - .5) * 160)},${Math.round(60 - (k - .5) * 100)},8,${a * .7})`;
+  const c = $("feu"), gl = !calme && (c.getContext("webgl", { premultipliedAlpha: true, alpha: true }) || null);
+  let n = 0, chaleur = 0, sursaut = 0, tourne = false, t0 = performance.now(), avant = 0, prog = null, u = {};
+  const CIBLE = [0, .45, .8, 1.15];
+  if (gl) {
+    const vs = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+    const fs = `precision mediump float;uniform vec2 R;uniform float T,H;uniform vec4 P;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*no(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+float sd(vec2 p,vec2 c,vec2 b,float r){vec2 q=abs(p-c)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+void main(){vec2 p=gl_FragCoord.xy;vec2 c=(P.xy+P.zw)*.5,b=(P.zw-P.xy)*.5;
+float n1=fbm(p*vec2(.035,.022)-vec2(0.,T*1.9));float n2=fbm(p*vec2(.07,.045)+vec2(5.,-T*3.3));
+float up=clamp((p.y-c.y)/max(b.y,1.),0.,1.);
+vec2 q=p;q.y-=(n1*1.2+n2*.5-.75)*52.*H*up;q.x+=(n2-.5)*18.*H*up;
+float d=sd(q,c,b,b.y);float len=(10.+78.*H)*mix(.25,1.,up)*(.65+.7*n1);
+float v=clamp(1.-d/len,0.,1.)*smoothstep(0.,.2,H)*smoothstep(-.9,.4,(p.y-c.y)/max(b.y,1.));v=pow(v,1.7);
+vec3 col=clamp(vec3(1.7*v,1.5*v*v,1.6*v*v*v*v-.25),0.,1.);
+gl_FragColor=vec4(col*min(1.,v*1.3),min(1.,v*1.1));}`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) prog = null;
+    else {
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      for (const k of ["R", "T", "H", "P"]) u[k] = gl.getUniformLocation(prog, k);
+    }
   }
   function image(now) {
     const dt = Math.min(.05, (now - (avant || now)) / 1000); avant = now;
-    taille();
-    reste += DEBIT[o.niveau] * dt;
-    while (reste >= 1) { naitre(); reste--; }
-    ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = "lighter";
-    for (let i = P.length - 1; i >= 0; i--) {
-      const p = P[i]; p.vie += dt;
-      const k = p.vie / p.duree;
-      if (k >= 1) { P.splice(i, 1); continue; }
-      p.x += (p.vx + Math.sin(now / 120 + p.phase) * 14) * dt; p.y += p.vy * dt;
-      p.vx *= .97; if (!p.etincelle) p.vx += (w / 2 - p.x) * .9 * dt;   // flames lean toward the middle
-      const r = p.etincelle ? p.r : p.r * (1 - k * .6);
-      ctx.globalCompositeOperation = p.fumee ? "source-over" : "lighter";
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-      g.addColorStop(0, couleur(p, k)); g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-    }
-    if (o.niveau || P.length) requestAnimationFrame(image); else { tourne = false; avant = 0; ctx.clearRect(0, 0, w, h); }
+    chaleur += (CIBLE[n] - chaleur) * Math.min(1, dt * 2.5);
+    sursaut *= Math.exp(-dt * 3);
+    const H = Math.max(0, chaleur + sursaut);
+    const r = c.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1);
+    const W = Math.round(r.width * k), Hh = Math.round(r.height * k);
+    if (c.width !== W || c.height !== Hh) { c.width = W; c.height = Hh; }
+    // the pill sits 60 px in from the sides and 50 px up from the bottom of the canvas
+    const ph = $("score").offsetHeight;
+    gl.viewport(0, 0, W, Hh);
+    gl.uniform2f(u.R, W, Hh); gl.uniform1f(u.T, (now - t0) / 1000); gl.uniform1f(u.H, H);
+    gl.uniform4f(u.P, 60 * k, 50 * k, W - 60 * k, (50 + ph) * k);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (H > .01 || n) requestAnimationFrame(image); else { tourne = false; avant = 0; gl.clear(gl.COLOR_BUFFER_BIT); }
   }
-  function lancer() { if (!tourne && !calme && !$("score").hidden) { tourne = true; requestAnimationFrame(image); } }
-  return o;
+  function lancer() { if (prog && !tourne && !$("score").hidden) { tourne = true; requestAnimationFrame(image); } }
+  return {
+    get niveau() { return n; }, set niveau(v) { n = v; lancer(); },
+    gerbe() { sursaut = Math.max(sursaut, .55); lancer(); },
+    fumee() { chaleur = 0; sursaut = -.3; lancer(); },
+  };
 })();
 
 // The total: fixed at the top, it counts up, pops on every gain and catches fire as the streak grows.
@@ -147,7 +159,7 @@ function majScore(gain) {
   const feu = serie >= 5 ? 3 : serie >= 3 ? 2 : serie >= 2 ? 1 : 0;
   s.dataset.feu = feu;
   brasier.niveau = feu;
-  if (gain) brasier.gerbe(18 + feu * 22); else if (gain === 0) brasier.fumee();
+  if (gain) brasier.gerbe(); else if (gain === 0) brasier.fumee();
   $("serie").textContent = serie >= 2 ? `×${serie}` : "";
   s.classList.remove("dv-gonfle", "dv-eteint");
   void s.offsetWidth;
@@ -193,7 +205,7 @@ function mortSuivante() {
   suspectChampion();
   $("mortys").replaceChildren(...suspects().map(morty));
   const jv = JOUEURS[clip.victime];   // warm the cache so the verdict picture shows at once
-  if (jv.av) for (const d of ["visages/", "devine/pleure/"]) new Image().src = `${RACINE}${d}${jv.cle}.webp`;
+  if (jv.av) for (const d of ["devine/visage/", "devine/pleure/"]) new Image().src = `${RACINE}${d}${jv.cle}.webp`;
   video.poster = clip.poster || ""; fond.poster = clip.poster || "";   // preview image while the clip loads
   video.src = clip.src; fond.src = clip.src;
   appliquerSon();
@@ -211,14 +223,18 @@ function repondre(cle) {
   if (bon) { trouves++; serie++; meilleure = Math.max(meilleure, serie); } else serie = 0;
   $("tiroir").hidden = true; $("bas").hidden = true; $("rejouer").hidden = true; $("suspect").hidden = true;
   if (bon) {
-    degat(`+${gain}`, "dv-or");
-    if (serie >= 2) degat(`COMBO ×${serie}`, "dv-combo", 220);
-  } else if (perdue >= 2) degat(`COMBO ×${perdue} PERDU`, "dv-rouge");
-  majScore(bon ? gain : 0);
+    envol(`+${gain.toLocaleString("fr-FR")}`, () => {
+      majScore(gain);
+      if (serie >= 2) bandeau(`COMBO ×${serie}`, "dv-combo");
+    });
+  } else {
+    majScore(0);
+    if (perdue >= 2) bandeau(`COMBO ×${perdue} PERDU`, "dv-rouge");
+  }
   // only the victim's picture: normal face when found, crying face when missed
   const v = $("visage");
   v.hidden = true; v.removeAttribute("src");   // never flash the previous player's picture
-  if (j.av) { v.onload = () => { v.hidden = false; }; v.src = bon ? `${RACINE}visages/${j.cle}.webp` : `${RACINE}devine/pleure/${j.cle}.webp`; }
+  if (j.av) { v.onload = () => { v.hidden = false; }; v.src = bon ? `${RACINE}devine/visage/${j.cle}.webp` : `${RACINE}devine/pleure/${j.cle}.webp`; }
   $("pp").dataset.initiale = j.av ? "" : j.nom[0].toUpperCase();
   $("pp").className = `dv-pp ${bon ? "dv-reussi" : "dv-rate"}`;
   $("sceau").className = `dv-sceau ${bon ? "dv-reussi" : "dv-rate"}`;
