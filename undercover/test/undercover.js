@@ -24,6 +24,7 @@
     salle_pleine: "La salle est pleine (20 joueurs).",
     pas_hote: "Seul l'hôte peut faire ça.",
     partie_en_cours: "Une manche est en cours.",
+    pas_de_manche: "Aucune manche en cours.",
     pas_assez: "Il faut au moins 3 joueurs.",
     trop_d_imposteurs: "Trop d'imposteurs pour ce nombre de joueurs.",
     aucun_mot: "Aucun mot dans les paquets choisis.",
@@ -55,9 +56,9 @@
   }
 
   // Avatar : le SVG est fabriqué par avatars.js à partir d'un simple numéro, jamais à partir d'un texte de joueur.
-  function avatar(n, cls) {
+  function avatar(n, cls, o) {
     const d = el("span", { class: "avatar" + (cls ? " " + cls : "") });
-    d.innerHTML = AV.svg(n);
+    d.innerHTML = AV.svg(n, o);
     return d;
   }
 
@@ -278,6 +279,22 @@
   const vivants = () => etat.joueurs.filter(j => j.en_jeu && j.vivant);
   const estHote = () => etat.hote === etat.moi.id;
   const enPartie = () => ["indices", "vote", "white"].includes(etat.etat);
+
+  // Best score of the room wears the crown (ties share it).
+  const meneurs = () => {
+    const max = Math.max(0, ...etat.joueurs.map(j => j.score || 0));
+    return new Set(max > 0 ? etat.joueurs.filter(j => j.score === max).map(j => j.id) : []);
+  };
+  // Player's face reacts to the game: K.O. once out, sweating during the vote, crowned if leading.
+  function bonhomme(j, cls = "") {
+    if (!j) return avatar(0, cls);
+    const enJeu = enPartie() || etat.etat === "fin";
+    const ko = enJeu && j.en_jeu && (!j.vivant || j.parti);
+    const sueur = etat.etat === "vote" && j.en_jeu && j.vivant;
+    const accuse = sueur && etat.mon_vote === j.id;
+    const c = [cls, ko ? "ko" : "", sueur ? (accuse ? "accuse" : "inquiet") : ""].filter(Boolean).join(" ");
+    return avatar(j.avatar, c, { ko, sueur, couronne: meneurs().has(j.id) });
+  }
   const remplir = (zone, enfants) => zone.replaceChildren(...enfants.flat().filter(Boolean));
 
   function rendre() {
@@ -348,7 +365,22 @@
       onclick: () => { carteVisible = !carteVisible; c.classList.toggle("ouverte", carteVisible); c.setAttribute("aria-pressed", String(carteVisible)); } },
       el("span", { class: "dos" }, el("span", { class: "dos-motif" }), el("span", { class: "dos-texte", text: "Touche pour voir ton mot" })),
       el("span", { class: "face" }, ...face, el("span", { class: "cacher", text: "touche pour cacher" })));
-    return [c];
+    return [c, estHote() && enPartie() ? changerMot() : null];
+  }
+
+  // Host only: drop this word and start a new round right away (no points given).
+  let motArme = 0;
+  function changerMot() {
+    const arme = Date.now() - motArme < 3000;
+    return el("button", { class: "petit changer-mot" + (arme ? " arme" : ""), type: "button",
+      text: arme ? "Sûr ? Touche encore" : "Changer de mot",
+      onclick: e => {
+        if (Date.now() - motArme < 3000) { motArme = 0; return agir("uc_changer_mot", null, e.currentTarget); }
+        motArme = Date.now();
+        const b = e.currentTarget;
+        b.classList.add("arme"); b.textContent = "Sûr ? Touche encore";
+        setTimeout(() => { if (b.isConnected && Date.now() - motArme >= 3000) { b.classList.remove("arme"); b.textContent = "Changer de mot"; } }, 3050);
+      } });
   }
 
   function annonce() {
@@ -356,11 +388,15 @@
     if (!d || d.manche !== etat.manche) return [];
     const blocs = [];
     let visuel = null;
-    if (d.egalite) {
+    if (d.change) {
+      if (etat.etat !== "indices" || etat.tour !== 1) return [];
+      blocs.push(el("p", { class: "annonce-titre", text: "Nouveau mot !" }),
+        el("p", {}, nomDe(etat.hote), " a zappé « ", el("b", { text: d.civil || "?" }), " » / « ", el("b", { text: d.undercover || "?" }), " »."));
+    } else if (d.egalite) {
       blocs.push(el("p", { class: "annonce-titre", text: "Égalité !" }),
         el("p", {}, (d.candidats || []).map(nomDe).join(" et "), " sont à égalité. Second vote, entre eux seulement."));
     } else if (d.pseudo) {
-      visuel = avatar(parId(d.id)?.avatar ?? 0, "taille-m triste");
+      visuel = avatar(parId(d.id)?.avatar ?? 0, "taille-m ko", { ko: true });
       blocs.push(el("p", { class: "annonce-titre" }, d.pseudo, d.parti ? " est parti" : " est éliminé"),
         el("p", {}, "C'était ", el("span", { class: "role " + d.role, text: ROLES_ARTICLE[d.role] || "?" }), "."));
       if (d.hasard) blocs.push(el("p", { class: "doux", text: "Encore une égalité : le sort a tranché." }));
@@ -410,7 +446,7 @@
         }
         const p = parId(etat.parleur);
         return [el("div", { class: "carte action" },
-          el("div", { class: "au-micro" }, avatar(p?.avatar ?? 0, "taille-m parle"),
+          el("div", { class: "au-micro" }, bonhomme(p, "taille-m parle"),
             el("div", {}, el("div", { class: "etiquette", text: "Au micro" }), el("div", { class: "action-titre", text: p?.pseudo ?? "?" }))))];
       }
 
@@ -422,7 +458,7 @@
         return [el("div", { class: "carte action" },
           el("p", { class: "action-titre", text: etat.scrutin === 2 ? "Départagez-les !" : "Qui est l'intrus ?" }),
           el("div", { class: "cibles" }, cibles.map(j => el("button", { class: "cible" + (etat.mon_vote === j.id ? " choisie" : ""), type: "button",
-            onclick: e => agir("uc_voter", { p_cible: j.id }, e.currentTarget) }, avatar(j.avatar), el("span", { text: j.pseudo })))),
+            onclick: e => agir("uc_voter", { p_cible: j.id }, e.currentTarget) }, bonhomme(j), el("span", { text: j.pseudo })))),
           el("div", { class: "bas-action" }, el("span", { class: "compte doux", text: compteVotes() }), hote))];
       }
 
@@ -444,7 +480,7 @@
         return [
           el("div", { class: "carte fin " + etat.gagnant },
             el("p", { class: "fin-titre", text: titres[etat.gagnant] || "Fin de la manche" }),
-            el("div", { class: "podium" }, gagnants.map(j => el("div", { class: "gagnant" }, avatar(j.avatar, "taille-m saute"), el("span", { text: j.pseudo })))),
+            el("div", { class: "podium" }, gagnants.map(j => el("div", { class: "gagnant" }, bonhomme(j, "taille-m saute"), el("span", { text: j.pseudo })))),
             el("div", { class: "mots" },
               el("div", { class: "mot-fin civil" }, el("span", { class: "etiquette", text: "Mot des civils" }), el("b", { text: etat.mots?.civil || "?" })),
               el("div", { class: "mot-fin undercover" }, el("span", { class: "etiquette", text: "Mot de l'undercover" }), el("b", { text: etat.mots?.undercover || "?" })))),
@@ -515,7 +551,7 @@
 
       return el("li", { class: "joueur" + (parle ? " parle" : "") + (mort ? " mort" : "") + (j.en_ligne ? "" : " absent") },
         el("div", { class: "joueur-haut" },
-          avatar(j.avatar, parle ? "parle" : ""),
+          bonhomme(j, parle ? "parle" : ""),
           el("div", { class: "joueur-infos" },
             el("div", { class: "nom" }, enJeu ? el("small", { text: String(k + 1) }) : null, j.pseudo),
             badges.length ? el("div", { class: "badges" }, badges) : null,
@@ -534,7 +570,7 @@
     const tri = etat.joueurs.filter(j => !j.parti || j.score > 0).slice().sort((a, b) => b.score - a.score);
     return [el("details", { class: "carte douce scores", open: etat.etat === "fin" },
       el("summary", { text: "Scores de la salle" }),
-      el("ol", {}, tri.map(j => el("li", {}, avatar(j.avatar, "mini"), el("span", { text: j.pseudo }), el("b", { text: String(j.score) })))))];
+      el("ol", {}, tri.map(j => el("li", {}, bonhomme(j, "mini"), el("span", { text: j.pseudo }), el("b", { text: String(j.score) })))))];
   }
 
   function pied() {
