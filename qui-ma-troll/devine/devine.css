@@ -9,11 +9,13 @@ body.dv-en-jeu { overflow: hidden; }
 /* ---- full-screen game layer */
 .dv-jeu { position: fixed; inset: 0; z-index: 100; background: #000; color: var(--encre); overflow: hidden; font: 17px/1.4 var(--texte); }
 .dv-jeu video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
-@media (max-aspect-ratio: 3/4) { .dv-jeu video { object-fit: cover; } }
+/* blurred copy of the clip fills the sides on wide screens */
+.dv-jeu video.dv-fond { object-fit: cover; filter: blur(28px) brightness(.45) saturate(1.2); scale: 1.15; }
+@media (max-aspect-ratio: 3/4) { .dv-jeu video { object-fit: cover; } .dv-jeu video.dv-fond { display: none; } }
 
 .dv-haut { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center;
   padding: max(12px, env(safe-area-inset-top)) 14px 24px; background: linear-gradient(rgb(0 0 0 / .55), transparent); }
-.dv-compteurs { display: flex; gap: 12px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.dv-compteurs { display: flex; gap: 12px; align-items: center; font-variant-numeric: tabular-nums; }
 .dv-compteurs b { font: 700 var(--txt-inter)/1 var(--titre); color: var(--or); }
 .dv-compteurs span { color: var(--feu); font-weight: 700; font-size: var(--txt-note); }
 .dv-rond { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; font-size: 1.3rem; color: var(--encre);

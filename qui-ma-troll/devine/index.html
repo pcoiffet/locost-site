@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="/qui-ma-troll/menu.css?v=ce87c0d4">
 <link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=a3597096">
-<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=2">
+<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=3">
 </head>
 <body>
 <header class="tete">
@@ -34,10 +34,11 @@
 
 <!-- the game itself: a full-screen layer over the page -->
 <div class="dv-jeu" id="jeu" hidden>
+  <video id="fond" class="dv-fond" playsinline muted preload="auto" aria-hidden="true"></video>
   <video id="clip" playsinline muted preload="auto"></video>
   <div class="dv-haut">
     <button type="button" class="dv-rond" id="quitter" aria-label="Quitter">✕</button>
-    <div class="dv-compteurs"><span id="serie"></span><b id="total">0</b></div>
+    <div class="dv-compteurs"><span id="serie"></span><b id="total">0</b><button type="button" class="dv-rond" id="plein" aria-label="Plein écran">⛶</button></div>
   </div>
   <div class="dv-jauge"><i id="jauge"></i></div>
   <ol class="dv-indices" id="indices"></ol>
@@ -63,6 +64,6 @@
     </div>
   </div>
 </div>
-<script src="/qui-ma-troll/devine/devine.js?v=3"></script>
+<script src="/qui-ma-troll/devine/devine.js?v=4"></script>
 </body>
 </html>

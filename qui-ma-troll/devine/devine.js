@@ -5,6 +5,7 @@
 {
 const RACINE = "/qui-ma-troll/";
 const SOURCE = "https://pub-248838650d0040ecb630299f542e6ee4.r2.dev/clips.json";
+const VERSION_CLIPS = 2;   // bump when clips are re-filmed under the same name: R2 serves them with a 1-year cache
 const NB_SUSPECTS = 6, MAX = 1000, MIN = 200, DECOMPTE = 20;   // points fall from MAX to MIN over DECOMPTE seconds
 const $ = id => document.getElementById(id);
 const el = (tag, cls, ...dedans) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...dedans.filter(x => x != null && x !== "")); return e; };
@@ -15,7 +16,7 @@ const memoire = { lire: k => { try { return +localStorage.getItem(k) || 0; } cat
                   ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
 
 let CLIPS = [], JOUEURS = {}, sac = [], clip = null, total = 0, serie = 0, debut = 0, repondu = true, minuteur = null;
-const video = $("clip"), jeu = $("jeu");
+const video = $("clip"), fond = $("fond"), jeu = $("jeu");
 
 // Shuffle bag: every clip comes once before any repeats, and never the same one twice in a row.
 function tirer() {
@@ -38,7 +39,18 @@ function tic() {
   minuteur = requestAnimationFrame(tic);
 }
 
-function jouerClip() { video.currentTime = 0; video.play().catch(() => {}); }
+function jouerClip() {
+  video.currentTime = 0; video.play().catch(() => {});
+  fond.currentTime = 0; fond.play().catch(() => {});
+}
+
+// Fullscreen toggle: some browsers refuse it or never answer, the fixed layer covers the page anyway.
+function pleinEcran() {
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const p = (jeu.requestFullscreen || jeu.webkitRequestFullscreen).call(jeu); if (p && p.catch) p.catch(() => {}); }
+  } catch (e) { /* not available here */ }
+}
 
 function suspects() {
   const presents = (clip.presents || []).filter(c => c !== clip.victime && JOUEURS[c]);
@@ -62,7 +74,7 @@ function mortSuivante() {
   $("indices").replaceChildren();
   $("verdict").hidden = true; $("tiroir").hidden = true; $("bas").hidden = false;
   $("mortys").replaceChildren(...suspects().map(morty));
-  video.src = clip.src;
+  video.src = clip.src; fond.src = clip.src;
   jouerClip();
   debut = performance.now();
   cancelAnimationFrame(minuteur); minuteur = requestAnimationFrame(tic);
@@ -99,13 +111,11 @@ function entrer() {
   jeu.hidden = false;
   document.body.classList.add("dv-en-jeu");
   mortSuivante();   // start the clip inside the click, before anything async, so autoplay is allowed
-  // Fullscreen is a bonus: never wait for it (some browsers leave the promise pending), the fixed layer covers the screen anyway
-  const plein = jeu.requestFullscreen || jeu.webkitRequestFullscreen;
-  try { const p = plein && plein.call(jeu); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not allowed here */ }
+  pleinEcran();     // never awaited: some browsers leave the promise pending
 }
 
 function sortir() {
-  repondu = true; cancelAnimationFrame(minuteur); video.pause();
+  repondu = true; cancelAnimationFrame(minuteur); video.pause(); fond.pause();
   jeu.hidden = true; document.body.classList.remove("dv-en-jeu");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   accueil();
@@ -118,6 +128,7 @@ function accueil() {
 
 $("jouer").addEventListener("click", entrer);
 $("quitter").addEventListener("click", sortir);
+$("plein").addEventListener("click", pleinEcran);
 $("voter").addEventListener("click", () => { $("tiroir").hidden = false; $("bas").hidden = true; });
 $("fermer").addEventListener("click", () => { $("tiroir").hidden = true; $("bas").hidden = false; jouerClip(); });
 $("revoir").addEventListener("click", jouerClip);
@@ -137,7 +148,7 @@ document.addEventListener("keydown", e => {
     ]);
     const discord = c.joueurs || {}, base = new URL(SOURCE);
     for (const j of d.joueurs) if (j.cle && j.cle !== "?") JOUEURS[j.cle] = { ...j, discord: discord[j.cle] };
-    CLIPS = c.clips.filter(x => JOUEURS[x.victime]).map(x => ({ ...x, src: new URL(x.src, base).href }));
+    CLIPS = c.clips.filter(x => JOUEURS[x.victime]).map(x => ({ ...x, src: `${new URL(x.src, base).href}?v=${VERSION_CLIPS}` }));
     accueil();
     if (!CLIPS.length) $("jouer").disabled = true;
   } catch (e) {
