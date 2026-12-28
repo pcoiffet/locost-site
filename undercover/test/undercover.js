@@ -14,7 +14,7 @@
 
   const ROLES = { civil: "Civil", undercover: "Undercover", white: "Mister White" };
   const ROLES_ARTICLE = { civil: "un civil", undercover: "l'undercover", white: "Mister White" };
-  const PAQUETS = { classique: "Classiques", lol: "League of Legends", groupe: "Vannes du groupe" };
+  const PAQUETS = { classique: "Classiques", lol: "League of Legends", groupe: "Vannes du groupe", anime: "Animés" };
   const ERREURS = {
     salle_inconnue: "Cette salle n'existe pas, ou plus (elles s'effacent après deux jours sans partie).",
     joueur_inconnu: "Ta place dans cette salle a disparu. Rejoins-la à nouveau.",
@@ -100,24 +100,49 @@
 
   let code = nettoyerCode(new URLSearchParams(location.search).get("s"));
   let jeton = code ? lireJetons()[code] : null;
-  let monAvatar = Number(lire("uc-avatar", String(Math.floor(Math.random() * AV.total)))) || 0;
+  let monAvatar = Number(lire("uc-avatar", String(AV.hasard()))) || 0;
 
 
-  // Sélecteur d'avatar à flèches, comme dans les jeux de soirée.
-  function choixAvatar(surChange) {
-    const zone = el("div", { class: "choix-avatar" });
-    const tete = el("div", { class: "choix-tete" }, avatar(monAvatar, "grand"));
-    const tourner = d => {
-      monAvatar = (monAvatar + d + AV.total) % AV.total;
-      ecrire("uc-avatar", String(monAvatar));
-      tete.replaceChildren(avatar(monAvatar, "grand pop"));
-      if (surChange) surChange(monAvatar);
+  // Le bonhomme : un gros avatar à toucher, qui ouvre la fenêtre de personnalisation.
+  function perso(surValide) {
+    const tete = el("button", { class: "perso", type: "button", "aria-label": "Personnaliser mon bonhomme",
+      onclick: () => personnaliser(n => { tete.replaceChildren(avatar(n, "grand pop"), el("span", { class: "crayon", text: "✎" })); if (surValide) surValide(n); }) },
+      avatar(monAvatar, "grand"), el("span", { class: "crayon", text: "✎" }));
+    return tete;
+  }
+
+  // Fenêtre de personnalisation : couleur, yeux, bouche, chapeau ; chaque choix est montré sur le bonhomme lui-même.
+  function personnaliser(surValide) {
+    let choix = AV.decoder(monAvatar);
+    const fond = el("div", { class: "voile", onclick: e => { if (e.target === fond) fermer(); } });
+    const apercu = el("div", { class: "perso-apercu" });
+    const rangees = el("div", { class: "perso-rangees" });
+    const RANGEES = [["c", "Couleur"], ["y", "Yeux"], ["b", "Bouche"], ["a", "Chapeau"]];
+    const dessiner = () => {
+      apercu.replaceChildren(avatar(AV.coder(choix), "grand pop"));
+      rangees.replaceChildren(...RANGEES.map(([k, titre]) => el("div", { class: "perso-rangee" },
+        el("div", { class: "etiquette", text: titre }),
+        el("div", { class: "perso-options" }, AV.parties[k].map((v, i) => {
+          const actif = choix[k] === i;
+          const b = k === "c"
+            ? el("button", { class: "pastille-couleur" + (actif ? " actif" : ""), type: "button", style: "background:" + v, "aria-label": "Couleur " + (i + 1) })
+            : el("button", { class: "option" + (actif ? " actif" : ""), type: "button", title: v, "aria-label": v }, avatar(AV.coder({ ...choix, [k]: i }), "option-tete"));
+          b.addEventListener("click", () => { choix = { ...choix, [k]: i }; dessiner(); });
+          return b;
+        })))));
     };
-    zone.append(
-      el("button", { class: "fleche", type: "button", "aria-label": "Avatar précédent", text: "‹", onclick: () => tourner(-1) }),
-      tete,
-      el("button", { class: "fleche", type: "button", "aria-label": "Avatar suivant", text: "›", onclick: () => tourner(1) }));
-    return zone;
+    const fermer = () => { fond.remove(); document.removeEventListener("keydown", echap); };
+    const echap = e => { if (e.key === "Escape") fermer(); };
+    document.addEventListener("keydown", echap);
+    fond.append(el("div", { class: "fenetre", role: "dialog", "aria-modal": "true", "aria-label": "Personnaliser mon bonhomme" },
+      el("div", { class: "fenetre-haut" }, apercu,
+        el("button", { class: "petit", type: "button", text: "Au hasard", onclick: () => { choix = AV.decoder(AV.hasard()); dessiner(); } })),
+      rangees,
+      el("button", { class: "gros", type: "button", text: "C'est moi !", onclick: () => {
+        monAvatar = AV.coder(choix); ecrire("uc-avatar", String(monAvatar)); fermer(); surValide(monAvatar);
+      } })));
+    dessiner();
+    document.body.append(fond);
   }
 
   function champPseudo(id) {
@@ -132,10 +157,9 @@
   function vueAccueil() {
     barreDroite.textContent = "";
     app.replaceChildren(el("div", { class: "accueil" },
-      el("div", { class: "accueil-titre" }, logo(),
-        el("p", { class: "accroche", text: "Un mot secret chacun. Un intrus qui a presque le même. Un Mister White qui n'a rien. À vous de trouver qui bluffe." })),
+      el("div", { class: "accueil-titre" }, logo()),
       el("form", { class: "carte entree", onsubmit: creer },
-        choixAvatar(),
+        perso(),
         champPseudo("pseudo-creer"),
         el("button", { class: "gros", type: "submit", text: "Créer une salle" }),
         el("div", { class: "ou" }, el("span", { text: "ou rejoindre avec un code" })),
@@ -154,7 +178,7 @@
         el("p", { class: "accroche" }, "On t'attend dans la salle ", el("b", { text: code }), ".")),
       el("form", { class: "carte entree", onsubmit: rejoindre },
         msg ? el("p", { class: "alerte", text: msg }) : null,
-        choixAvatar(),
+        perso(),
         champPseudo("pseudo-rejoindre"),
         el("button", { class: "gros", type: "submit", text: "Entrer dans la salle" }),
         el("a", { class: "discret", href: BASE, text: "Créer une autre salle" }))));
@@ -299,7 +323,12 @@
       el("div", {},
         el("div", { class: "etiquette", text: "Code de la salle" }),
         el("div", { class: "code-salle", text: etat.code })),
-      copier),
+      el("div", { class: "tete-boutons" },
+        etat.etat === "attente" || etat.etat === "fin" ? el("button", { class: "petit", type: "button", text: "Changer de tête", onclick: () => {
+          monAvatar = parId(etat.moi.id)?.avatar ?? monAvatar;
+          personnaliser(n => agir("uc_avatar", { p_avatar: n }));
+        } }) : null,
+        copier)),
       el("div", { class: "phase" },
         el("span", { class: "pastille-phase " + etat.etat, text: etapes[etat.etat] }),
         etat.manche ? el("span", { class: "doux", text: `manche ${etat.manche}${enPartie() ? ` · tour ${etat.tour}` : ""}` }) : null)];
@@ -312,7 +341,7 @@
     if (!jm?.en_jeu) return [el("p", { class: "note", text: "Tu es arrivé en pleine manche : tu regardes celle-ci, tu joues la suivante." })];
     const white = m.role === "white" && !m.mot;
     const face = white
-      ? [el("span", { class: "etiquette", text: "Tu es" }), el("span", { class: "mot", text: "Mister White" }), el("span", { class: "doux", text: "Pas de mot. Écoute et bluffe." })]
+      ? [el("span", { class: "etiquette", text: "Tu es" }), el("span", { class: "mot", text: "Mister White" })]
       : [el("span", { class: "etiquette", text: "Ton mot secret" }), el("span", { class: "mot", text: m.mot || "?" }),
          m.role && etat.etat === "fin" ? el("span", { class: "doux", text: "Tu étais " + ROLES_ARTICLE[m.role] + "." }) : null];
     const c = el("button", { class: "carte-secrete" + (carteVisible ? " ouverte" : "") + (white ? " blanche" : ""), type: "button", "aria-pressed": String(carteVisible),
@@ -368,9 +397,7 @@
     const jm = parId(moi.id);
     switch (etat.etat) {
       case "attente": return estHote() ? reglages("Lancer la partie") : [el("div", { class: "carte action" },
-        el("p", { class: "action-titre", text: "On attend l'hôte" }),
-        el("p", { class: "doux" }, el("b", { text: nomDe(etat.hote) }), " lance la partie quand tout le monde est là. Change d'avatar en attendant :"),
-        choixAvatar(n => agir("uc_avatar", { p_avatar: n })))];
+        el("p", { class: "action-titre" }, "On attend ", el("span", { class: "surligne", text: nomDe(etat.hote) })))];
 
       case "indices": {
         if (etat.parleur === moi.id) {
@@ -378,14 +405,13 @@
           setTimeout(() => champ.focus(), 30);
           return [el("form", { class: "carte action a-toi", onsubmit: e => { e.preventDefault(); const t = champ.value.trim(); if (t) agir("uc_indice", { p_texte: t }, e.submitter); } },
             el("p", { class: "action-titre", text: "À toi de parler !" }),
-            el("p", { class: "doux", text: "Un indice, un seul mot si possible. Ni trop clair, ni trop flou." }),
+            el("p", { class: "doux", text: "Par pitié, sois pas trop OBVIOUS." }),
             el("div", { class: "ligne-code" }, champ, el("button", { class: "moyen", type: "submit", text: "Envoyer" })))];
         }
         const p = parId(etat.parleur);
         return [el("div", { class: "carte action" },
           el("div", { class: "au-micro" }, avatar(p?.avatar ?? 0, "taille-m parle"),
-            el("div", {}, el("div", { class: "etiquette", text: "Au micro" }), el("div", { class: "action-titre", text: p?.pseudo ?? "?" }))),
-          estHote() ? el("button", { class: "petit", type: "button", text: "Passer son tour", onclick: e => agir("uc_passer", null, e.currentTarget) }) : null)];
+            el("div", {}, el("div", { class: "etiquette", text: "Au micro" }), el("div", { class: "action-titre", text: p?.pseudo ?? "?" }))))];
       }
 
       case "vote": {
@@ -397,8 +423,7 @@
           el("p", { class: "action-titre", text: etat.scrutin === 2 ? "Départagez-les !" : "Qui est l'intrus ?" }),
           el("div", { class: "cibles" }, cibles.map(j => el("button", { class: "cible" + (etat.mon_vote === j.id ? " choisie" : ""), type: "button",
             onclick: e => agir("uc_voter", { p_cible: j.id }, e.currentTarget) }, avatar(j.avatar), el("span", { text: j.pseudo })))),
-          el("div", { class: "bas-action" }, el("span", { class: "compte doux", text: compteVotes() }), hote),
-          el("p", { class: "doux petit-texte", text: "Tu peux changer d'avis tant que tout le monde n'a pas voté." }))];
+          el("div", { class: "bas-action" }, el("span", { class: "compte doux", text: compteVotes() }), hote))];
       }
 
       case "white": {
@@ -407,12 +432,10 @@
           setTimeout(() => champ.focus(), 30);
           return [el("form", { class: "carte action a-toi", onsubmit: async e => { e.preventDefault(); const t = champ.value.trim(); if (t) await agir("uc_deviner", { p_mot: t }, e.submitter); } },
             el("p", { class: "action-titre", text: "Démasqué ! Dernière chance" }),
-            el("p", { class: "doux", text: "Devine le mot des civils et tu gagnes seul." }),
             el("div", { class: "ligne-code" }, champ, el("button", { class: "moyen", type: "submit", text: "Tenter" })))];
         }
         return [el("div", { class: "carte action" },
-          el("p", { class: "action-titre", text: "Suspense…" }),
-          el("p", { class: "doux" }, el("b", { text: etat.dernier?.pseudo || "Mister White" }), " cherche le mot des civils. S'il trouve, il gagne seul."))];
+          el("p", { class: "action-titre" }, el("span", { class: "surligne", text: etat.dernier?.pseudo || "Mister White" }), " tente sa chance…"))];
       }
 
       case "fin": {
@@ -477,7 +500,6 @@
       const ind = etat.indices.filter(i => i.joueur === j.id);
       const badges = [];
       if (j.id === etat.hote) badges.push(el("span", { class: "badge hote", text: "hôte" }));
-      if (j.id === etat.moi.id) badges.push(el("span", { class: "badge moi", text: "toi" }));
       if (!j.en_jeu && enJeu) badges.push(el("span", { class: "badge", text: "spectateur" }));
       if (etat.etat === "vote" && j.en_jeu && j.vivant && j.a_vote) badges.push(el("span", { class: "badge vote", text: "a voté" }));
       if (j.role && (!j.vivant || etat.etat === "fin")) badges.push(el("span", { class: "badge role " + j.role, text: ROLES[j.role] }));

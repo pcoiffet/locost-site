@@ -1,48 +1,82 @@
-// Avatars de l'Undercover : petites têtes rondes dessinées en SVG, 8 couleurs × 6 visages = 48 combinaisons.
-// window.AVATARS.svg(n) renvoie le SVG de l'avatar n ; window.AVATARS.total donne le nombre d'avatars.
+// Avatars de l'Undercover : petits bonshommes ronds façon autocollant, dessinés en SVG à partir d'un seul numéro.
+// Le numéro code 4 choix : couleur (12), yeux (8), bouche (8), chapeau (8) = 6 144 combinaisons.
+// window.AVATARS.svg(n) dessine, .decoder(n) / .coder({c, y, b, a}) passent du numéro aux choix et inversement.
 (() => {
   "use strict";
+  const ENCRE = "#2b2440";
   const COULEURS = [
     ["#ff8a7a", "#e8604f"], ["#ffc94d", "#e9a81c"], ["#7fd8a6", "#45b77d"], ["#8fb8ff", "#5b8ef0"],
     ["#b99cff", "#8f6bf0"], ["#ff9fcf", "#ec6fae"], ["#6fd6e0", "#33b3c2"], ["#ffb07a", "#f08a45"],
+    ["#c8e86b", "#9cc43a"], ["#f2d2a9", "#d9ab74"], ["#cfc9dc", "#a69ebd"], ["#ff7b8f", "#e24d66"],
   ];
-  const ENCRE = "#2b2440";
-  const yeux = (dx = 0) => `<circle cx="${41 + dx}" cy="52" r="5" fill="${ENCRE}"/><circle cx="${59 + dx}" cy="52" r="5" fill="${ENCRE}"/>`
-    + `<circle cx="${42.6 + dx}" cy="50.4" r="1.6" fill="#fff"/><circle cx="${60.6 + dx}" cy="50.4" r="1.6" fill="#fff"/>`;
-  const joues = `<ellipse cx="32" cy="63" rx="6" ry="3.6" fill="#fff" opacity=".35"/><ellipse cx="68" cy="63" rx="6" ry="3.6" fill="#fff" opacity=".35"/>`;
-  const VISAGES = [
-    // sourire
-    () => yeux() + joues + `<path d="M42 66 q8 8 16 0" stroke="${ENCRE}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`,
-    // lunettes d'espion
-    () => `<rect x="30" y="45" width="17" height="11" rx="5" fill="${ENCRE}"/><rect x="53" y="45" width="17" height="11" rx="5" fill="${ENCRE}"/>`
-      + `<path d="M47 49 h6" stroke="${ENCRE}" stroke-width="3"/><path d="M33 48 l5 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>`
-      + `<path d="M44 68 q6 3 12 0" stroke="${ENCRE}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
-    // moustache
-    () => yeux() + joues + `<path d="M50 64 c-4 -5 -13 -4 -15 2 c5 -2 9 1 15 1 c6 0 10 -3 15 -1 c-2 -6 -11 -7 -15 -2z" fill="${ENCRE}"/>`,
-    // clin d'œil
-    () => `<circle cx="41" cy="52" r="5" fill="${ENCRE}"/><circle cx="42.6" cy="50.4" r="1.6" fill="#fff"/>`
-      + `<path d="M54 53 q5 -5 10 0" stroke="${ENCRE}" stroke-width="3.4" fill="none" stroke-linecap="round"/>` + joues
-      + `<path d="M43 65 q7 7 14 0 z" fill="${ENCRE}"/>`,
-    // surpris
-    () => yeux() + joues + `<ellipse cx="50" cy="68" rx="5" ry="6" fill="${ENCRE}"/>`,
-    // masque de bandit
-    () => `<path d="M24 46 q26 -8 52 0 v12 q-26 7 -52 0z" fill="${ENCRE}"/>` + `<circle cx="41" cy="52" r="4.2" fill="#fff"/><circle cx="59" cy="52" r="4.2" fill="#fff"/>`
-      + `<circle cx="42" cy="52" r="2.3" fill="${ENCRE}"/><circle cx="60" cy="52" r="2.3" fill="${ENCRE}"/>`
-      + `<path d="M44 68 q6 4 12 0" stroke="${ENCRE}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+  const trait = (d, l = 3.2) => `<path d="${d}" stroke="${ENCRE}" stroke-width="${l}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const rond = (x, y, r, f = ENCRE, extra = "") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${extra}/>`;
+  const reflet = (x, y) => rond(x + 1.6, y - 1.6, 1.6, "#fff");
+
+  const YEUX = [
+    { nom: "Ronds", d: () => rond(40, 55, 4.6) + rond(60, 55, 4.6) + reflet(40, 55) + reflet(60, 55) },
+    { nom: "Globuleux", d: () => rond(39, 54, 8, "#fff", `stroke="${ENCRE}" stroke-width="2.6"`) + rond(61, 55, 7, "#fff", `stroke="${ENCRE}" stroke-width="2.6"`)
+        + rond(36, 51, 3.4) + rond(64, 58, 3.4) },
+    { nom: "Qui louchent", d: () => rond(40, 55, 7, "#fff", `stroke="${ENCRE}" stroke-width="2.6"`) + rond(60, 55, 7, "#fff", `stroke="${ENCRE}" stroke-width="2.6"`)
+        + rond(44, 56, 3.4) + rond(56, 56, 3.4) },
+    { nom: "Lunettes d'espion", d: () => `<rect x="28" y="48" width="18" height="12" rx="5" fill="${ENCRE}"/><rect x="54" y="48" width="18" height="12" rx="5" fill="${ENCRE}"/>`
+        + trait("M46 52 h8", 2.6) + `<path d="M31 51 h6" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>` },
+    { nom: "Clin d'œil", d: () => rond(40, 55, 4.6) + reflet(40, 55) + trait("M55 56 q5 -6 10 0") },
+    { nom: "Aux anges", d: () => trait("M35 56 q5 -6 10 0") + trait("M55 56 q5 -6 10 0") },
+    { nom: "Bandit", d: () => `<path d="M24 49 q26 -8 52 0 v11 q-26 7 -52 0z" fill="${ENCRE}"/>` + rond(40, 55, 4.2, "#fff") + rond(60, 55, 4.2, "#fff") + rond(41, 55, 2.2) + rond(61, 55, 2.2) },
+    { nom: "K.O.", d: () => trait("M36 51 l8 8 M44 51 l-8 8") + trait("M56 51 l8 8 M64 51 l-8 8") },
   ];
-  const total = COULEURS.length * VISAGES.length;
+
+  const BOUCHES = [
+    { nom: "Sourire", d: () => trait("M42 68 q8 7 16 0", 3.4) },
+    { nom: "Banane", d: () => `<path d="M40 66 q10 14 20 0 z" fill="${ENCRE}" stroke="${ENCRE}" stroke-width="2" stroke-linejoin="round"/><path d="M45 71 q5 4 10 0" fill="#ff7b8f"/>` },
+    { nom: "Langue tirée", d: () => trait("M41 67 q9 6 18 0", 3.4) + `<path d="M48 69 v6 a4 4 0 0 0 8 0 v-6" fill="#ff7b8f" stroke="${ENCRE}" stroke-width="2.4"/>` },
+    { nom: "Oh !", d: () => `<ellipse cx="50" cy="70" rx="4.4" ry="5.6" fill="${ENCRE}"/>` },
+    { nom: "Moustache", d: () => `<path d="M50 67 c-4 -5 -13 -4 -15 2 c5 -2 9 1 15 1 c6 0 10 -3 15 -1 c-2 -6 -11 -7 -15 -2z" fill="${ENCRE}"/>` },
+    { nom: "Dents de lapin", d: () => trait("M41 67 h18", 3.2) + `<rect x="45.5" y="67" width="4.5" height="6" rx="1.2" fill="#fff" stroke="${ENCRE}" stroke-width="2"/><rect x="50" y="67" width="4.5" height="6" rx="1.2" fill="#fff" stroke="${ENCRE}" stroke-width="2"/>` },
+    { nom: "Gêné", d: () => trait("M40 69 q3 -3 6 0 t6 0 t6 0 t4 0", 3) },
+    { nom: "Bave", d: () => trait("M41 67 q9 7 18 0", 3.4) + `<path d="M56 70 q2.5 5 0 8 q-2.5 -3 0 -8z" fill="#8fd3ff" stroke="${ENCRE}" stroke-width="1.6"/>` },
+  ];
+
+  const CHAPEAUX = [
+    { nom: "Rien", d: () => "" },
+    { nom: "Casquette", d: () => `<path d="M26 34 q24 -24 48 0 z" fill="#ff6b5a" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/><path d="M70 33 q12 -1 16 4 q-8 2 -18 0z" fill="#e04e3e" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/>` + rond(50, 15, 2.6, "#fff", `stroke="${ENCRE}" stroke-width="2"`) },
+    { nom: "Couronne", d: () => `<path d="M32 30 l4 -16 l8 9 l6 -12 l6 12 l8 -9 l4 16 z" fill="#ffc53d" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/>` + rond(50, 23, 2.4, "#ff6b5a") },
+    { nom: "Bandeau ninja", d: () => `<path d="M17 38 q33 -12 66 0 v7 q-33 -11 -66 0z" fill="#7c5cff" stroke="${ENCRE}" stroke-width="2.6" stroke-linejoin="round"/><rect x="44" y="33" width="12" height="7" rx="1.5" fill="#dcd6ea" stroke="${ENCRE}" stroke-width="2"/>`
+        + `<path d="M82 41 q8 1 12 8 M82 43 q6 5 6 12" stroke="#7c5cff" stroke-width="4" stroke-linecap="round" fill="none"/>` },
+    { nom: "Chapeau de paille", d: () => `<ellipse cx="50" cy="31" rx="38" ry="7" fill="#f6d77a" stroke="${ENCRE}" stroke-width="3"/><path d="M32 30 q2 -18 18 -18 q16 0 18 18z" fill="#f6d77a" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/><path d="M33 26 q17 5 34 0" stroke="#e24d66" stroke-width="4" fill="none"/>` },
+    { nom: "Antennes", d: () => trait("M42 25 q-6 -10 -10 -16 M58 25 q6 -10 10 -16", 3) + rond(31, 9, 4.4, "#ffc53d", `stroke="${ENCRE}" stroke-width="2.6"`) + rond(69, 9, 4.4, "#ffc53d", `stroke="${ENCRE}" stroke-width="2.6"`) },
+    { nom: "Casque de DJ", d: () => trait("M18 54 q0 -38 32 -38 q32 0 32 38", 4.5) + `<rect x="10" y="48" width="12" height="20" rx="5" fill="#ff6b5a" stroke="${ENCRE}" stroke-width="3"/><rect x="78" y="48" width="12" height="20" rx="5" fill="#ff6b5a" stroke="${ENCRE}" stroke-width="3"/>` },
+    { nom: "Chapeau d'espion", d: () => `<ellipse cx="50" cy="31" rx="34" ry="6" fill="#3d3456" stroke="${ENCRE}" stroke-width="3"/><path d="M33 30 q-1 -20 17 -20 q18 0 17 20z" fill="#3d3456" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/><path d="M34 25 q16 4 32 0" stroke="#ffc53d" stroke-width="3.5" fill="none"/>` },
+  ];
+
+  const N = { c: COULEURS.length, y: YEUX.length, b: BOUCHES.length, a: CHAPEAUX.length };
+  const total = N.c * N.y * N.b * N.a;
+  const borne = n => ((Math.floor(Number(n)) || 0) % total + total) % total;
+  const decoder = n => { n = borne(n); return { c: n % N.c, y: Math.floor(n / N.c) % N.y, b: Math.floor(n / (N.c * N.y)) % N.b, a: Math.floor(n / (N.c * N.y * N.b)) % N.a }; };
+  const coder = p => borne(p.c + N.c * (p.y + N.y * (p.b + N.b * p.a)));
 
   function svg(n) {
-    n = ((Number(n) || 0) % total + total) % total;
-    const [clair, fonce] = COULEURS[n % COULEURS.length];
-    const visage = VISAGES[Math.floor(n / COULEURS.length)];
+    const p = decoder(n);
+    const [clair, fonce] = COULEURS[p.c];
     return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`
-      + `<ellipse cx="50" cy="92" rx="30" ry="5" fill="${ENCRE}" opacity=".08"/>`
-      + `<path d="M50 12 c24 0 38 17 38 40 c0 24 -15 38 -38 38 c-23 0 -38 -14 -38 -38 c0 -23 14 -40 38 -40z" fill="${fonce}"/>`
-      + `<path d="M50 12 c24 0 38 17 38 38 c0 21 -15 33 -38 33 c-23 0 -38 -12 -38 -33 c0 -21 14 -38 38 -38z" fill="${clair}"/>`
-      + `<ellipse cx="36" cy="27" rx="9" ry="5" fill="#fff" opacity=".35" transform="rotate(-25 36 27)"/>`
-      + visage() + `</svg>`;
+      + `<ellipse cx="50" cy="95" rx="26" ry="3.5" fill="${ENCRE}" opacity=".1"/>`
+      + `<ellipse cx="38" cy="90" rx="8" ry="4.5" fill="${fonce}" stroke="${ENCRE}" stroke-width="3"/><ellipse cx="62" cy="90" rx="8" ry="4.5" fill="${fonce}" stroke="${ENCRE}" stroke-width="3"/>`
+      + `<path d="M50 24 c22 0 36 15 36 35 c0 20 -14 30 -36 30 c-22 0 -36 -10 -36 -30 c0 -20 14 -35 36 -35z" fill="${clair}" stroke="${ENCRE}" stroke-width="3.2"/>`
+      + `<path d="M22 70 c4 10 14 15 28 15 c14 0 24 -5 28 -15 c-6 8 -16 11 -28 11 c-12 0 -22 -3 -28 -11z" fill="${fonce}" opacity=".55"/>`
+      + `<ellipse cx="34" cy="36" rx="7" ry="4" fill="#fff" opacity=".45" transform="rotate(-28 34 36)"/>`
+      + `<ellipse cx="30" cy="65" rx="5" ry="3" fill="#ff6b8a" opacity=".28"/><ellipse cx="70" cy="65" rx="5" ry="3" fill="#ff6b8a" opacity=".28"/>`
+      + YEUX[p.y].d() + BOUCHES[p.b].d() + CHAPEAUX[p.a].d() + `</svg>`;
   }
 
-  window.AVATARS = { svg, total };
+  window.AVATARS = {
+    svg, total, decoder, coder,
+    hasard: () => Math.floor(Math.random() * total),
+    parties: {
+      c: COULEURS.map(x => x[0]),
+      y: YEUX.map(x => x.nom),
+      b: BOUCHES.map(x => x.nom),
+      a: CHAPEAUX.map(x => x.nom),
+    },
+  };
 })();
