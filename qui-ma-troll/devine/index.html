@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- « À qui cette mort ? » : mini-jeu écrit ici. Les clips sont filmés depuis les replays sur le PC de BetifyBlackjack (clips_morts.py) et listés dans clips.json. Menu et styles de base (menu.css, rapport.css) viennent du rapport. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>À qui cette mort ? · Qui troll qui ?</title>
+<meta name="description" content="Une vraie mort du groupe, sans pseudo. Trouve qui est mort avant les autres.">
+<link rel="icon" href="/assets/images/locost-gris.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="/qui-ma-troll/menu.css?v=ce87c0d4">
+<link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=a3597096">
+<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=1">
+</head>
+<body>
+<header class="tete">
+  <a class="sortie" href="/">‹ locost.fr</a>
+  <a class="marque" href="/qui-ma-troll/">Qui troll qui&nbsp;?</a>
+  <nav class="onglets" aria-label="Pages du rapport">
+    <a href="/qui-ma-troll/#semaine"><span class="long">La semaine</span><span class="court">Semaine</span></a><a href="/qui-ma-troll/#joueurs"><span class="long">Les joueurs</span><span class="court">Joueurs</span></a><a href="/qui-ma-troll/#saison"><span class="long">La saison</span><span class="court">Saison</span></a><a href="/qui-ma-troll/troll-du-mois/">Troll du mois</a><a href="/qui-ma-troll/bureau-des-pleurs/"><span class="long">Bureau des pleurs</span><span class="court">Pleurs</span></a>
+  </nav>
+  <a class="bouton-info" href="/qui-ma-troll/#info">Info</a>
+</header>
+<main class="large devine">
+  <div class="dv-entete">
+    <h1 class="h-page">À qui cette mort&nbsp;?</h1>
+    <p class="aide">Une vraie mort du groupe, filmée dans le replay, pseudos effacés. Clique sur le coupable. Plus tu trouves vite, plus tu marques.</p>
+  </div>
+
+  <section class="dv-accueil" id="accueil">
+    <button type="button" class="dv-jouer" id="jouer">Jouer</button>
+    <p class="aide" id="info-accueil"></p>
+  </section>
+
+  <section class="dv-manche" id="manche" hidden>
+    <div class="dv-barre"><span id="numero"></span><span id="points-manche"></span><span id="total"></span></div>
+    <div class="dv-ecran">
+      <video id="clip" playsinline muted preload="auto"></video>
+      <div class="dv-jauge"><i id="jauge"></i></div>
+      <ol class="dv-indices" id="indices"></ol>
+      <div class="dv-verdict" id="verdict" hidden></div>
+    </div>
+    <div class="dv-suspects" id="suspects" role="group" aria-label="Qui est mort ?"></div>
+    <div class="dv-suite"><button type="button" class="dv-jouer" id="suivant" hidden>Mort suivante</button></div>
+  </section>
+
+  <section class="dv-fin" id="fin" hidden>
+    <h2 id="titre-fin"></h2>
+    <p class="dv-score-fin" id="score-fin"></p>
+    <p class="aide" id="detail-fin"></p>
+    <button type="button" class="dv-jouer" id="rejouer">Rejouer</button>
+  </section>
+</main>
+<script src="/qui-ma-troll/devine/devine.js?v=1"></script>
+</body>
+</html>
