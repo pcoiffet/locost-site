@@ -24,7 +24,7 @@
     { nom: "Clin d'œil", d: () => rond(40, 55, 4.6) + reflet(40, 55) + trait("M55 56 q5 -6 10 0") },
     { nom: "Aux anges", d: () => trait("M35 56 q5 -6 10 0") + trait("M55 56 q5 -6 10 0") },
     { nom: "Bandit", d: () => `<path d="M24 49 q26 -8 52 0 v11 q-26 7 -52 0z" fill="${ENCRE}"/>` + rond(40, 55, 4.2, "#fff") + rond(60, 55, 4.2, "#fff") + rond(41, 55, 2.2) + rond(61, 55, 2.2) },
-    { nom: "K.O.", d: () => trait("M36 51 l8 8 M44 51 l-8 8") + trait("M56 51 l8 8 M64 51 l-8 8") },
+    { nom: "Endormis", d: () => trait("M35 55 q5 4 10 0 M55 55 q5 4 10 0", 3.2) + trait("M36 50 l-3 -2 M64 50 l3 -2", 2.4) },
   ];
 
   const BOUCHES = [
@@ -41,7 +41,7 @@
   const CHAPEAUX = [
     { nom: "Rien", d: () => "" },
     { nom: "Casquette", d: () => `<path d="M26 34 q24 -24 48 0 z" fill="#ff6b5a" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/><path d="M70 33 q12 -1 16 4 q-8 2 -18 0z" fill="#e04e3e" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/>` + rond(50, 15, 2.6, "#fff", `stroke="${ENCRE}" stroke-width="2"`) },
-    { nom: "Couronne", d: () => `<path d="M32 30 l4 -16 l8 9 l6 -12 l6 12 l8 -9 l4 16 z" fill="#ffc53d" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/>` + rond(50, 23, 2.4, "#ff6b5a") },
+    { nom: "Bonnet", d: () => `<path d="M24 36 q2 -24 26 -24 q24 0 26 24z" fill="#4fc3a1" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/><rect x="21" y="31" width="58" height="9" rx="4.5" fill="#2e9c7d" stroke="${ENCRE}" stroke-width="3"/>` + rond(50, 10, 5, "#fff", `stroke="${ENCRE}" stroke-width="2.6"`) },
     { nom: "Bandeau ninja", d: () => `<path d="M17 38 q33 -12 66 0 v7 q-33 -11 -66 0z" fill="#7c5cff" stroke="${ENCRE}" stroke-width="2.6" stroke-linejoin="round"/><rect x="44" y="33" width="12" height="7" rx="1.5" fill="#dcd6ea" stroke="${ENCRE}" stroke-width="2"/>`
         + `<path d="M82 41 q8 1 12 8 M82 43 q6 5 6 12" stroke="#7c5cff" stroke-width="4" stroke-linecap="round" fill="none"/>` },
     { nom: "Chapeau de paille", d: () => `<ellipse cx="50" cy="31" rx="38" ry="7" fill="#f6d77a" stroke="${ENCRE}" stroke-width="3"/><path d="M32 30 q2 -18 18 -18 q16 0 18 18z" fill="#f6d77a" stroke="${ENCRE}" stroke-width="3" stroke-linejoin="round"/><path d="M33 26 q17 5 34 0" stroke="#e24d66" stroke-width="4" fill="none"/>` },
@@ -56,7 +56,18 @@
   const decoder = n => { n = borne(n); return { c: n % N.c, y: Math.floor(n / N.c) % N.y, b: Math.floor(n / (N.c * N.y)) % N.b, a: Math.floor(n / (N.c * N.y * N.b)) % N.a }; };
   const coder = p => borne(p.c + N.c * (p.y + N.y * (p.b + N.b * p.a)));
 
-  function svg(n) {
+  // Royal crown, reserved for the room's best score (not a hat option).
+  const COURONNE = `<g transform="rotate(-10 50 20)"><path d="M30 31 l3 -20 l9 10 l8 -15 l8 15 l9 -10 l3 20 z" fill="#ffc53d" stroke="${ENCRE}" stroke-width="3.2" stroke-linejoin="round"/>`
+    + `<path d="M31 27 h38" stroke="#e0a100" stroke-width="3"/>` + rond(50, 24, 2.8, "#ff6b5a", `stroke="${ENCRE}" stroke-width="1.6"`)
+    + rond(37, 25, 2, "#7c5cff") + rond(63, 25, 2, "#4fc3a1") + `</g>`
+    + `<path d="M80 12 l2 4 l4 1 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -1z" fill="#ffc53d" stroke="${ENCRE}" stroke-width="1.4"/>`;
+  const SUEUR = `<path d="M78 34 q5 8 0 12 q-5 -4 0 -12z" fill="#8fd3ff" stroke="${ENCRE}" stroke-width="2"/>`;
+  const YEUX_KO = trait("M36 51 l8 8 M44 51 l-8 8") + trait("M56 51 l8 8 M64 51 l-8 8");
+  const BOUCHE_KO = trait("M42 70 q4 -4 8 0 t8 0", 3);
+  const BOUCHE_PEUR = `<path d="M43 71 q7 -7 14 0 q-7 3 -14 0z" fill="#3b2335" stroke="${ENCRE}" stroke-width="2.6" stroke-linejoin="round"/>`;
+
+  // o: { ko, couronne, sueur } overrides the face for game reactions.
+  function svg(n, o = {}) {
     const p = decoder(n);
     const [clair, fonce] = COULEURS[p.c];
     return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`
@@ -66,7 +77,9 @@
       + `<path d="M22 70 c4 10 14 15 28 15 c14 0 24 -5 28 -15 c-6 8 -16 11 -28 11 c-12 0 -22 -3 -28 -11z" fill="${fonce}" opacity=".55"/>`
       + `<ellipse cx="34" cy="36" rx="7" ry="4" fill="#fff" opacity=".45" transform="rotate(-28 34 36)"/>`
       + `<ellipse cx="30" cy="65" rx="5" ry="3" fill="#ff6b8a" opacity=".28"/><ellipse cx="70" cy="65" rx="5" ry="3" fill="#ff6b8a" opacity=".28"/>`
-      + YEUX[p.y].d() + BOUCHES[p.b].d() + CHAPEAUX[p.a].d() + `</svg>`;
+      + (o.ko ? YEUX_KO : YEUX[p.y].d())
+      + (o.ko ? BOUCHE_KO : o.sueur ? BOUCHE_PEUR : BOUCHES[p.b].d())
+      + (o.couronne ? COURONNE : CHAPEAUX[p.a].d()) + (o.sueur && !o.ko ? SUEUR : "") + `</svg>`;
   }
 
   window.AVATARS = {
