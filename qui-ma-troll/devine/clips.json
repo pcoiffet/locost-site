@@ -1,8 +1,0 @@
-{
- "maj": "2026-12-28",
- "clips": [
-  {"id": "EUW1_8089443996_599", "src": "/qui-ma-troll/devine/clips/EUW1_8089443996_599_Nasus.mp4", "victime": "yeyo671", "champion": "Nasus", "tueur": "Camille", "t": 599.8, "date": "27/12", "file": "Flex", "presents": ["betifyblackjack", "pike", "yeyo671"]},
-  {"id": "EUW1_8089443996_1124", "src": "/qui-ma-troll/devine/clips/EUW1_8089443996_1124_LeeSin.mp4", "victime": "pike", "champion": "Lee Sin", "tueur": "Xayah", "t": 1124.7, "date": "27/12", "file": "Flex", "presents": ["betifyblackjack", "pike", "yeyo671"]},
-  {"id": "EUW1_8089443996_1813", "src": "/qui-ma-troll/devine/clips/EUW1_8089443996_1813_Ahri.mp4", "victime": "betifyblackjack", "champion": "Ahri", "tueur": "Camille", "t": 1813.9, "date": "27/12", "file": "Flex", "presents": ["betifyblackjack", "pike", "yeyo671"]}
- ]
-}
