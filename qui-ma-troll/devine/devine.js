@@ -55,11 +55,10 @@ function degat(texte, genre, retard = 0) {
   }, retard);
 }
 
-// The total: a cartoon bubble drifting around the screen, bigger as the score climbs.
-const bulle = { x: 0, y: 0, vx: 38, vy: 26, t: 0 };
+// The total: a cartoon bubble drifting left and right along the top of the screen, bigger as the score climbs.
+const bulle = { x: 0, vx: 45, t: 0 };
 function placerBulle() {
-  bulle.x = innerWidth * (.25 + Math.random() * .5); bulle.y = innerHeight * (.18 + Math.random() * .2);
-  const a = Math.random() * Math.PI * 2; bulle.vx = Math.cos(a) * 40; bulle.vy = Math.sin(a) * 30;
+  bulle.x = innerWidth * (.3 + Math.random() * .4); bulle.vx = (Math.random() < .5 ? -1 : 1) * 45;
 }
 function majScore(gain) {
   $("points").textContent = total.toLocaleString("fr-FR");
@@ -69,12 +68,13 @@ function majScore(gain) {
 function derive(now) {
   if (!jeu.hidden) {
     const dt = Math.min(.05, (now - (bulle.t || now)) / 1000), s = $("score"), w = s.offsetWidth, h = s.offsetHeight;
-    bulle.x += bulle.vx * dt; bulle.y += bulle.vy * dt;
-    // stay clear of the corners (buttons) and of the bottom third (arrow, drawer)
-    const minX = w / 2 + 12, maxX = innerWidth - w / 2 - 12, minY = h / 2 + 80, maxY = innerHeight * .55;
+    bulle.x += bulle.vx * dt;
+    // top strip only, between the suspect chip (left) and the corner buttons (right), never through the middle
+    const gauche = $("suspect").hidden ? 14 : $("suspect").getBoundingClientRect().right + 14;
+    const minX = gauche + w / 2, maxX = innerWidth - 120 - w / 2;
     if (bulle.x < minX || bulle.x > maxX) { bulle.vx *= -1; bulle.x = Math.max(minX, Math.min(maxX, bulle.x)); }
-    if (bulle.y < minY || bulle.y > maxY) { bulle.vy *= -1; bulle.y = Math.max(minY, Math.min(maxY, bulle.y)); }
-    s.style.translate = `${Math.round(bulle.x - w / 2)}px ${Math.round(bulle.y - h / 2)}px`;
+    const y = Math.max(14, parseFloat(getComputedStyle(jeu).getPropertyValue("--haut")) || 14) + Math.sin(now / 700) * 4;
+    s.style.translate = `${Math.round(bulle.x - w / 2)}px ${Math.round(y)}px`;
     s.style.rotate = `${(Math.sin(now / 900) * 6).toFixed(2)}deg`;
   }
   bulle.t = now;
@@ -119,6 +119,8 @@ function mortSuivante() {
   jeu.dataset.format = clip.format || "portrait";
   suspectChampion();
   $("mortys").replaceChildren(...suspects().map(morty));
+  const jv = JOUEURS[clip.victime];   // warm the cache so the verdict picture shows at once
+  if (jv.av) for (const d of ["visages/", "devine/pleure/"]) new Image().src = `${RACINE}${d}${jv.cle}.webp`;
   video.src = clip.src; fond.src = clip.src;
   jouerClip();
   debut = performance.now();
@@ -139,8 +141,8 @@ function repondre(cle) {
   majScore(gain);
   // only the victim's picture: normal face when found, crying face when missed
   const v = $("visage");
-  v.hidden = !j.av;
-  if (j.av) v.src = bon ? `${RACINE}visages/${j.cle}.webp` : `${RACINE}devine/pleure/${j.cle}.webp`;
+  v.hidden = true; v.removeAttribute("src");   // never flash the previous player's picture
+  if (j.av) { v.onload = () => { v.hidden = false; }; v.src = bon ? `${RACINE}visages/${j.cle}.webp` : `${RACINE}devine/pleure/${j.cle}.webp`; }
   $("pp").dataset.initiale = j.av ? "" : j.nom[0].toUpperCase();
   $("pp").className = `dv-pp ${bon ? "dv-reussi" : "dv-rate"}`;
   $("sceau").className = `dv-sceau ${bon ? "dv-reussi" : "dv-rate"}`;
