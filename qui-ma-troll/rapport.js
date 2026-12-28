@@ -483,7 +483,7 @@ function fiche(i) {
   const casier = D.folk.filter(l => l.p === i).map(l => legende(l, false, etiquette("maudit", l.s > 50 ? "Traumatisant" : "Légende"))).join("")
     + (j.louche ? dossier(j.louche, champ(j.louche.c), etiquette("non", "À lui interdire")) : "") + (j.sur ? dossier(j.sur, champ(j.sur.c), etiquette("oui", "À lui laisser")) : "");
   const maxF = x ? Math.max(...C.flatMap(p => Object.values(p.sem.fac).map(Math.abs))) * 1.04 : 1;
-  $("#fiche").innerHTML = `<div class="fiche" style="--halo:${j.halo}"><div class="portrait">${corps(i, x ? x.score > 50 : false)}</div><div><h1 style="--l:${j.nom.length}">${nom(i)}</h1>`
+  $("#fiche").innerHTML = `<div class="fiche" style="--halo:${j.halo}"><div class="portrait">${corps(i, x ? x.score > 50 : false)}</div><div><h1 style="--l:${j.nom.length}">${nom(i)}</h1>${selFiche(j.nom)}`
     + (x ? `<p class="mot">${semD}, ${f(x.score)} de score de troll, soit ${f(x.note).replace(",0", "")}/20</p>${x.avis ? `<p class="avis">${esc(x.avis)}</p>` : ""}
       <dl class="chiffres"><div><dt>Bilan</dt><dd>${x.v}–${x.n - x.v}<small>${s(x.n, "game")}</small></dd></div><div><dt>KDA</dt><dd>${f(x.ratio, 2)}<small>${x.kda.map(v => f(v)).join(" / ")}</small></dd></div><div><dt>Pire du groupe</dt><dd>${x.pire}<small>sur ${s(x.pg, "game")}</small></dd></div><div><dt>Présence en fight</dt><dd>${x.kp} %<small>${x.dpm.toLocaleString("fr-FR")} dégâts/min</small></dd></div></dl>`
       : `<p class="mot">${j.hors ? `${s(j.hors, "game")} cette semaine, il en faut ${D.mini} pour être jugé.` : "Aucune game de groupe cette semaine."}</p><p class="avis">${j.derj > 1 ? `Dernière apparition le ${j.der}, il y a ${j.derj} jours.` : `Vu pour la dernière fois le ${j.der}.`}</p>`)
@@ -588,7 +588,7 @@ async function charger(n) {
   history.replaceState(null, "", (n === DERNIERE ? location.pathname : "?s=" + n) + location.hash);   // the address of an older week can be shared
   $("#h-film").closest("section").hidden = !D.film.length; ["#facture", "#table"].forEach(id => { $(id).closest("section").hidden = !C.length; });
   $("#jouer").hidden = !C.some(j => j.pied);
-  filtres(); if (C.length) facture(); pire(); trophees(); retours(); prono(); table(); placard(); route(false);
+  filtres(); if (C.length) facture(); pire(); trophees(); retours(); prono(); table(); placard(); compteur(); route(false);
 }
 addEventListener("hashchange", () => route(true));
 let larg = innerWidth; addEventListener("resize", () => { if (innerWidth !== larg) { larg = innerWidth; clearTimeout(route.t); route.t = setTimeout(() => route(false), 150); } });
@@ -621,7 +621,7 @@ let client = null;
 const supabase = async () => { if (!client) { if (!window.supabase) await charge("script", { src: SUPABASE }); client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle); } return client; };
 function ouvrirNews() {
   const qui = compte(); $("#news-discord").hidden = !!qui || !CLE;
-  if (qui) $("#news-etat").textContent = `Connecté avec Discord : ${qui}. Rien d'autre à faire quand le sel arrivera.`;
+  if (qui) $("#news-etat").textContent = `Connecté avec Discord : ${qui}. Rien d'autre à faire quand les paris ouvriront.`;
   typo(news); if (!news.open && !info.open) news.showModal();
 }
 $("#ouvre-news").addEventListener("click", () => { ennui(""); ouvrirNews(); });
@@ -645,7 +645,32 @@ async function auRetour() {   // supabase-js reads the tokens in the address and
 }
 const accueil = () => { if (retour) auRetour(); else if (!garde.lire(VU) && !vote.on) setTimeout(ouvrirNews, calme ? 0 : 1400); };   // once per device, after the black hole has started
 
+/* ------------------------------------------------------------------ the salt: one wallet per player, only shown for now */
+const CRISTAL = '<svg class="cristal" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 18 5.5 10 10 2 5.5Z" fill="#fff"/><path d="M2 5.5 10 10V19L2 14.5Z" fill="#c3cede"/><path d="M18 5.5 10 10V19L18 14.5Z" fill="#8b9ab2"/></svg>';
+let SEL = null;                                          // player name -> grains, null while missing: the page works without it
+const grains = n => SEL[n] === 1 ? "1 grain" : `${SEL[n].toLocaleString("fr-FR")} grains`;
+const selFiche = n => SEL && SEL[n] != null ? `<p class="sel-fiche">${CRISTAL}${grains(n)}</p>` : "";
+const moi = () => { const n = garde.lire("qtq-moi"); return SEL && n in SEL ? n : null; };
+const triSel = () => D.joueurs.map((j, i) => [j, i]).filter(([j]) => SEL[j.nom] != null).sort((a, b) => SEL[b[0].nom] - SEL[a[0].nom] || a[0].derj - b[0].derj || b[0].tot - a[0].tot);
+function compteur() {                                    // header: my own wallet once the visitor said who they are
+  const b = $("#ouvre-sel"), n = moi(); b.hidden = !SEL; if (b.hidden) return;
+  b.innerHTML = CRISTAL + (n ? `<b>${SEL[n].toLocaleString("fr-FR")}</b>` : "<span><i>Mon </i>sel</span>"); b.setAttribute("aria-label", n ? `${n} : ${grains(n)}. Voir toutes les bourses` : "Voir le sel de chacun");
+}
+function bourses() {
+  const n = moi();
+  $("#sel-liste").innerHTML = triSel().map(([j, i]) => `<li class="${j.nom === n ? "moi" : ""}">${tete(i)}<b>${esc(j.nom).replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</b><span aria-label="${grains(j.nom)}">${CRISTAL} ${SEL[j.nom].toLocaleString("fr-FR")}</span><button type="button" data-moi="${esc(j.nom)}" aria-pressed="${j.nom === n}">C'est moi</button></li>`).join("");
+}
+const dsel = $("#sel");
+const ouvrirSel = () => { bourses(); dsel.showModal(); };
+$("#ouvre-sel").addEventListener("click", ouvrirSel);
+$(".info-fermer", dsel).addEventListener("click", () => dsel.close());
+dsel.addEventListener("click", e => {
+  const b = e.target.closest("[data-moi]"); if (e.target === dsel) dsel.close(); if (!b) return;
+  garde.ecrire("qtq-moi", b.dataset.moi === moi() ? "" : b.dataset.moi); compteur(); bourses(); $(`[data-moi="${CSS.escape(b.dataset.moi)}"]`).focus();
+});
+const chargerSel = async () => { try { const r = await fetch(`${RACINE}donnees/sel.json`, { cache: "no-cache" }); if (r.ok) SEL = (await r.json()).soldes; } catch {} };
+
 const force = +new URLSearchParams(location.search).get("s");   // ?s=8 : another week
 const depart = DISPO.includes(force) ? force : DERNIERE;
-charger(depart).then(() => { requestAnimationFrame(boucle); accueil(); document.fonts?.ready.then(() => { if (!$("#p-semaine").hidden) placer(); }); }).catch(panne(depart));
+chargerSel().then(() => charger(depart)).then(() => { requestAnimationFrame(boucle); accueil(); document.fonts?.ready.then(() => { if (!$("#p-semaine").hidden) placer(); }); }).catch(panne(depart));
 }

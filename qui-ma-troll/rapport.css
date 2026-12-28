@@ -351,3 +351,19 @@ dialog.news li + li { margin-top: 6px; }
 .archives li b { font-size: var(--txt-inter); line-height: 1; color: var(--encre); }
 .archives .qui { color: var(--encre); }
 @media (max-width: 720px) { .archives li a { grid-template-columns: 3rem minmax(0, 1fr); } .archives .qui { grid-column: 2; } }
+
+/* ---- the salt */
+.cristal { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+#ouvre-sel { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: #1c2436; color: #f3f1ec; font-size: 1rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#ouvre-sel:hover { background: #263048; }
+#ouvre-sel i { font-style: normal; } #ouvre-sel span { display: inline-block; } #ouvre-sel span::first-letter { text-transform: uppercase; }
+.sel-fiche { display: flex; align-items: center; gap: 8px; margin-top: 8px !important; font-weight: 700; font-size: var(--txt-inter); }
+#sel-liste { list-style: none; padding: 0; margin-top: 16px; }
+#sel-liste li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--ligne); }
+#sel-liste .tete-j { width: 34px; height: 34px; line-height: 34px; } #sel-liste b { line-height: 1.2; } #sel-liste li > span:nth-of-type(2) { color: var(--encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#sel-liste button { min-height: 44px; padding: 0 12px; border-radius: 22px; color: var(--gris); font-weight: 600; font-size: var(--txt-note); } #sel-liste button:hover { background: var(--nuit3); }
+#sel-liste button[aria-pressed="true"] { background: var(--or); color: var(--nuit); }
+@media (max-width: 420px) { #sel-liste li { gap: 8px; } #sel-liste button { padding: 0 9px; } }
+@media (max-width: 1180px) { .tete .onglets .long { display: none; } .tete .onglets .court { display: inline; } }   /* the salt counter needs the room */
+@media (max-width: 420px) { #ouvre-sel { padding: 0 10px; } #ouvre-sel i { display: none; } .tete { gap: 8px; } }
+@media (min-width: 721px) and (max-width: 900px) { .tete { gap: 8px; } .tete .marque { display: none; } .tete .onglets { gap: 0; } .tete .onglets a, .tete .onglets .jeux summary { padding-inline: 8px; } }
