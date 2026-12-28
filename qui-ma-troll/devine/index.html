@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="/qui-ma-troll/menu.css?v=ce87c0d4">
 <link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=a3597096">
-<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=7">
+<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=8">
 </head>
 <body>
 <header class="tete">
@@ -30,6 +30,13 @@
     <button type="button" class="dv-jouer" id="jouer">Jouer</button>
     <p class="aide" id="info-accueil"></p>
   </div>
+  <section class="dv-classement" aria-label="Classement">
+      <div class="dv-onglets"><button type="button" data-periode="jour" aria-pressed="true">Aujourd'hui</button><button type="button" data-periode="tout" aria-pressed="false">Depuis toujours</button></div>
+      <ol></ol>
+      <button type="button" class="dv-connexion" hidden>Se connecter avec Discord pour entrer au classement</button>
+      <p class="dv-etat"></p>
+    </section>
+
 </main>
 
 <!-- the game itself: a full-screen layer over the page -->
@@ -45,7 +52,7 @@
     <button type="button" class="dv-rond" id="plein" aria-label="Plein écran">⛶</button>
     <button type="button" class="dv-rond" id="quitter" aria-label="Terminer">✕</button>
   </div>
-  <div class="dv-score" id="score" aria-live="polite"><span id="points">0</span></div>
+  <div class="dv-score" id="score" data-feu="0" hidden><span class="dv-flammes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="points">0</span><b id="serie"></b></div>
   <div class="dv-degats" id="degats"></div>
 
   <button type="button" class="dv-rejouer" id="rejouer" aria-label="Revoir le clip" hidden><span>↻</span></button>
@@ -68,9 +75,17 @@
   <div class="dv-bilan" id="bilan" hidden>
     <p class="dv-total" id="total"></p>
     <p class="dv-detail" id="resume"></p>
+    <section class="dv-classement" aria-label="Classement">
+      <div class="dv-onglets"><button type="button" data-periode="jour" aria-pressed="true">Aujourd'hui</button><button type="button" data-periode="tout" aria-pressed="false">Depuis toujours</button></div>
+      <ol></ol>
+      <button type="button" class="dv-connexion" hidden>Se connecter avec Discord pour entrer au classement</button>
+      <p class="dv-etat" id="etat-classement"></p>
+    </section>
     <div class="dv-actions"><button type="button" class="dv-jouer" id="encore">Rejouer</button><button type="button" class="dv-lien" id="sortir">Retour</button></div>
   </div>
 </div>
-<script src="/qui-ma-troll/devine/devine.js?v=7"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
+<script src="/qui-ma-troll/devine/devine.js?v=8"></script>
 </body>
 </html>

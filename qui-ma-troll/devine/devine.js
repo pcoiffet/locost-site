@@ -55,32 +55,27 @@ function degat(texte, genre, retard = 0) {
   }, retard);
 }
 
-// The total: a cartoon bubble drifting left and right along the top of the screen, bigger as the score climbs.
-const bulle = { x: 0, vx: 45, t: 0 };
-function placerBulle() {
-  bulle.x = innerWidth * (.3 + Math.random() * .4); bulle.vx = (Math.random() < .5 ? -1 : 1) * 45;
-}
+// The total: fixed at the top, it counts up, pops on every gain and catches fire as the streak grows.
+let affiche = 0, compteur = 0;
 function majScore(gain) {
-  $("points").textContent = total.toLocaleString("fr-FR");
-  $("score").style.setProperty("--taille", (1 + Math.min(1.4, Math.sqrt(total / 9000))).toFixed(3));
-  if (gain) { const s = $("score"); s.classList.remove("dv-gonfle"); void s.offsetWidth; s.classList.add("dv-gonfle"); }
+  const s = $("score"), depart = affiche, arrivee = total, t0 = performance.now(), duree = gain ? 700 : 0;
+  cancelAnimationFrame(compteur);
+  const pas = now => {
+    const k = duree ? Math.min(1, (now - t0) / duree) : 1;
+    affiche = Math.round(depart + (arrivee - depart) * (1 - (1 - k) ** 3));
+    $("points").textContent = affiche.toLocaleString("fr-FR");
+    if (k < 1) compteur = requestAnimationFrame(pas);
+  };
+  pas(t0);
+  // heat: 0 cold, 1 warm (×2), 2 burning (×3-4), 3 on fire (×5+)
+  const feu = serie >= 5 ? 3 : serie >= 3 ? 2 : serie >= 2 ? 1 : 0;
+  s.dataset.feu = feu;
+  $("serie").textContent = serie >= 2 ? `×${serie}` : "";
+  s.classList.remove("dv-gonfle", "dv-eteint");
+  void s.offsetWidth;
+  if (gain) s.classList.add("dv-gonfle");
+  else if (gain === 0) s.classList.add("dv-eteint");
 }
-function derive(now) {
-  if (!jeu.hidden) {
-    const dt = Math.min(.05, (now - (bulle.t || now)) / 1000), s = $("score"), w = s.offsetWidth, h = s.offsetHeight;
-    bulle.x += bulle.vx * dt;
-    // top strip only, between the suspect chip (left) and the corner buttons (right), never through the middle
-    const gauche = $("suspect").hidden ? 14 : $("suspect").getBoundingClientRect().right + 14;
-    const minX = gauche + w / 2, maxX = innerWidth - 120 - w / 2;
-    if (bulle.x < minX || bulle.x > maxX) { bulle.vx *= -1; bulle.x = Math.max(minX, Math.min(maxX, bulle.x)); }
-    const y = Math.max(14, parseFloat(getComputedStyle(jeu).getPropertyValue("--haut")) || 14) + Math.sin(now / 700) * 4;
-    s.style.translate = `${Math.round(bulle.x - w / 2)}px ${Math.round(y)}px`;
-    s.style.rotate = `${(Math.sin(now / 900) * 6).toFixed(2)}deg`;
-  }
-  bulle.t = now;
-  requestAnimationFrame(derive);
-}
-requestAnimationFrame(derive);
 
 function suspects() {
   const presents = (clip.presents || []).filter(c => c !== clip.victime && JOUEURS[c]);
@@ -138,7 +133,7 @@ function repondre(cle) {
     degat(`+${gain}`, "dv-or");
     if (serie >= 2) degat(`COMBO ×${serie}`, "dv-combo", 220);
   } else if (perdue >= 2) degat(`COMBO ×${perdue} PERDU`, "dv-rouge");
-  majScore(gain);
+  majScore(bon ? gain : 0);
   // only the victim's picture: normal face when found, crying face when missed
   const v = $("visage");
   v.hidden = true; v.removeAttribute("src");   // never flash the previous player's picture
@@ -156,7 +151,7 @@ function entrer() {
   $("bilan").hidden = true;
   jeu.hidden = false;
   document.body.classList.add("dv-en-jeu");
-  $("score").hidden = false; placerBulle(); majScore(0);
+  affiche = 0; $("score").hidden = false; majScore(null);
   mortSuivante();   // start the clip inside the click so autoplay is allowed
   pleinEcran();     // never awaited: some browsers leave the promise pending
 }
@@ -171,12 +166,72 @@ function terminer() {
   $("total").textContent = `${total} pts`;
   $("resume").textContent = `${trouves} trouvé${trouves > 1 ? "s" : ""} sur ${joues}` + (meilleure >= 2 ? `, meilleur combo ×${meilleure}` : "") + `. Record : ${record} pts.`;
   $("bilan").hidden = false;
+  if (joues) partie = { p_score: total, p_trouves: trouves, p_joues: joues, p_combo: meilleure };
+  envoyer().then(() => classement());
 }
+
+// ---------- Live leaderboard (Supabase, Discord login shared with the monthly vote) ----------
+const cfg = window.TROLL_CONFIG || {};
+const sb = cfg.supabaseUrl && cfg.supabaseCle && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle) : null;
+const ATTENTE = "devine-attente";   // a finished session waiting for the Discord login round trip
+let session = null, partie = null, periode = "jour", minuterie = 0;
+const attente = { lire() { try { return JSON.parse(sessionStorage.getItem(ATTENTE)); } catch (e) { return null; } },
+                  ecrire(v) { try { v ? sessionStorage.setItem(ATTENTE, JSON.stringify(v)) : sessionStorage.removeItem(ATTENTE); } catch (e) { /* private mode */ } } };
+
+async function envoyer() {
+  const p = partie || attente.lire();
+  if (!p || !sb) return;
+  if (!session) { attente.ecrire(p); partie = null; return; }
+  partie = null; attente.ecrire(null);
+  const { error } = await sb.rpc("envoyer_score_devine", p);
+  $("etat-classement").textContent = error ? (error.hint === "limite" ? "Trop de parties aujourd'hui, ce score ne compte pas." : "Le score n'a pas pu être envoyé.") : "";
+}
+
+async function connexion() {
+  try { sessionStorage.setItem("connexion-retour", "/qui-ma-troll/devine/"); } catch (e) { /* private mode */ }
+  await sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + "/qui-ma-troll/troll-du-mois/" } });
+}
+
+function ligne(r) {
+  const li = el("li", r.moi ? "dv-moi" : "");
+  const a = el("span", "dv-av");
+  if (r.avatar && /^https:\/\/cdn\.discordapp\.com\//.test(r.avatar)) a.style.backgroundImage = `url("${r.avatar}")`;
+  else a.textContent = (r.pseudo || "?")[0].toUpperCase();
+  li.append(el("b", "dv-rang", String(r.rang)), a, el("span", "dv-qui", r.pseudo || "Anonyme"),
+            el("span", "dv-pts", `${r.score.toLocaleString("fr-FR")} pts`), el("small", "", `${r.trouves}/${r.joues}` + (r.combo >= 2 ? ` · ×${r.combo}` : "")));
+  return li;
+}
+
+async function classement() {
+  clearTimeout(minuterie);
+  const zones = [...document.querySelectorAll(".dv-classement")].filter(z => z.offsetParent);
+  if (!sb || !zones.length) return;
+  const { data, error } = await sb.rpc("classement_devine", { p_periode: periode });
+  for (const z of zones) {
+    z.querySelectorAll("[data-periode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.periode === periode));
+    const ol = z.querySelector("ol");
+    if (error) ol.replaceChildren(el("li", "dv-vide", "Classement indisponible pour l'instant."));
+    else ol.replaceChildren(...(data.length ? data.map(ligne) : [el("li", "dv-vide", periode === "jour" ? "Personne aujourd'hui. La place est chaude." : "Personne encore.")]));
+    z.querySelector(".dv-connexion").hidden = !!session;
+  }
+  minuterie = setTimeout(classement, 15000);   // live enough for a queue: refresh every 15 s while it's on screen
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest(".dv-classement [data-periode]");
+  if (b) { periode = b.dataset.periode; classement(); }
+  if (e.target.closest(".dv-connexion")) connexion();
+});
+if (sb) sb.auth.onAuthStateChange((_, s) => {
+  const avant = session; session = s;
+  if (s && !avant) envoyer().then(() => classement());
+});
 
 function sortir() {
   jeu.hidden = true; document.body.classList.remove("dv-en-jeu");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   accueil();
+  classement();
 }
 
 function accueil() {

@@ -17,7 +17,7 @@ body.dv-en-jeu { overflow: hidden; }
 .dv-rond { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-size: 1.05rem; color: var(--encre); opacity: .55;
   background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity .15s; }
 .dv-rond:hover { opacity: 1; }
-.dv-coin { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; display: flex; gap: 8px; }
+.dv-coin { z-index: 5; position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; display: flex; gap: 8px; }
 
 /* who to watch: the victim's champion, top left, small and translucent */
 .dv-suspect { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; display: flex; align-items: center; gap: 10px; z-index: 2;
@@ -59,18 +59,38 @@ body.dv-en-jeu { overflow: hidden; }
 .dv-lien { min-height: 44px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
 .dv-tiroir .dv-lien { margin-top: 6px; }
 
-/* the running total: a cartoon bubble drifting around, bigger as the score climbs (moved by devine.js) */
-.dv-jeu { --haut: max(14px, env(safe-area-inset-top)); }
-.dv-score { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; --taille: 1;
-  font: 900 calc(1.5rem * var(--taille))/1 "Arial Black", "Arial Rounded MT Bold", system-ui, sans-serif; color: #ffd65c;
-  padding: .25em .6em; border-radius: 999px; background: rgb(20 14 4 / .55); border: 3px solid #111; box-shadow: 4px 5px 0 rgb(0 0 0 / .75);
-  -webkit-text-stroke: 1.5px #111; paint-order: stroke fill; text-shadow: 2px 3px 0 #111; transition: font-size .4s cubic-bezier(.3, 1.6, .5, 1); }
-.dv-score::after { content: "pts"; font-size: .45em; margin-left: .3em; color: var(--encre); -webkit-text-stroke: 0; }
-.dv-score.dv-gonfle { animation: dv-gonfle .6s cubic-bezier(.3, 1.8, .5, 1); }
+/* the running total: fixed at the top centre, counts up, pops on gains and catches fire with the streak */
+.dv-score { position: absolute; left: 50%; top: calc(max(14px, env(safe-area-inset-top)) + 34px); translate: -50% 0; z-index: 4; pointer-events: none; isolation: isolate;
+  display: flex; align-items: baseline; gap: .3em; font: 900 1.7rem/1 "Arial Black", "Arial Rounded MT Bold", system-ui, sans-serif; color: #ffd65c;
+  padding: .28em .7em; border-radius: 999px; background: rgb(20 14 4 / .6); border: 3px solid #111; box-shadow: 4px 5px 0 rgb(0 0 0 / .75);
+  -webkit-text-stroke: 1.5px #111; paint-order: stroke fill; text-shadow: 2px 3px 0 #111; transition: color .3s, scale .3s, box-shadow .3s; }
+.dv-score::after { content: "pts"; font-size: .45em; color: var(--encre); -webkit-text-stroke: 0; order: 2; }
+.dv-score b { order: 3; font-size: .7em; color: #ff8a1f; }
+.dv-score b:empty { display: none; }
 .dv-score[hidden] { display: none; }
+.dv-score.dv-gonfle { animation: dv-gonfle .55s cubic-bezier(.3, 1.8, .5, 1); }
+.dv-score.dv-eteint { animation: dv-tremble .35s; color: #ff6b6b; }
+/* heat levels */
+.dv-score[data-feu="1"] { color: #ffc23d; box-shadow: 4px 5px 0 rgb(0 0 0 / .75), 0 0 18px rgb(255 140 30 / .55); }
+.dv-score[data-feu="2"] { color: #ffb02e; scale: 1.12; box-shadow: 4px 5px 0 rgb(0 0 0 / .75), 0 0 28px rgb(255 110 20 / .8); }
+.dv-score[data-feu="3"] { color: #fff1a8; scale: 1.25; box-shadow: 4px 5px 0 rgb(0 0 0 / .75), 0 0 40px rgb(255 70 10 / .95), 0 0 80px rgb(255 40 0 / .5);
+  animation: dv-brasier .18s infinite alternate; }
+.dv-score[data-feu="3"].dv-gonfle { animation: dv-gonfle .55s cubic-bezier(.3, 1.8, .5, 1), dv-brasier .18s .55s infinite alternate; }
+/* flames: teardrops licking up behind the pill, more and taller with the heat */
+.dv-flammes { position: absolute; left: 6%; right: 6%; top: 4px; height: 0; z-index: -1; display: flex; justify-content: space-around; align-items: flex-end; }
+.dv-flammes i { --h: 0px; width: var(--h); height: var(--h); margin-inline: -3px; border-radius: 50% 0 50% 50%; rotate: -45deg; opacity: 0;
+  background: radial-gradient(circle at 62% 38%, #fff6b0 0 14%, #ffc531 30%, #ff7a12 55%, #e8320a 80%); box-shadow: 0 0 14px rgb(255 90 10 / .7);
+  transition: width .35s, height .35s, opacity .35s; animation: dv-flamme .42s ease-in-out infinite alternate; }
+.dv-flammes i:nth-child(2n) { animation-duration: .33s; animation-delay: -.15s; }
+.dv-flammes i:nth-child(3n) { animation-duration: .5s; animation-delay: -.3s; }
+.dv-score[data-feu="1"] .dv-flammes i:nth-child(even) { --h: 14px; opacity: .85; }
+.dv-score[data-feu="2"] .dv-flammes i { --h: 20px; opacity: .95; }
+.dv-score[data-feu="2"] .dv-flammes i:nth-child(3) { --h: 26px; }
+.dv-score[data-feu="3"] .dv-flammes i { --h: 28px; opacity: 1; }
+.dv-score[data-feu="3"] .dv-flammes i:nth-child(odd) { --h: 36px; }
 
 /* damage-style numbers: big, outlined, they pop and go */
-.dv-degats { position: absolute; left: 50%; top: 24%; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.dv-degats { position: absolute; left: 50%; top: 30%; width: 0; height: 0; pointer-events: none; z-index: 3; }
 .dv-pop { position: absolute; left: var(--x); top: 0; translate: -50% -50%; white-space: nowrap; font: 900 4.6rem/1 "Arial Black", system-ui, sans-serif;
   -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 3px 5px 0 #111, 0 0 30px rgb(0 0 0 / .6);
   animation: dv-degat 1.5s cubic-bezier(.2, .8, .3, 1) forwards; }
@@ -99,15 +119,36 @@ body.dv-en-jeu { overflow: hidden; }
   background: rgb(8 11 19 / .88); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .dv-total { font: 700 var(--txt-geant)/1 var(--titre); color: var(--or); }
 .dv-detail { color: var(--gris); max-width: 40ch; }
+/* live leaderboard: on the landing page and in the end-of-session summary */
+.dv-classement { width: min(460px, 100%); margin-top: 18px; display: grid; gap: 8px; text-align: left; }
+.dv-onglets { display: flex; gap: 6px; }
+.dv-onglets button { min-height: 36px; padding: 4px 14px; border-radius: 18px; color: var(--gris); border: 1px solid rgb(255 255 255 / .18); font-weight: 700; font-size: var(--txt-note); }
+.dv-onglets button[aria-pressed="true"] { color: var(--nuit); background: var(--or); border-color: var(--or); }
+.dv-classement ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 42vh; overflow-y: auto; }
+.dv-classement li { display: grid; grid-template-columns: 2ch 32px 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  padding: 6px 10px; border-radius: 12px; background: rgb(255 255 255 / .05); }
+.dv-classement li.dv-moi { background: rgb(217 184 115 / .18); outline: 1px solid var(--or); }
+.dv-classement li.dv-vide { display: block; color: var(--gris); background: none; }
+.dv-rang { grid-row: span 2; font: 700 1.1rem var(--titre); color: var(--or); text-align: right; }
+.dv-av { grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; background: var(--nuit3) center / cover; display: grid; place-items: center; font-weight: 700; color: var(--gris); }
+.dv-qui { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-pts { font-weight: 800; color: #ffd65c; text-align: right; }
+.dv-classement li small { grid-column: 3 / 5; color: var(--sourd, var(--gris)); font-size: .78rem; }
+.dv-connexion { min-height: 44px; border-radius: 22px; background: #5865f2; color: #fff; font-weight: 700; padding: 6px 18px; }
+.dv-etat:empty { display: none; }
+.dv-etat { color: var(--gris); font-size: var(--txt-note); }
+.dv-bilan { overflow-y: auto; }
 .dv-actions { display: flex; gap: 18px; align-items: center; margin-top: 12px; }
 
 @keyframes dv-monte { from { opacity: 0; translate: 0 8px; } }
 @keyframes dv-tiroir { from { translate: 0 100%; } }
 @keyframes dv-entre { from { opacity: 0; scale: .6; translate: 0 30px; } }
-@keyframes dv-gonfle { 40% { scale: 1.45; } }
+@keyframes dv-gonfle { 35% { scale: 1.5; rotate: -4deg; } 65% { scale: .95; rotate: 2deg; } }
+@keyframes dv-brasier { to { translate: -50% -1px; rotate: .8deg; } }
+@keyframes dv-flamme { from { scale: .82; translate: 0 2px; } to { scale: 1.12; translate: 1px -3px; } }
 @keyframes dv-tremble { 25% { translate: -8px 0; } 75% { translate: 8px 0; } }
 @keyframes dv-respire { 50% { translate: 0 -4px; } }
 @keyframes dv-degat { 0% { opacity: 0; scale: .4; } 12% { opacity: 1; scale: 1.25; } 25% { scale: 1; } 100% { opacity: 0; translate: -50% -170px; } }
 @keyframes dv-chute { 0% { opacity: 0; scale: 1.6; } 15% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: -50% 60px; } }
-@media (prefers-reduced-motion: reduce) { .dv-fleche, .dv-tiroir, .dv-pp, .dv-sceau, .dv-rejouer, .dv-score { animation: none; } .dv-pop { animation-duration: 2s; } }
+@media (prefers-reduced-motion: reduce) { .dv-fleche, .dv-tiroir, .dv-pp, .dv-sceau, .dv-rejouer, .dv-score, .dv-flammes i { animation: none !important; } .dv-pop { animation-duration: 2s; } }
 @media (min-width: 900px) { .dv-mortys { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 1100px; } .dv-morty img { height: 170px; } }
