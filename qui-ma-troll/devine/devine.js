@@ -94,13 +94,14 @@ function compteurs() {
   $("serie").textContent = serie >= 2 ? `Série ×${serie}` : "";
 }
 
-async function entrer() {
+function entrer() {
   total = 0; serie = 0; compteurs();
   jeu.hidden = false;
   document.body.classList.add("dv-en-jeu");
+  mortSuivante();   // start the clip inside the click, before anything async, so autoplay is allowed
+  // Fullscreen is a bonus: never wait for it (some browsers leave the promise pending), the fixed layer covers the screen anyway
   const plein = jeu.requestFullscreen || jeu.webkitRequestFullscreen;
-  try { if (plein) await plein.call(jeu); } catch (e) { /* the fixed layer already covers the screen */ }
-  mortSuivante();
+  try { const p = plein && plein.call(jeu); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not allowed here */ }
 }
 
 function sortir() {
