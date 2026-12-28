@@ -1,137 +1,143 @@
-// « À qui cette mort ? » : a real death clip from the group's games plays, the player clicks the victim.
-// Clips are listed in clips.json; players (names, avatars) come from the report's donnees/dossiers.json.
+// « À qui cette mort ? » : endless guessing game. A real death clip from the group's games plays full screen,
+// the player opens the vote drawer and picks the victim among the Mortys. Then the next random death, forever.
+// Clips are listed in clips.json on Cloudflare R2 (written by recolte.py); players come from donnees/dossiers.json.
 "use strict";
 {
-const RACINE = "/qui-ma-troll/", ICI = RACINE + "devine/";
-// The clip list lives next to the videos on Cloudflare R2, written by recolte.py on BetifyBlackjack's PC.
-const SOURCE = "https://pub-248838650d0040ecb630299f542e6ee4.r2.dev/clips.json";   // empty = local clips.json
-const MANCHES = 5, NB_SUSPECTS = 6, MAX = 1000, MIN = 200;
+const RACINE = "/qui-ma-troll/";
+const SOURCE = "https://pub-248838650d0040ecb630299f542e6ee4.r2.dev/clips.json";
+const NB_SUSPECTS = 6, MAX = 1000, MIN = 200, DECOMPTE = 20;   // points fall from MAX to MIN over DECOMPTE seconds
 const $ = id => document.getElementById(id);
 const el = (tag, cls, ...dedans) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...dedans.filter(x => x != null && x !== "")); return e; };
 const melange = t => { const a = [...t]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const minute = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-const nomDe = j => j.discord || j.nom;   // Discord pseudo once the mapping exists, LoL name until then
+const nomDe = j => j.discord || j.nom;   // Discord pseudo when clips.json provides it, LoL name otherwise
+const memoire = { lire: k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } },
+                  ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
 
-let CLIPS = [], JOUEURS = {}, partie = [], n = 0, total = 0, trouves = 0, debut = 0, repondu = false, minuteur = null;
-const video = $("clip");
+let CLIPS = [], JOUEURS = {}, sac = [], clip = null, total = 0, serie = 0, debut = 0, repondu = true, minuteur = null;
+const video = $("clip"), jeu = $("jeu");
 
-function visage(j) {
-  const e = el("span", "dv-visage");
-  if (j.av) e.style.backgroundImage = `url(${RACINE}visages/${j.cle}.webp)`; else e.textContent = j.nom[0].toUpperCase();
-  return e;
+// Shuffle bag: every clip comes once before any repeats, and never the same one twice in a row.
+function tirer() {
+  if (!sac.length) { sac = melange(CLIPS); if (clip && sac.length > 1 && sac[0] === clip) sac.push(sac.shift()); }
+  return sac.shift();
 }
 
-// Points fall from MAX to MIN over the clip, so a fast answer is worth more.
 function pointsMaintenant() {
-  const duree = video.duration || 12, ecoule = (performance.now() - debut) / 1000;
-  return Math.round(MAX - (MAX - MIN) * Math.min(1, ecoule / duree));
+  const ecoule = (performance.now() - debut) / 1000;
+  return Math.round(MAX - (MAX - MIN) * Math.min(1, ecoule / DECOMPTE));
 }
-
-function suspects(clip) {
-  const autres = Object.keys(JOUEURS).filter(c => c !== clip.victime);
-  const presents = (clip.presents || []).filter(c => c !== clip.victime && JOUEURS[c]);
-  const reste = melange(autres.filter(c => !presents.includes(c)));
-  return melange([clip.victime, ...presents, ...reste].slice(0, NB_SUSPECTS));
-}
-
-function indice(texte) { $("indices").append(el("li", null, texte)); }
 
 function tic() {
   if (repondu) return;
-  const p = pointsMaintenant(), clip = partie[n];
-  $("points-manche").textContent = `${p} pts en jeu`;
+  const p = pointsMaintenant(), s = (performance.now() - debut) / 1000, vus = $("indices").children.length;
+  $("enjeu").textContent = `${p} pts`;
   $("jauge").style.width = `${((p - MIN) / (MAX - MIN)) * 100}%`;
-  const s = (performance.now() - debut) / 1000, vus = $("indices").children.length;
-  if (s > 4 && vus < 1) indice(`Tué par ${clip.tueur}`);
-  if (s > 8 && vus < 2) indice(`À ${minute(clip.t)}, ${clip.file} du ${clip.date}`);
+  if (s > 5 && vus < 1) $("indices").append(el("li", null, `Tué par ${clip.tueur}`));
+  if (s > 10 && vus < 2) $("indices").append(el("li", null, `À ${minute(clip.t)}, ${clip.file} du ${clip.date}`));
   minuteur = requestAnimationFrame(tic);
 }
 
-function manche() {
-  const clip = partie[n];
-  repondu = false;
-  $("numero").textContent = `Mort ${n + 1} / ${partie.length}`;
-  $("total").textContent = `${total} pts`;
-  $("indices").replaceChildren();
-  $("verdict").hidden = true;
-  $("suivant").hidden = true;
-  const zone = $("suspects");
-  zone.replaceChildren(...suspects(clip).map(cle => {
-    const j = JOUEURS[cle], b = el("button", "dv-suspect", visage(j), el("span", "dv-nom", nomDe(j)));
-    b.type = "button"; b.dataset.cle = cle;
-    b.addEventListener("click", () => repondre(cle, b));
-    return b;
-  }));
-  video.src = clip.src;
-  video.currentTime = 0;
-  const lancer = () => { debut = performance.now(); cancelAnimationFrame(minuteur); minuteur = requestAnimationFrame(tic); };
-  video.play().then(lancer).catch(lancer);   // muted + playsinline: autoplay is allowed on phones
+function jouerClip() { video.currentTime = 0; video.play().catch(() => {}); }
+
+function suspects() {
+  const presents = (clip.presents || []).filter(c => c !== clip.victime && JOUEURS[c]);
+  const autres = melange(Object.keys(JOUEURS).filter(c => c !== clip.victime && !presents.includes(c)));
+  return melange([clip.victime, ...melange(presents), ...autres].slice(0, NB_SUSPECTS));
 }
 
-function repondre(cle, bouton) {
+function morty(cle) {
+  const j = JOUEURS[cle], b = el("button", "dv-morty");
+  b.type = "button"; b.dataset.cle = cle;
+  if (j.av) { const i = el("img"); i.alt = ""; i.src = `${RACINE}persos/${j.cle}.webp`; b.append(i); }
+  else b.append(el("span", "dv-initiale", j.nom[0].toUpperCase()));
+  b.append(el("span", "dv-pseudo", nomDe(j)));
+  b.addEventListener("click", () => repondre(cle));
+  return b;
+}
+
+function mortSuivante() {
+  clip = tirer();
+  repondu = false;
+  $("indices").replaceChildren();
+  $("verdict").hidden = true; $("tiroir").hidden = true; $("bas").hidden = false;
+  $("mortys").replaceChildren(...suspects().map(morty));
+  video.src = clip.src;
+  jouerClip();
+  debut = performance.now();
+  cancelAnimationFrame(minuteur); minuteur = requestAnimationFrame(tic);
+  // warm up the next clip so the chain feels instant
+  if (sac.length) { const l = document.createElement("link"); l.rel = "preload"; l.as = "video"; l.href = sac[0].src; document.head.append(l); }
+}
+
+function repondre(cle) {
   if (repondu) return;
   repondu = true;
   cancelAnimationFrame(minuteur);
-  const clip = partie[n], bon = cle === clip.victime, gain = bon ? pointsMaintenant() : 0, j = JOUEURS[clip.victime];
-  total += gain; if (bon) trouves++;
-  for (const b of $("suspects").children) {
-    b.disabled = true;
-    if (b.dataset.cle === clip.victime) b.classList.add("dv-coupable");
-  }
-  if (!bon) bouton.classList.add("dv-rate");
-  $("indices").replaceChildren();
-  const portrait = el("img"); portrait.alt = ""; portrait.src = j.av ? `${RACINE}pleurs/${j.cle}.webp` : "";
-  if (!j.av) portrait.hidden = true;
-  $("verdict").replaceChildren(
-    portrait,
-    el("div", null,
-      el("p", "dv-sentence", bon ? `+${gain} pts` : "Raté"),
-      el("p", null, `${clip.champion} de ${nomDe(j)}, tué par ${clip.tueur} à ${minute(clip.t)}.`)));
+  const bon = cle === clip.victime, gain = bon ? pointsMaintenant() : 0, j = JOUEURS[clip.victime];
+  total += gain; serie = bon ? serie + 1 : 0;
+  memoire.ecrire("devine-record", Math.max(total, memoire.lire("devine-record")));
+  memoire.ecrire("devine-serie", Math.max(serie, memoire.lire("devine-serie")));
+  compteurs();
+  $("tiroir").hidden = true; $("bas").hidden = true; $("indices").replaceChildren();
+  $("pleure").src = j.av ? `${RACINE}pleurs/${j.cle}.webp` : "";
+  $("pleure").hidden = !j.av;
+  $("gain").textContent = bon ? `+${gain}` : `Raté, c'était ${nomDe(j)}`;
+  $("gain").classList.toggle("dv-rate", !bon);
+  $("detail").textContent = `${clip.champion} de ${nomDe(j)}, tué par ${clip.tueur} à ${minute(clip.t)}.`;
   $("verdict").hidden = false;
-  $("total").textContent = `${total} pts`;
-  $("points-manche").textContent = "";
-  $("suivant").hidden = false;
-  $("suivant").textContent = n + 1 < partie.length ? "Mort suivante" : "Voir le score";
   $("suivant").focus();
 }
 
-function titre(ratio) {
-  if (ratio >= .8) return "Tu les connais trop bien. C'est suspect.";
-  if (ratio >= .55) return "Œil de coach. Personne ne t'a rien demandé.";
-  if (ratio >= .3) return "Moyen. Comme leurs games.";
-  return "Tu ne regardes jamais leurs morts. Tu as bien raison.";
+function compteurs() {
+  $("total").textContent = `${total} pts`;
+  $("serie").textContent = serie >= 2 ? `Série ×${serie}` : "";
 }
 
-function fin() {
-  $("manche").hidden = true; $("fin").hidden = false;
-  video.pause();
-  const max = partie.length * MAX, record = Math.max(total, +localStorage.getItem("devine-record") || 0);
-  try { localStorage.setItem("devine-record", record); } catch (e) { /* private mode */ }
-  $("titre-fin").textContent = titre(total / max);
-  $("score-fin").textContent = `${total} pts`;
-  $("detail-fin").textContent = `${trouves} coupable${trouves > 1 ? "s" : ""} trouvé${trouves > 1 ? "s" : ""} sur ${partie.length}. Record : ${record} pts.`;
+async function entrer() {
+  total = 0; serie = 0; compteurs();
+  jeu.hidden = false;
+  document.body.classList.add("dv-en-jeu");
+  const plein = jeu.requestFullscreen || jeu.webkitRequestFullscreen;
+  try { if (plein) await plein.call(jeu); } catch (e) { /* the fixed layer already covers the screen */ }
+  mortSuivante();
 }
 
-function nouvellePartie() {
-  partie = melange(CLIPS).slice(0, MANCHES); n = 0; total = 0; trouves = 0;
-  $("accueil").hidden = true; $("fin").hidden = true; $("manche").hidden = false;
-  manche();
+function sortir() {
+  repondu = true; cancelAnimationFrame(minuteur); video.pause();
+  jeu.hidden = true; document.body.classList.remove("dv-en-jeu");
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  accueil();
 }
 
-$("jouer").addEventListener("click", nouvellePartie);
-$("rejouer").addEventListener("click", nouvellePartie);
-$("suivant").addEventListener("click", () => { n++; n < partie.length ? manche() : fin(); });
+function accueil() {
+  const r = memoire.lire("devine-record"), s = memoire.lire("devine-serie");
+  $("info-accueil").textContent = `${CLIPS.length} morts en stock.` + (r ? ` Ton record : ${r} pts, meilleure série ×${s}.` : "");
+}
+
+$("jouer").addEventListener("click", entrer);
+$("quitter").addEventListener("click", sortir);
+$("voter").addEventListener("click", () => { $("tiroir").hidden = false; $("bas").hidden = true; });
+$("fermer").addEventListener("click", () => { $("tiroir").hidden = true; $("bas").hidden = false; jouerClip(); });
+$("revoir").addEventListener("click", jouerClip);
+$("revoir2").addEventListener("click", jouerClip);
+$("suivant").addEventListener("click", mortSuivante);
+document.addEventListener("keydown", e => {
+  if (jeu.hidden) return;
+  if (e.key === "Escape" && !document.fullscreenElement) sortir();
+  if (e.key === "r" || e.key === "R") jouerClip();
+});
 
 (async () => {
   try {
     const [c, d] = await Promise.all([
-      fetch(SOURCE || ICI + "clips.json", { cache: "no-cache" }).then(r => r.json()),
+      fetch(SOURCE, { cache: "no-cache" }).then(r => r.json()),
       fetch(RACINE + "donnees/dossiers.json", { cache: "no-cache" }).then(r => r.json()),
     ]);
-    const discord = c.joueurs || {}, base = new URL(SOURCE || ICI + "clips.json", location.href);
+    const discord = c.joueurs || {}, base = new URL(SOURCE);
     for (const j of d.joueurs) if (j.cle && j.cle !== "?") JOUEURS[j.cle] = { ...j, discord: discord[j.cle] };
     CLIPS = c.clips.filter(x => JOUEURS[x.victime]).map(x => ({ ...x, src: new URL(x.src, base).href }));
-    $("info-accueil").textContent = `${CLIPS.length} mort${CLIPS.length > 1 ? "s" : ""} en stock, mises à jour le ${c.maj.split("-").reverse().join("/")}.`;
+    accueil();
     if (!CLIPS.length) $("jouer").disabled = true;
   } catch (e) {
     $("info-accueil").textContent = "Les morts n'ont pas pu être chargées. Recharge la page.";
