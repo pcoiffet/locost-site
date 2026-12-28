@@ -72,17 +72,18 @@ const brasier = (() => {
     w = r.width; h = r.height; ctx.setTransform(d, 0, 0, d, 0, 0);
   }
   function naitre(force = 1, fumee = false) {
-    const marge = 64;   // the pill sits between 60 px margins of the canvas
-    P.push({ x: marge + Math.random() * (w - 2 * marge), y: h - 4 - Math.random() * 14,
-             vx: (Math.random() - .5) * 24, vy: -(45 + Math.random() * 75) * force * (HAUT[o.niveau] || .8),
-             r: (12 + Math.random() * 12) * (GROS[o.niveau] || 1) * (fumee ? 1.2 : 1), vie: 0, duree: .4 + Math.random() * .45, fumee, phase: Math.random() * 6 });
+    // the canvas overflows the pill by 60 px on each side and 50 px below: flames are born behind the pill, never at an edge
+    const ph = $("score").offsetHeight, haut = h - 50 - ph, marge = 60 + ph * .35;
+    P.push({ x: marge + Math.random() * (w - 2 * marge), y: haut + ph * (.15 + Math.random() * .3),
+             vx: (Math.random() - .5) * 24, vy: -(70 + Math.random() * 90) * force * (HAUT[o.niveau] || .8),
+             r: (12 + Math.random() * 12) * (GROS[o.niveau] || 1) * (fumee ? 1.2 : 1), vie: 0, duree: .5 + Math.random() * .5, fumee, phase: Math.random() * 6 });
     if (!fumee && o.niveau >= 3 && Math.random() < .12)   // sparks
-      P.push({ x: marge + Math.random() * (w - 2 * marge), y: h - 10, vx: (Math.random() - .5) * 80, vy: -(160 + Math.random() * 120), r: 1.6, vie: 0, duree: .7, etincelle: true, phase: 0 });
+      P.push({ x: marge + Math.random() * (w - 2 * marge), y: haut + 4, vx: (Math.random() - .5) * 80, vy: -(160 + Math.random() * 120), r: 1.6, vie: 0, duree: .7, etincelle: true, phase: 0 });
   }
   function couleur(p, k) {
     if (p.fumee) return `rgba(150,150,150,${.35 * (1 - k)})`;
     if (p.etincelle) return `rgba(255,230,150,${1 - k})`;
-    const a = .55 * (1 - k) ** 1.2;
+    const a = .75 * (1 - k) ** 1.2;
     if (k < .15) return `rgba(255,236,170,${a})`;
     if (k < .5) return `rgba(255,${Math.round(170 - (k - .15) * 260)},30,${a})`;
     return `rgba(${Math.round(240 - (k - .5) * 160)},${Math.round(60 - (k - .5) * 100)},8,${a * .7})`;
