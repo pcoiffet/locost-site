@@ -115,10 +115,6 @@ button:disabled { cursor: not-allowed; }
 .accroche { max-width: 34ch; margin: 16px auto 0; color: var(--doux); font-size: 0.98rem; }
 .accroche b { color: var(--corail-fonce); letter-spacing: 0.12em; }
 .entree { display: flex; flex-direction: column; gap: 14px; }
-.choix-avatar { display: flex; align-items: center; justify-content: center; gap: 14px; }
-.choix-tete { width: 150px; height: 150px; display: grid; place-items: center; border-radius: 50%; background: var(--creme); }
-.fleche { width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--violet-pale); color: var(--violet); font-size: 1.8rem; font-weight: 900; line-height: 1; padding-bottom: 4px; }
-.fleche:hover { background: var(--violet); color: #fff; }
 .ou { display: flex; align-items: center; gap: 10px; color: var(--doux); font-size: 0.8rem; font-weight: 700; }
 .ou::before, .ou::after { content: ""; flex: 1; height: 2px; background: var(--ligne); border-radius: 2px; }
 
@@ -269,3 +265,29 @@ button:disabled { cursor: not-allowed; }
 .badge-test { padding: 4px 10px; border-radius: 999px; background: var(--soleil); color: var(--encre); font-weight: 800; font-size: 0.72rem; }
 .z-pied { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .petit.test { border-style: dashed; }
+
+/* Le bonhomme à personnaliser */
+.perso { position: relative; align-self: center; display: grid; place-items: center; width: 168px; height: 168px; border: 0; border-radius: 50%; background: var(--creme); transition: transform 0.15s; }
+.perso:hover { transform: rotate(-3deg) scale(1.03); }
+.crayon { position: absolute; right: 10px; bottom: 14px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--violet); color: #fff; font-size: 1.1rem; font-weight: 900; box-shadow: 0 4px 0 var(--violet-fonce); }
+.voile { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+  background: rgba(43, 36, 64, 0.35); animation: voile 0.2s ease-out; }
+.fenetre { width: 100%; max-width: 460px; max-height: calc(100dvh - 24px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  padding: 18px; border-radius: 28px; background: var(--carte); box-shadow: var(--ombre); animation: monte 0.3s cubic-bezier(.3, 1.4, .5, 1); }
+.fenetre-haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.perso-apercu .avatar { width: 112px; height: 112px; }
+.perso-rangees { display: flex; flex-direction: column; gap: 12px; }
+.perso-options { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 8px; scrollbar-width: none; }
+.perso-options::-webkit-scrollbar { display: none; }
+.option { flex: none; width: 64px; height: 64px; display: grid; place-items: center; padding: 4px; border: 2px solid var(--ligne); border-radius: 18px; background: var(--creme); }
+.option .avatar { width: 52px; height: 52px; }
+.option.actif { border-color: var(--violet); background: var(--violet-pale); }
+.pastille-couleur { flex: none; width: 40px; height: 40px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--ligne); }
+.pastille-couleur.actif { box-shadow: 0 0 0 3px var(--encre); }
+@keyframes voile { from { opacity: 0; } }
+@keyframes monte { from { transform: translateY(40px); opacity: 0; } }
+@media (min-width: 700px) { .voile { align-items: center; } }
+
+.tete-boutons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.surligne { padding: 0 6px; border-radius: 8px; background: var(--soleil-pale); }
