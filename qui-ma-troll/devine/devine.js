@@ -176,9 +176,11 @@ function mortSuivante() {
   $("mortys").replaceChildren(...suspects().map(morty));
   const jv = JOUEURS[clip.victime];   // warm the cache so the verdict picture shows at once
   if (jv.av) for (const d of ["visages/", "devine/pleure/"]) new Image().src = `${RACINE}${d}${jv.cle}.webp`;
+  video.poster = clip.poster || ""; fond.poster = clip.poster || "";   // preview image while the clip loads
   video.src = clip.src; fond.src = clip.src;
   jouerClip();
   debut = performance.now();
+  if (sac[0]?.poster) new Image().src = sac[0].poster;
   if (sac.length) { const l = document.createElement("link"); l.rel = "preload"; l.as = "video"; l.href = sac[0].src; document.head.append(l); }
 }
 
@@ -328,7 +330,7 @@ fetch("https://ddragon.leagueoflegends.com/api/versions.json").then(r => r.json(
     ]);
     const discord = c.joueurs || {}, base = new URL(SOURCE);
     for (const j of d.joueurs) if (j.cle && j.cle !== "?") JOUEURS[j.cle] = { ...j, discord: discord[j.cle] };
-    CLIPS = c.clips.filter(x => JOUEURS[x.victime]).map(x => ({ ...x, src: `${new URL(x.src, base).href}?v=${VERSION_CLIPS}` }));
+    CLIPS = c.clips.filter(x => JOUEURS[x.victime]).map(x => ({ ...x, src: `${new URL(x.src, base).href}?v=${VERSION_CLIPS}`, poster: x.poster ? new URL(x.poster, base).href : "" }));
     accueil();
     if (!CLIPS.length) $("jouer").disabled = true;
   } catch (e) {
