@@ -332,6 +332,7 @@ fetch("https://ddragon.leagueoflegends.com/api/versions.json").then(r => r.json(
     for (const j of d.joueurs) if (j.cle && j.cle !== "?") JOUEURS[j.cle] = { ...j, discord: discord[j.cle] };
     CLIPS = c.clips.filter(x => JOUEURS[x.victime]).map(x => ({ ...x, src: `${new URL(x.src, base).href}?v=${VERSION_CLIPS}`, poster: x.poster ? new URL(x.poster, base).href : "" }));
     accueil();
+    classement();
     if (!CLIPS.length) $("jouer").disabled = true;
   } catch (e) {
     $("info-accueil").textContent = "Les morts n'ont pas pu être chargées. Recharge la page.";
