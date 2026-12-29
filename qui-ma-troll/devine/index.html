@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- « À qui cette mort ? » : mini-jeu écrit ici. Les clips sont filmés depuis les replays sur le PC de BetifyBlackjack (clips_morts.py, recolte.py) et listés dans clips.json sur Cloudflare R2. Menu et styles de base (menu.css, rapport.css) viennent du rapport. -->
+<!-- « Écran gris » : mini-jeu écrit ici. Les clips sont filmés depuis les replays sur le PC de BetifyBlackjack (clips_morts.py, recolte.py) et listés dans clips.json sur Cloudflare R2. Menu et styles de base (menu.css, rapport.css) viennent du rapport. -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>À qui cette mort ? · Qui troll qui ?</title>
+<title>Écran gris · Qui troll qui ?</title>
 <meta name="description" content="Une vraie mort du groupe, sans pseudo. Trouve qui est mort, à l'infini, pendant que la file tourne.">
 <link rel="icon" href="/assets/images/locost-gris.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,7 @@
   <a class="sortie" href="/">‹ locost.fr</a>
   <a class="marque" href="/qui-ma-troll/">Qui troll qui&nbsp;?</a>
   <nav class="onglets" aria-label="Pages du rapport">
-    <a href="/qui-ma-troll/#semaine"><span class="long">La semaine</span><span class="court">Semaine</span></a><a href="/qui-ma-troll/#joueurs"><span class="long">Les joueurs</span><span class="court">Joueurs</span></a><a href="/qui-ma-troll/#saison"><span class="long">La saison</span><span class="court">Saison</span></a><a href="/qui-ma-troll/troll-du-mois/">Troll du mois</a><details class="jeux" data-actif><summary>Games</summary><div class="jeux-liste"><a href="/qui-ma-troll/devine/" aria-current=page>À qui cette mort ?</a><a href="/qui-ma-troll/barres/">Barres de dégâts</a><a href="/undercover/">Undercover</a></div></details><a href="/qui-ma-troll/bureau-des-pleurs/"><span class="long">Bureau des pleurs</span><span class="court">Pleurs</span></a>
+    <a href="/qui-ma-troll/#semaine"><span class="long">La semaine</span><span class="court">Semaine</span></a><a href="/qui-ma-troll/#joueurs"><span class="long">Les joueurs</span><span class="court">Joueurs</span></a><a href="/qui-ma-troll/#saison"><span class="long">La saison</span><span class="court">Saison</span></a><a href="/qui-ma-troll/troll-du-mois/">Troll du mois</a><details class="jeux" data-actif><summary>Games</summary><div class="jeux-liste"><a href="/qui-ma-troll/devine/" aria-current=page>Écran gris</a><a href="/qui-ma-troll/barres/">Barres de dégâts</a><a href="/undercover/">Undercover</a></div></details><a href="/qui-ma-troll/bureau-des-pleurs/"><span class="long">Bureau des pleurs</span><span class="court">Pleurs</span></a>
   </nav>
   <a class="bouton-info" href="/qui-ma-troll/#info">Info</a>
 </header>
@@ -48,8 +48,8 @@
   <!-- launcher: what the page opens on -->
   <div class="dv-lanceur" id="lanceur">
     <a class="dv-retour" href="/qui-ma-troll/">‹ Qui troll qui&nbsp;?</a>
-    <h1 class="dv-titre">À qui cette mort&nbsp;?</h1>
-    <p class="dv-detail">Une vraie mort du groupe, pseudos effacés. Trouve qui c'était.</p>
+    <h1 class="dv-titre">Écran gris</h1>
+    <p class="dv-detail">Une vraie mort du groupe, pseudos effacés. À qui cette mort&nbsp;?</p>
     <button type="button" class="dv-jouer" id="jouer">Jouer</button>
     <p class="dv-detail" id="info-accueil"></p>
     <section class="dv-classement" aria-label="Classement de tous les temps">

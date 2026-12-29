@@ -1,4 +1,4 @@
-// « À qui cette mort ? » : endless guessing game. A real death clip from the group's games plays full screen,
+// « Écran gris » : endless guessing game. A real death clip from the group's games plays full screen,
 // a replay button shows in the middle when it ends, one translucent arrow opens the Mortys, the player picks the
 // victim, then the next random death, forever. Points and combos pop like LoL damage numbers, and the running
 // total floats around the screen like a cartoon bubble that grows with the score.
