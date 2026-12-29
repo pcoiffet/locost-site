@@ -759,19 +759,24 @@ export async function creerScene(conteneur, progres = () => {}) {
       }
     }
   }
-  // Chaque paire qui s'ouvre est placée là où la caméra peut la voir : au fond, sans tronc ni crypte au milieu.
+  // Chaque paire qui s'ouvre est placée là où la caméra peut la voir : au fond, sans tronc ni crypte au milieu,
+  // et à l'écart des autres (les trouées sont rares, sinon tout le monde s'y entasse). Pas de place : elle reste fermée.
   let prochainsYeux = 0;
-  const forets = scene.children.filter(o => o.name === "foret"), rayonY = new THREE.Raycaster(), dirY = new THREE.Vector3();
+  const forets = scene.children.filter(o => o.name === "foret"), rayonY = new THREE.Raycaster(), dirY = new THREE.Vector3(), placeY = new THREE.Vector3(), ECART = 0.14;
   function ouvrirYeux(n, duree) {
-    yeux.filter(y => temps > y.userData.jusqua + 1).slice(0, n).forEach((y, i) => {
-      for (let e = 0; e < 14; e++) {
-        const a = -Math.PI / 2 + (Math.random() - 0.5) * (i % 3 ? 1.5 : 2.6), d = 13 + Math.random() * 8, x = Math.cos(a) * d, z = Math.sin(a) * d;
-        y.position.set(x, hauteur(x, z) + 0.7 + Math.random() * 2.4, z);
-        dirY.copy(y.position).sub(cam.position); rayonY.far = dirY.length() - 0.2; rayonY.set(cam.position, dirY.normalize());
-        if (!rayonY.intersectObjects([...forets, crypte], true).length) break;
-      }
-      y.userData.depuis = temps + i * 0.3; y.userData.jusqua = temps + duree - (i % 4) * 0.2;
-    });
+    const ouverts = yeux.filter(y => temps <= y.userData.jusqua + 1).map(y => y.position.clone().sub(cam.position).normalize());
+    const libres = yeux.filter(y => temps > y.userData.jusqua + 1);
+    for (let i = 0, e = 0; i < n && ouverts.length < 7 && e < 14 * n; e++) {
+      const y = libres[i], a = -Math.PI / 2 + (Math.random() - 0.5) * (i % 3 ? 1.5 : 2.6), d = 13 + Math.random() * 8, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (!y) break;
+      placeY.set(x, hauteur(x, z) + 0.7 + Math.random() * 2.4, z);
+      dirY.copy(placeY).sub(cam.position); rayonY.far = dirY.length() - 0.2; dirY.normalize();
+      if (ouverts.some(o => o.angleTo(dirY) < ECART)) continue;
+      rayonY.set(cam.position, dirY);
+      if (rayonY.intersectObjects([...forets, crypte], true).length) continue;
+      y.position.copy(placeY); ouverts.push(dirY.clone());
+      y.userData.depuis = temps + i * 0.3; y.userData.jusqua = temps + duree - (i % 4) * 0.2; i++;
+    }
   }
   const tmpC = new THREE.Color();
   rendu.setAnimationLoop(image);
