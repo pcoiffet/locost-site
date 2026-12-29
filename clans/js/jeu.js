@@ -408,7 +408,7 @@ function bandeau() {
   const rappel = c ? (onMeDemande() ? null : el("span", { class: "rappel vive", text: question(c) }))
     : dernier ? el("span", { class: "rappel" }, Nom(dernier.a), ", ", question(dernier), " ", el("i", { class: dernier.reponse, text: DIT[dernier.reponse] === "…" ? (dernier.reponse === "juste" ? "Trouvé." : "Silence.") : DIT[dernier.reponse] })) : null;
   $("rappel").replaceChildren(rappel || "");
-  if (monTour()) b.replaceChildren(el("strong", { text: "À toi." }), " Choisis quelqu'un autour du feu.");
+  if (monTour()) b.replaceChildren(el("strong", { text: "À toi." }), ...[cible ? [" Interroge ", camp(cible), "."] : " Choisis quelqu'un autour du feu."].flat());
   else if (onMeDemande()) b.replaceChildren(camp(c.de, true), enEquipes() ? " t'interrogent." : " t'interroge.");
   else if (!moi().en_jeu) b.replaceChildren("Tu joues à la prochaine manche.");
   else if (etat.phase === "question") b.replaceChildren(camp(etat.trait, true), enEquipes() ? " cherchent une proie." : " cherche une proie.");
@@ -421,12 +421,10 @@ function carte() {
   if (!sort) { carteCle = ""; return; }
   const cle = etat.manche + k.texte;
   if (cle === carteCle) { if (!etat.moi.peut_changer) z.querySelector(".mini")?.remove(); return; }
-  // Distribuée face cachée, elle se révèle une fois arrivée.
-  carteOuverte = false;
+  carteOuverte = true;
   carteCle = cle;
-  const b = el("button", { type: "button", class: "carte", "aria-label": "Ma carte de clan, toucher pour la retourner", onclick: () => { clearTimeout(revele); carteOuverte = !carteOuverte; b.classList.toggle("ouverte", carteOuverte); } },
+  const b = el("button", { type: "button", class: "carte ouverte", "aria-label": "Ma carte de clan, toucher pour la retourner", onclick: () => { carteOuverte = !carteOuverte; b.classList.toggle("ouverte", carteOuverte); } },
     el("span", { class: "dos" }), el("span", { class: "face" }, el("small", { text: enEquipes() ? "Votre clan" : "Ton clan" }), el("strong", { text: k.texte }), el("em", { text: k.exemples.join(", ") })));
-  const revele = setTimeout(() => { carteOuverte = true; b.classList.add("ouverte"); }, 1300);
   z.replaceChildren(b, etat.moi.peut_changer ? el("button", { type: "button", class: "mini", text: "Connais pas, autre carte", onclick: e => agir("cl_changer_carte", {}, e.currentTarget) }) : "");
 }
 
@@ -461,14 +459,14 @@ function taireMaBulle() { const n = bulles.length; bulles = bulles.filter(b => b
 function dessinerCible(texte = "") {
   const champ = el("input", { class: "champ" + (modeClan ? " long" : ""), maxlength: modeClan ? 80 : 40, value: texte, placeholder: modeClan ? "Les persos qui…" : "Nom d'un perso d'animé", autocomplete: "off", spellcheck: "false", "aria-label": modeClan ? "Nom du clan" : "Nom d'un perso" });
   $("cible").replaceChildren(el("form", { class: "fiche" + (modeClan ? " large" : ""), onsubmit: async ev => { ev.preventDefault(); const t = champ.value.trim(), a = cible; if (t && await agir("cl_demander", { p_a: a, p_texte: t, p_clan: modeClan }, ev.submitter)) fermerCible(); } },
-    el("header", {}, el("h2", { style: couleur(cible) ? `--camp:${couleur(cible)}` : null, text: Nom(cible) }), el("button", { type: "button", class: "fermer", text: "×", "aria-label": "Fermer", onclick: fermerCible })),
     indices(cible), champ,
     el("div", { class: "gestes" }, el("button", { class: "geste fort", text: modeClan ? "Accuser" : "Demander" }),
-      el("button", { type: "button", class: "geste", text: modeClan ? "Proposer un perso" : enEquipes() ? "Deviner leur clan" : "Deviner son clan", onclick: () => { modeClan = !modeClan; dessinerCible(champ.value); } }))));
-  document.body.classList.add("vise");
+      el("button", { type: "button", class: "geste", text: modeClan ? "Proposer un perso" : enEquipes() ? "Deviner leur clan" : "Deviner son clan", onclick: () => { modeClan = !modeClan; dessinerCible(champ.value); } }),
+      el("button", { type: "button", class: "geste fermer", text: "×", "aria-label": "Fermer", onclick: fermerCible }))));
+  document.body.classList.add("vise"); bandeau();
   setTimeout(() => champ.focus(), 30);
 }
-function fermerCible() { cible = null; $("cible").replaceChildren(); document.body.classList.remove("vise"); }
+function fermerCible() { cible = null; $("cible").replaceChildren(); document.body.classList.remove("vise"); if (etat) bandeau(); }
 addEventListener("keydown", e => { if (e.key === "Escape") { ouvrirSon(false); if (hante) { hante = null; zoneHante(); } fermerCible(); if (carnetOuvert) basculerCarnet(); } });
 
 // ---------- Carnet ----------
