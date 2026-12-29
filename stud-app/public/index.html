@@ -4,51 +4,55 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Le Stud · Locost</title>
-    <meta name="theme-color" content="#000000" />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="stylesheet" href="/locost.css?v=1" />
-    <link rel="stylesheet" href="/stud.css?v=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/locost.png" />
+    <link rel="stylesheet" href="/stud.css?v=2" />
   </head>
   <body class="stud">
-    <div class="fond" aria-hidden="true">
-      <canvas class="bruit"></canvas>
-      <div class="filigrane" style="background-image: url('/locost-gris.png')"></div>
-    </div>
-
-    <header class="barre">
-      <span class="point">canal ouvert</span>
-      <span class="stud-compte">-- prods</span>
+    <header class="tete">
+      <a class="tete-logo" href="https://www.locost.fr/" aria-label="Retour à locost.fr">
+        <picture>
+          <source srcset="/locost-noir.png" media="(prefers-color-scheme: dark)" />
+          <img src="/locost.png" alt="Locost" width="574" height="383" />
+        </picture>
+      </a>
+      <h1>Le Stud</h1>
+      <p class="tete-sous"><span class="stud-compte">Prods</span> · écoute seule</p>
     </header>
 
     <main class="stud-wrap">
-      <div class="eyebrow">Studio · écoute seule</div>
-      <h1 class="glitch" data-text="Le Stud">Le Stud</h1>
-      <p class="stud-etat" role="status">chargement des bandes…</p>
+      <p class="stud-etat" role="status">Chargement…</p>
       <ol class="stud-liste" aria-label="Prods"></ol>
     </main>
 
-    <!-- Lecteur fixe en bas de l'écran -->
+    <!-- Player pinned to the bottom of the screen -->
     <section class="lecteur" aria-label="Lecteur" hidden>
-      <div class="lecteur-piste">
-        <input class="lecteur-barre" type="range" min="0" max="1000" value="0" step="1" aria-label="Position" />
-      </div>
+      <input class="lecteur-barre" type="range" min="0" max="1000" value="0" step="1" aria-label="Position" />
       <div class="lecteur-corps">
         <div class="lecteur-infos">
-          <div class="lecteur-titre">--</div>
-          <div class="lecteur-temps"><span class="t-cours">0:00</span> / <span class="t-total">--:--</span></div>
+          <div class="lecteur-titre">–</div>
+          <div class="lecteur-temps"><span class="t-cours">0:00</span> / <span class="t-total">–:––</span></div>
         </div>
         <div class="lecteur-boutons">
-          <button class="l-prec" type="button" aria-label="Précédente">|&lt;</button>
-          <button class="l-lire" type="button" aria-label="Lecture">&#9654;</button>
-          <button class="l-suiv" type="button" aria-label="Suivante">&gt;|</button>
+          <button class="l-prec" type="button" aria-label="Précédente">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M18 6l-8 6 8 6z" /></svg>
+          </button>
+          <button class="l-lire" type="button" aria-label="Lecture">
+            <svg class="i-lire" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13" /></svg>
+          </button>
+          <button class="l-suiv" type="button" aria-label="Suivante">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12M6 6l8 6-8 6z" /></svg>
+          </button>
         </div>
       </div>
     </section>
 
     <audio class="stud-audio" preload="none" controlslist="nodownload noplaybackrate"></audio>
 
-    <a class="retour" href="https://www.locost.fr/">&lt; locost.fr</a>
-    <script src="/bruit.js?v=1"></script>
-    <script src="/stud.js?v=1"></script>
+    <script src="/stud.js?v=2"></script>
   </body>
 </html>
