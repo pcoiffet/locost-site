@@ -103,6 +103,9 @@ nav button[aria-selected=true]::after{content:"";position:absolute;inset:auto -4
 .vide.neuf .poignee{animation:appel 1.2s ease-in-out infinite alternate}
 @keyframes appel{to{margin-left:14px}}
 .bulle{position:absolute;top:50%;transform:translateY(-50%);z-index:2;white-space:nowrap;padding:3px 9px;font-weight:600;font-size:15px;line-height:1.2;color:var(--clair);background:#010a13;border:1px solid var(--or-sombre);font-variant-numeric:tabular-nums;pointer-events:none}
+.ligne:not(.vide) .bulle{opacity:0;transition:opacity .12s}
+.ligne.survol .bulle{opacity:1}
+.ligne.survol .barre{filter:brightness(1.2)}
 .neuf .bulle{left:28px;border-color:transparent;background:none}
 .fini{cursor:default}
 .fini .poignee{width:2px;margin-left:-1px;box-shadow:none;background:var(--clair)}

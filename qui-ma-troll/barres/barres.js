@@ -161,6 +161,12 @@ function ligne(j, i) {
   l.append(champ(j.champ), piste);
   if (!cible) {
     l.dataset.deg = j.deg;
+    // Like the client: hovering a bar shows its amount. On a touch screen, a tap shows it until the next tap.
+    piste.append(el("span", "bulle", nb(j.deg)));
+    const montrerMontant = () => { for (const x of document.querySelectorAll(".survol")) x.classList.remove("survol"); l.classList.add("survol"); };
+    l.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") montrerMontant(); });
+    l.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") l.classList.remove("survol"); });
+    l.addEventListener("pointerdown", montrerMontant);
     return l;
   }
   vide = l;
@@ -186,7 +192,7 @@ function etirer(l, deg) {
   // The number follows the bar's end, and flips inside when there's no room left.
   const large = l.querySelector(".piste").clientWidth, trait = mise / echelle * large;
   let x = deg / echelle * large;
-  if (etat === "fini" && trait > x && trait < x + b.offsetWidth + 14) x = trait;   // don't hide the guess line
+  if (l === vide && etat === "fini" && trait > x && trait < x + b.offsetWidth + 14) x = trait;   // don't hide the guess line
   b.style.left = `${x + 10 + b.offsetWidth > large ? x - b.offsetWidth - 10 : x + 10}px`;
 }
 
