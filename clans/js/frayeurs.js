@@ -34,9 +34,9 @@ export function creerFrayeurs(scene, sons) {
   };
 
   return {
-    // Orage : environ 90 secondes toutes les 4 minutes, à la même heure pour toute la salle.
+    // Orage : 75 secondes tous les quarts d'heure, à la même heure pour toute la salle.
     orage(code, maintenant) {
-      const t = maintenant / 1000, g = hacher(code), p = (t + g % 240) % 240, k = Math.max(0, Math.min(1, p / 14, (90 - p) / 14));
+      const t = maintenant / 1000, g = hacher(code), p = (t + g % 900) % 900, k = Math.max(0, Math.min(1, p / 14, (75 - p) / 14));
       if (k !== pluie) { pluie = k; scene.pluie(k); }
       const v = silence ? 0 : k; if (Math.abs(v - sonPluie) > 0.04 || (v !== sonPluie && (v === 0 || v === 1))) { sonPluie = v; sons.boucle("pluie", v, 0.6); }
       // La foudre tombe plus ou moins loin : l'éclair d'abord, le tonnerre ensuite.
