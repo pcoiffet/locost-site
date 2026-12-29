@@ -74,9 +74,36 @@ $("charge").classList.add("fini");
 setTimeout(() => $("charge").remove(), 1600);
 
 const boutonSon = $("son");
-const majSon = () => { boutonSon.textContent = sons.muet ? "Son coupé" : "Son"; boutonSon.setAttribute("aria-pressed", String(!sons.muet)); };
-boutonSon.addEventListener("click", () => { sons.basculer(); majSon(); });
+const curseurSon = $("volume");
+const majSon = () => { boutonSon.textContent = sons.volume ? "Son" : "Son coupé"; curseurSon.style.setProperty("--v", curseurSon.value + "%"); };
+curseurSon.value = Math.round(sons.volume * 100);
+curseurSon.addEventListener("input", () => { sons.regler(curseurSon.value / 100); majSon(); });
+const ouvrirSon = o => { $("reglage-son").hidden = !o; boutonSon.setAttribute("aria-expanded", String(o)); };
+boutonSon.addEventListener("click", () => ouvrirSon($("reglage-son").hidden));
+addEventListener("pointerdown", e => { if (!e.target.closest(".son")) ouvrirSon(false); });
 majSon();
+
+// Plein écran : absent sur iPhone, où le navigateur ne le permet pas pour une page.
+const boutonPlein = $("plein");
+boutonPlein.hidden = !document.fullscreenEnabled;
+const basculerPlein = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast("Plein écran refusé par le navigateur."));
+boutonPlein.addEventListener("click", basculerPlein);
+document.addEventListener("fullscreenchange", () => { boutonPlein.textContent = document.fullscreenElement ? "Réduire" : "Plein écran"; });
+
+// Taper dans le feu : la gerbe part tout de suite ici ; le nombre de coups part à la base, regroupé, et les autres le voient.
+let coups = 0, envoiFeu = 0, dernierCoup = 0;
+scene.surFeu(() => {
+  const m = performance.now(); if (m - dernierCoup < 110) return;
+  dernierCoup = m; scene.gerbe(); sons.crepiter();
+  if (!actif) return;
+  coups++; envoiFeu ||= setTimeout(() => { const n = coups; coups = 0; envoiFeu = 0; rpc("cl_braises", { p_code: code, p_jeton: jeton, p_n: n }).catch(() => {}); }, 700);
+});
+function feuDesAutres(avant) {
+  for (const j of etat.joueurs) {
+    const n = j.braises - (avant.joueurs.find(x => x.id === j.id)?.braises ?? j.braises);
+    if (j.id !== etat.moi.id) for (let i = 0; i < Math.min(n, 6); i++) scene.lancer(j.id, i * 0.16, () => sons.crepiter(0.7));
+  }
+}
 
 // ---------- Accueil ----------
 
@@ -208,6 +235,7 @@ function rendre(avant) {
   else if (!mort || scene.temps > finSiege) scene.vue(mort ? "corbeau" : "siege");
 
   if (avant && !nouvelle) jouerCoups(avant);
+  if (avant) feuDesAutres(avant);
   parole();
   etiquettes(liste);
   $("arreter").hidden = !(enManche && suisHote());
@@ -288,6 +316,7 @@ function etiquettes(liste) {
 
 scene.chaqueImage(t => {
   sons.ecouter(scene.camera);
+  frayeurs.orage(etat?.code || "locost", Date.now() + decalage);
   const n = bulles.length;
   bulles = bulles.filter(b => b.coup ? etat?.coup?.id === b.coup : b.fin > t);
   if (n !== bulles.length && etat) etiquettes(assis());
@@ -380,7 +409,7 @@ function dessinerCible(texte = "") {
   setTimeout(() => champ.focus(), 30);
 }
 function fermerCible() { cible = null; $("cible").replaceChildren(); document.body.classList.remove("vise"); }
-addEventListener("keydown", e => { if (e.key === "Escape") { fermerCible(); if (carnetOuvert) basculerCarnet(); } });
+addEventListener("keydown", e => { if (e.key === "Escape") { ouvrirSon(false); fermerCible(); if (carnetOuvert) basculerCarnet(); } });
 
 // ---------- Carnet ----------
 

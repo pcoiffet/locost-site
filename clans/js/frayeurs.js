@@ -9,8 +9,8 @@ export function creerFrayeurs(scene, sons) {
   const minuteries = new Set();
   const apres = (s, f) => { const m = setTimeout(() => { minuteries.delete(m); f(); }, s * 1000); minuteries.add(m); };
   const derriere = (a, r) => new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
-  let fait = null, occupe = false;
-  const normal = () => { scene.feu(1, 0, 1.6); sons.boucle("feu", 1); sons.boucle("grillons", 1); sons.boucle("nappe", 1); sons.boucle("vent", 1); occupe = false; };
+  let fait = null, occupe = false, silence = false, pluie = 0, sonPluie = -1, foudre = null;
+  const normal = () => { scene.feu(1, 0, 1.6); sons.boucle("feu", 1); sons.boucle("grillons", 1); sons.boucle("nappe", 1); sons.boucle("vent", 1); silence = false; occupe = false; };
 
   const E = {
     yeux(r) { sons.jouer("craquement", { pos: derriere(r(1) * 6.28, 11), vol: 0.8 }); scene.yeux(5 + Math.floor(r(2) * 9), 7); apres(8, () => { occupe = false; }); },
@@ -26,13 +26,28 @@ export function creerFrayeurs(scene, sons) {
       apres(6.3, () => { sons.jouer("choc", { vol: 0.7 }); normal(); });
     },
     sursaut() {
+      silence = true;
       sons.jouer("souffle", { vol: 1.2 }); scene.feu(0, 0, 5); for (const b of ["feu", "grillons", "nappe", "vent"]) sons.boucle(b, 0, 0.4);
-      apres(3.2, () => { scene.feu(0.55, 0, 40); scene.rodeur.visageAFace(0.5); scene.secouer(1); sons.jouer("sursaut", { vol: 1.25 }); });
+      apres(3.2, () => { scene.feu(0.55, 0, 40); scene.rodeur.visageAFace(0.5); scene.secouer(1); sons.jouer("sursaut", { vol: 0.95 }); });
       apres(3.75, () => { scene.feu(0, 0, 40); }); apres(4.6, () => { normal(); });
     },
   };
 
   return {
+    // Orage : environ 90 secondes toutes les 4 minutes, à la même heure pour toute la salle.
+    orage(code, maintenant) {
+      const t = maintenant / 1000, g = hacher(code), p = (t + g % 240) % 240, k = Math.max(0, Math.min(1, p / 14, (90 - p) / 14));
+      if (k !== pluie) { pluie = k; scene.pluie(k); }
+      const v = silence ? 0 : k; if (Math.abs(v - sonPluie) > 0.04 || (v !== sonPluie && (v === 0 || v === 1))) { sonPluie = v; sons.boucle("pluie", v, 0.6); }
+      // La foudre tombe plus ou moins loin : l'éclair d'abord, le tonnerre ensuite.
+      const c = Math.floor(t / 9), h = hacher(code + "foudre" + c);
+      if (k < 0.6 || foudre === c || t % 9 < alea(h, 1) * 6) return;
+      foudre = c;
+      if (occupe || t % 9 > 8 || alea(h, 2) > 0.62) return;
+      const loin = alea(h, 3); scene.eclair(1 - loin * 0.55);
+      sons.jouer("tonnerre", { vol: 1.3 - loin * 0.8, delai: 0.25 + loin * 2.4, vitesse: 1.1 - loin * 0.35 });
+      if (loin < 0.25) scene.secouer(0.3);
+    },
     jouer(nom, graine = 1) { if (occupe) return; occupe = true; E[nom](k => alea(graine, k)); },
     // maintenant : heure du serveur en ms ; tension : 0 au début de la manche, 1 quand il reste deux camps.
     suivre(code, maintenant, manche, tension) {
