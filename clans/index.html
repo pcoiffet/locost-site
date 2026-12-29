@@ -9,16 +9,16 @@
     <meta name="robots" content="noindex" />
     <!-- Univers à part (demande de Paul, 29/12/2026) : forêt lugubre en 3D, sans css/locost.css. -->
     <link rel="preload" href="/clans/polices/im-fell-english.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/clans/clans.css?v=1" />
+    <link rel="stylesheet" href="/clans/clans.css?v=2" />
     <script type="importmap">
       { "imports": {
         "three": "/clans/lib/three.module.min.js",
         "three/addons/": "/clans/lib/addons/",
-        "clans/scene": "/clans/js/scene.js?v=1",
-        "clans/corbeaux": "/clans/js/corbeaux.js?v=1",
-        "clans/rodeur": "/clans/js/rodeur.js?v=1",
-        "clans/sons": "/clans/js/sons.js?v=1",
-        "clans/frayeurs": "/clans/js/frayeurs.js?v=1"
+        "clans/scene": "/clans/js/scene.js?v=2",
+        "clans/corbeaux": "/clans/js/corbeaux.js?v=2",
+        "clans/rodeur": "/clans/js/rodeur.js?v=2",
+        "clans/sons": "/clans/js/sons.js?v=2",
+        "clans/frayeurs": "/clans/js/frayeurs.js?v=2"
       } }
     </script>
   </head>
@@ -29,7 +29,8 @@
       <a href="/">locost</a>
       <span class="outils">
         <button id="ouvre-carnet" type="button" aria-expanded="false" hidden>Carnet</button>
-        <button id="son" type="button">Son</button>
+        <button id="plein" type="button">Plein écran</button>
+        <span class="son"><button id="son" type="button" aria-expanded="false">Son</button><label id="reglage-son" hidden>Volume<input id="volume" type="range" min="0" max="100" step="1" /></label></span>
       </span>
     </header>
     <main>
@@ -49,6 +50,6 @@
     <noscript>Il faut JavaScript pour jouer.</noscript>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
-    <script type="module" src="/clans/js/jeu.js?v=1"></script>
+    <script type="module" src="/clans/js/jeu.js?v=2"></script>
   </body>
 </html>

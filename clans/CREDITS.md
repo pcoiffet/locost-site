@@ -1,7 +1,7 @@
 # Crédits du jeu des clans
 
 - Personnages, squelettes, animations, décor : [KayKit](https://github.com/KayKit-Game-Assets) (Adventurers, Skeletons, Halloween Bits), Kay Lousberg, CC0. Fichiers allégés (textures réduites, animations inutiles retirées).
-- Sons : [OpenGameArt](https://opengameart.org), uniquement des sons sous licence CC0, recoupés et compressés.
+- Sons : [OpenGameArt](https://opengameart.org), uniquement des sons sous licence CC0, recoupés et compressés. Pluie : [Rain (loopable)](https://opengameart.org/content/rain-loopable) ; feu : [Fireplace sound loop](https://opengameart.org/content/fireplace-sound-loop). Le crépitement des braises est synthétisé dans la page.
 - Moteur 3D : [three.js](https://threejs.org) 0.188, licence MIT (`lib/LICENCE-three.txt`).
 - Polices : IM Fell English (Igino Marini), Alegreya Sans (Juan Pablo del Peral), licence SIL OFL.
-- Corbeaux, rôdeur, feu, ciel et brume : géométrie et shaders écrits pour ce jeu.
+- Corbeaux, rôdeur, feu, pluie, ciel et brume : géométrie et shaders écrits pour ce jeu. Curseurs dessinés pour ce jeu.

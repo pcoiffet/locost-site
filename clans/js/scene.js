@@ -291,6 +291,79 @@ export async function creerScene(conteneur, progres = () => {}) {
   });
   const esc = new THREE.Points(geoEsc, escMat); esc.frustumCulled = false; scene.add(esc);
 
+  // Gerbes de braises quand quelqu'un tape dans le feu, et brindilles lancées par les autres joueurs.
+  const NB = mobile ? 220 : 460, gerbes = Array.from({ length: NB }, () => ({ vie: 0 })), jets = [];
+  const geoGerbe = new THREE.BufferGeometry(), posG = new Float32Array(NB * 3), infoG = new Float32Array(NB * 2);
+  geoGerbe.setAttribute("position", new THREE.BufferAttribute(posG, 3)); geoGerbe.setAttribute("d", new THREE.BufferAttribute(infoG, 2));
+  const gerbeMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { dp: escMat.uniforms.dp, spectre: uFeu.spectre },
+    vertexShader: "attribute vec2 d; uniform float dp; varying float a; void main(){ a = d.x; vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m; gl_PointSize = d.x > 0. ? dp * min(26., d.y * 30. / -m.z) : 0.; a *= smoothstep(.3, 1.2, -m.z); }",
+    fragmentShader: "varying float a; uniform float spectre; void main(){ float r = length(gl_PointCoord - .5) * 2.; float h = exp(-r * r * 9.) * 1.8 + exp(-r * 3.4) * .45; vec3 c = mix(vec3(.9, .14, .02), vec3(1., .66, .26), smoothstep(.2, .9, a)); c = mix(c, vec3(.35, .8, 1.), spectre); gl_FragColor = vec4(c * h * a * (1. - smoothstep(.8, 1., r)), h * a); }",
+  });
+  const ptsGerbe = new THREE.Points(geoGerbe, gerbeMat); ptsGerbe.frustumCulled = false; ptsGerbe.renderOrder = 6; scene.add(ptsGerbe);
+  let coup = 0;                    // sursaut des flammes, retombe tout seul
+  function gerbe(dx = 0, dz = 0) {
+    let n = mobile ? 26 : 46; coup = Math.min(1.6, coup + 0.7);
+    for (const g of gerbes) {
+      if (g.vie > 0) continue;
+      if (n-- <= 0) break;
+      const a = Math.random() * TAU, l = Math.pow(Math.random(), 0.6) * 1.7, h = 2.2 + Math.random() * 4.6;
+      Object.assign(g, { x: Math.cos(a) * 0.3, y: 0.35 + Math.random() * 0.4, z: Math.sin(a) * 0.3, vx: Math.cos(a) * l + dx, vy: h, vz: Math.sin(a) * l + dz, ph: Math.random() * 9, t: 0.7 + Math.random() * 1.5 });
+      g.duree = g.vie = 0.9 + Math.random() * 2.1;
+    }
+  }
+  function animerGerbes(dt) {
+    coup *= Math.exp(-3.2 * dt);
+    gerbes.forEach((g, i) => {
+      infoG[i * 2] = 0;
+      if (g.vie <= 0) return;
+      g.vie -= dt;
+      const f = Math.exp(-1.5 * dt); g.vx = g.vx * f + Math.sin(temps * 3.1 + g.ph * 5) * 2.2 * dt; g.vz = g.vz * f + Math.cos(temps * 2.7 + g.ph * 4) * 2.2 * dt; g.vy = g.vy * f - 1.5 * dt;
+      g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt;
+      if (g.y < 0.03) { g.y = 0.03; g.vx = g.vz = g.vy = 0; }
+      posG.set([g.x, g.y, g.z], i * 3);
+      const k = Math.max(0, g.vie / g.duree); infoG[i * 2] = Math.min(1, k * 1.6) * (0.72 + 0.28 * Math.sin(temps * 23 + g.ph * 7)); infoG[i * 2 + 1] = g.t * (0.5 + k * 0.5);
+    });
+    geoGerbe.attributes.position.needsUpdate = geoGerbe.attributes.d.needsUpdate = true;
+    for (let i = jets.length; i--;) {
+      const j = jets[i], k = (temps - j.t0) / 0.55; j.m.visible = k >= 0;
+      if (k >= 1) { scene.remove(j.m); jets.splice(i, 1); gerbe(-j.de.x * 0.16, -j.de.z * 0.16); j.fin(); continue; }
+      if (k >= 0) { j.m.position.set(j.de.x * (1 - k), 1 - k * 0.6 + Math.sin(k * Math.PI) * 0.9, j.de.z * (1 - k)); j.m.rotation.set(k * 9, 0, k * 5); }
+    }
+  }
+  const geoBrindille = new THREE.CylinderGeometry(0.02, 0.03, 0.34, 5);
+
+  // Pluie : traits qui tombent dans une boîte accrochée à la caméra, et éclaboussures au sol. Tout est dans les shaders.
+  const uPluie = { t: uFeu.t, k: { value: 0 }, feu: uFeu.force, eclair: cielMat.uniforms.eclair, dp: escMat.uniforms.dp };
+  {
+    const n = mobile ? 700 : 1900, p = [], b = [];
+    for (let i = 0; i < n; i++) { const x = R(), y = R(), z = R(); p.push(x, y, z, x, y, z); b.push(0, 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("bout", new THREE.Float32BufferAttribute(b, 1));
+    const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: uPluie,
+      vertexShader: `attribute float bout; uniform float t, k, feu, eclair; varying vec4 c; void main(){
+        vec3 v = vec3(-1.6, -13. - fract(position.x * 71.) * 3., .7), b = vec3(18., 11., 18.);
+        vec3 q = position * b + v * t; vec3 o = cameraPosition - b * .5; q = o + mod(q - o, b); q += v * bout * .034;
+        float d = distance(q, cameraPosition), l = length(q - vec3(0., 1., 0.));
+        float vis = step(fract(position.z * 53.), k) * step(.02, q.y) * smoothstep(.8, 2.5, d) * (1. - smoothstep(6., 10., d));
+        c = vec4(mix(vec3(.30, .38, .52), vec3(1., .55, .22), feu / (1. + l * l * .16)) + eclair * .8, vis * (.17 + eclair * .3) * (1. - bout * .7));
+        gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); }`,
+      fragmentShader: "varying vec4 c; void main(){ if (c.a < .003) discard; gl_FragColor = c; }",
+    }));
+    m.frustumCulled = false; m.renderOrder = 4; scene.add(m);
+    const e = mobile ? 150 : 420, q = []; for (let i = 0; i < e; i++) q.push(R(), R(), R());
+    const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.Float32BufferAttribute(q, 3));
+    const pe = new THREE.Points(ge, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: uPluie,
+      vertexShader: `uniform float t, k, feu, dp; varying float a, f; varying vec3 c; float h(float n){ return fract(sin(n) * 43758.5453); } void main(){
+        float u = t * 2.6 + position.x * 9., n = floor(u); f = fract(u); float r = 1.3 + sqrt(h(n * 1.7 + position.y * 91.)) * 7.5, an = h(n * 2.3 + position.z * 57.) * 6.283;
+        vec3 q = vec3(cos(an) * r, .04, sin(an) * r); a = step(position.z, k) * (1. - f) * .5; c = mix(vec3(.4, .48, .62), vec3(1., .6, .3), feu / (1. + r * r * .1));
+        vec4 m = viewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * m; gl_PointSize = dp * (4. + f * 22.) / -m.z * 1.6; }`,
+      fragmentShader: "varying float a, f; varying vec3 c; void main(){ vec2 p = (gl_PointCoord - .5) * 2.; p.y *= 2.6; float r = length(p); float g = smoothstep(.55, .85, r) * (1. - smoothstep(.85, 1., r)); if (g * a < .01) discard; gl_FragColor = vec4(c, g * a); }",
+    }));
+    pe.frustumCulled = false; pe.renderOrder = 4; scene.add(pe);
+  }
+
   // Brume basse : de grands voiles qui dérivent entre les troncs.
   const uBrume = { t: uFeu.t, dens: { value: 1 }, eclair: cielMat.uniforms.eclair, sang: { value: 0 } };
   const brumeMat = new THREE.ShaderMaterial({
@@ -474,11 +547,14 @@ export async function creerScene(conteneur, progres = () => {}) {
   el.addEventListener("pointerdown", e => { glisse = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: yawVoulu, pitch: pitchVoulu, bouge: false }; el.setPointerCapture(e.pointerId); });
   let auClic = () => {}, auSurvol = () => {}, survole = null, cliquables = () => false;
   el.addEventListener("pointerup", e => {
-    if (glisse && !glisse.bouge) { const id = viser(e.clientX, e.clientY); if (id) auClic(id); }
+    if (glisse && !glisse.bouge) { const id = viser(e.clientX, e.clientY); if (id) auClic(id); else if (viserFeu(e.clientX, e.clientY)) auFeu(); }
     glisse = null;
   });
   el.addEventListener("pointercancel", () => { glisse = null; });
   const rayonS = new THREE.Raycaster(), v2 = new THREE.Vector2();
+  let auFeu = () => {};
+  const zoneFeu = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1), touche = new THREE.Vector3();
+  const viserFeu = (x, y) => { rayonS.setFromCamera(v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); return !!rayonS.ray.intersectSphere(zoneFeu, touche); };
   function viser(x, y) {
     rayonS.setFromCamera(v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam);
     const h = rayonS.intersectObjects(cibles, false)[0];
@@ -614,8 +690,9 @@ export async function creerScene(conteneur, progres = () => {}) {
     etatFeu.force = vers(etatFeu.force, etatFeu.voulu, etatFeu.vitesse, dt);
     etatFeu.spectre = vers(etatFeu.spectre, etatFeu.spectreVoulu, 3, dt);
     const f = etatFeu.force, vac = 0.86 + 0.09 * Math.sin(temps * 9.1) + 0.07 * Math.sin(temps * 17.3 + 1) + 0.06 * Math.sin(temps * 5.3 + 2);
-    uFeu.force.value = 0.12 + f * 0.88; uFeu.spectre.value = etatFeu.spectre;
-    feu.intensity = 74 * f * f * vac + 0.25;
+    animerGerbes(dt);
+    uFeu.force.value = 0.12 + f * 0.88 * (1 - uPluie.k.value * 0.14) + coup * 0.16 * f; uFeu.spectre.value = etatFeu.spectre;
+    feu.intensity = 74 * f * f * vac * (1 + coup * 0.35 - uPluie.k.value * 0.12) + 0.25;
     feu.color.set("#ff7d2c").lerp(tmpC.set("#4aa8ff"), etatFeu.spectre);
     feu.position.set(Math.sin(temps * 7) * 0.05, 1.1 + Math.sin(temps * 11) * 0.05, Math.cos(temps * 8) * 0.05);
     braise.emissiveIntensity = (0.12 + f * 1.3) * (0.8 + 0.3 * Math.sin(temps * 2.2));
@@ -649,7 +726,8 @@ export async function creerScene(conteneur, progres = () => {}) {
     if (ombresLune > 0 && --ombresLune === 0) { lune.shadow.autoUpdate = false; scene.traverse(o => { if (o.name === "foret") o.castShadow = false; }); }
     if (!mobile && souris.actif && !glisse) {
       const id = vue === "accueil" ? null : viser((souris.x + 1) / 2 * innerWidth, (souris.y + 1) / 2 * innerHeight);
-      if (id !== survole) { survole = id; el.style.cursor = id ? "pointer" : ""; auSurvol(id); }
+      if (id !== survole) { survole = id; auSurvol(id); }
+      el.dataset.vise = id ? "joueur" : viserFeu((souris.x + 1) / 2 * innerWidth, (souris.y + 1) / 2 * innerHeight) ? "feu" : "";
     }
     chaqueImage(temps);
     chaine.render(dt);
@@ -674,7 +752,14 @@ export async function creerScene(conteneur, progres = () => {}) {
     vue(v) { if (v !== vue) { vue = v; if (v === "siege" && camPos.y < 3) camPos.copy(maPlace()); } },
     // Décale l'image vers la droite quand un panneau occupe la gauche.
     decaler(px) { if (px !== decale) { decale = px; taille(); } },
-    surClic(f) { auClic = f; }, surSurvol(f) { auSurvol = f; }, peutCliquer(f) { cliquables = f; },
+    surClic(f) { auClic = f; }, surFeu(f) { auFeu = f; },
+    // Quelqu'un tape dans le feu : moi (la gerbe part tout de suite) ou un autre (il lance une brindille).
+    gerbe,
+    lancer(id, retard, fin) {
+      const s = sieges.get(id); if (!s) return;
+      const m = new THREE.Mesh(geoBrindille, ecorce); m.visible = false; scene.add(m); jets.push({ m, de: s.g.position.clone(), t0: temps + retard, fin });
+    },
+    pluie(k) { uPluie.k.value = k; scene.fog.density = 0.052 + k * 0.012; }, surSurvol(f) { auSurvol = f; }, peutCliquer(f) { cliquables = f; },
     chaqueImage(f) { chaqueImage = f; },
     attention(id) { attention = id; },
     temoin(id, duree) { temoinDe = id; temoinJusqua = temps + duree; },
@@ -698,7 +783,7 @@ export async function creerScene(conteneur, progres = () => {}) {
     position(id) { return sieges.get(id)?.g.position; },
     // Commandes des événements.
     feu(force, spectre = 0, vitesse = 3) { Object.assign(etatFeu, { voulu: force, spectreVoulu: spectre, vitesse }); },
-    eclair() { if (!calme) for (const [d, f] of [[0, 1], [0.13, 0.5], [0.32, 0.85]]) eclairs.push({ t: temps + d, f }); },
+    eclair(force = 1) { if (!calme) for (const [d, f] of [[0, 1], [0.13, 0.5], [0.32, 0.85]]) eclairs.push({ t: temps + d, f: f * force }); },
     yeux(n, duree) { [...yeux].sort((a, b) => Math.sin(a.userData.ph * 99 + temps) - Math.sin(b.userData.ph * 99 + temps)).slice(0, n).forEach((y, i) => { y.userData.depuis = temps + i * 0.18; y.userData.jusqua = temps + duree - (i % 4) * 0.2; }); },
     fixer(duree) { regardsSurMoi = temps + duree; fixe = temps + duree; },
     secouer(f) { secousse = Math.max(secousse, f); },

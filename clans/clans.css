@@ -8,11 +8,16 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--nuit); color: var(--os); font: 17px/1.4 var(--texte); -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; border: 0; }
-button:disabled { cursor: default; }
+button { background: none; border: 0; }
 :focus-visible { outline: 2px solid var(--braise); outline-offset: 3px; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
 #scene canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* Curseurs : une plume de corbeau, sa pointe rougeoie sur ce qui se clique, un tison au-dessus du feu */
+html { cursor: url("/clans/curseurs/plume.png") 2 2, auto; cursor: image-set(url("/clans/curseurs/plume.png") 1x, url("/clans/curseurs/plume@2x.png") 2x) 2 2, auto; }
+a, button:not(:disabled), label, #volume, canvas[data-vise="joueur"] { cursor: url("/clans/curseurs/braise.png") 2 2, pointer; cursor: image-set(url("/clans/curseurs/braise.png") 1x, url("/clans/curseurs/braise@2x.png") 2x) 2 2, pointer; }
+canvas[data-vise="feu"] { cursor: url("/clans/curseurs/tison.png") 6 6, pointer; cursor: image-set(url("/clans/curseurs/tison.png") 1x, url("/clans/curseurs/tison@2x.png") 2x) 6 6, pointer; }
+input.champ { cursor: text; }
 
 /* Chargement */
 #charge { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 18px; text-align: center; background: var(--nuit); font: 28px var(--titre); transition: opacity 1.4s; }
@@ -25,6 +30,11 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
 .barre a, .barre button, .bas button { pointer-events: auto; color: var(--cendre); text-decoration: none; padding: 8px 4px; font-size: 16px; text-shadow: 0 1px 4px #000; }
 .barre a:hover, .barre button:hover, .bas button:hover { color: var(--os); }
 .outils { display: flex; gap: 16px; }
+.son { position: relative; }
+#reglage-son { position: absolute; right: 0; top: 42px; width: 210px; display: grid; gap: 10px; padding: 14px 16px 16px; background: var(--fer); border: 1px solid var(--trait); border-radius: 4px; pointer-events: auto; color: var(--cendre); font-size: 16px; }
+#volume { appearance: none; -webkit-appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(90deg, var(--braise) var(--v), var(--trait) var(--v)) center / 100% 2px no-repeat; }
+#volume::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #ffb072; box-shadow: 0 0 12px var(--braise); }
+#volume::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #ffb072; box-shadow: 0 0 12px var(--braise); }
 [aria-expanded="true"] { color: var(--braise) !important; }
 
 /* Champs et boutons */

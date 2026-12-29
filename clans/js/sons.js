@@ -1,39 +1,51 @@
 // Les sons (tous CC0, voir CREDITS.md) : ambiance en boucle et bruits placés dans l'espace autour du joueur.
-const FICHIERS = ["feu", "vent", "grillons", "nappe", "corbeau1", "corbeau2", "corbeaux", "ailes", "tonnerre", "souffle", "respiration", "sursaut", "craquement", "coeur", "choc", "hurlement"];
-const BOUCLES = { feu: 0.75, vent: 0.24, grillons: 0.05, nappe: 0.16 };
+const FICHIERS = ["feu", "vent", "grillons", "nappe", "corbeau1", "corbeau2", "corbeaux", "ailes", "tonnerre", "souffle", "respiration", "sursaut", "craquement", "coeur", "choc", "hurlement", "pluie"];
+const BOUCLES = { feu: 0.55, vent: 0.24, grillons: 0.05, nappe: 0.16, pluie: 0.5 };
+const DEPART = { pluie: 0 };        // la pluie attend l'orage
 
 export function creerSons() {
-  let ctx = null, maitre = null, muet = false;
-  try { muet = localStorage.getItem("cl-muet") === "1"; } catch {}
-  const sons = {}, boucles = {};
+  let ctx = null, maitre = null, volume = 0.4;
+  try { const v = parseFloat(localStorage.getItem("cl-volume")); if (v >= 0 && v <= 1) volume = v; } catch {}
+  const gain = () => volume * volume * 1.2;       // l'oreille entend en logarithme : le carré rend le curseur régulier
+  const sons = {}, boucles = {}, voulu = {};
 
   async function demarrer() {
     if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
-    ctx = new A(); maitre = ctx.createGain(); maitre.gain.value = muet ? 0 : 0.9;
+    ctx = new A(); maitre = ctx.createGain(); maitre.gain.value = gain();
     const comp = ctx.createDynamicsCompressor(); maitre.connect(comp); comp.connect(ctx.destination);
     await Promise.all(FICHIERS.map(async n => {
       try { sons[n] = await ctx.decodeAudioData(await (await fetch(`/clans/sons/${n}.mp3?v=1`)).arrayBuffer()); } catch { return; }
       if (!(n in BOUCLES)) return;
       const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sons[n]; s.loop = true;
       s.loopStart = 0.08; s.loopEnd = sons[n].duration - 0.08;
-      g.gain.value = 0; g.gain.linearRampToValueAtTime(BOUCLES[n], ctx.currentTime + 3);
+      g.gain.value = 0; g.gain.setTargetAtTime(BOUCLES[n] * (voulu[n] ?? DEPART[n] ?? 1), ctx.currentTime, 1);
       s.connect(g); g.connect(maitre); s.start(0, Math.random() * 2); boucles[n] = g;
     }));
   }
   for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, demarrer, { passive: true });
 
   return {
-    get muet() { return muet; },
-    basculer() { muet = !muet; try { localStorage.setItem("cl-muet", muet ? "1" : "0"); } catch {} if (maitre) maitre.gain.setTargetAtTime(muet ? 0 : 0.9, ctx.currentTime, 0.1); return muet; },
+    get volume() { return volume; },
+    regler(v) { volume = v; try { localStorage.setItem("cl-volume", String(v)); } catch {} if (maitre) maitre.gain.setTargetAtTime(gain(), ctx.currentTime, 0.05); },
     // k : multiplicateur de la boucle (1 = normal).
-    boucle(n, k, duree = 1) { if (boucles[n]) boucles[n].gain.setTargetAtTime(BOUCLES[n] * k, ctx.currentTime, duree / 3); },
+    boucle(n, k, duree = 1) { voulu[n] = k; if (boucles[n]) boucles[n].gain.setTargetAtTime(BOUCLES[n] * k, ctx.currentTime, duree / 3); },
     jouer(n, { pos, vol = 1, vitesse = 1, delai = 0 } = {}) {
       if (!ctx || !sons[n] || document.hidden) return;
       const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sons[n]; s.playbackRate.value = vitesse; g.gain.value = vol; s.connect(g);
       if (pos) { const p = ctx.createPanner(); p.panningModel = "HRTF"; p.refDistance = 5; p.rolloffFactor = 0.7; p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; g.connect(p); p.connect(maitre); } else g.connect(maitre);
       s.start(ctx.currentTime + delai);
+    },
+    // Crépitement synthétique : une rafale de claquements secs dans un souffle qui retombe.
+    crepiter(vol = 1, pos) {
+      if (!ctx || document.hidden) return;
+      const d = 0.9, b = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), x = b.getChannelData(0), n = x.length;
+      for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * 0.16 * Math.exp(-i / n * 5);
+      for (let c = 0; c < 26; c++) { const a = Math.floor(Math.pow(Math.random(), 1.7) * n * 0.9), f = 0.25 + Math.random() * 0.6, l = 60 + Math.random() * 240; for (let i = 0; i < l * 5 && a + i < n; i++) x[a + i] += (Math.random() * 2 - 1) * f * Math.exp(-i / l); }
+      const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createBiquadFilter(); s.buffer = b; g.gain.value = vol * 0.5; p.type = "bandpass"; p.frequency.value = 2100; p.Q.value = 0.5; s.connect(p); p.connect(g);
+      if (pos) { const q = ctx.createStereoPanner(); q.pan.value = Math.max(-0.8, Math.min(0.8, pos)); g.connect(q); q.connect(maitre); } else g.connect(maitre);
+      s.start();
     },
     ecouter(cam) {
       const l = ctx?.listener; if (!l || !l.positionX) return;
