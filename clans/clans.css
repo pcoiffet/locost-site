@@ -120,7 +120,7 @@ input.champ { cursor: text; }
 .carte .face { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 160px; padding: 20px 24px 30px; color: #dcccaa; background: #120d0b url("/clans/papier/face.webp?v=1") 50% 0 / 100% auto no-repeat; transform: rotateY(180deg); }
 .carte.ouverte .face { transform: none; } .carte.ouverte .dos { transform: rotateY(-180deg); }
 .carte small { font-size: 15px; color: #a89a7f; } .carte strong { font: 21px/1.12 var(--titre); overflow-wrap: anywhere; } .carte em { font-size: 14px; line-height: 1.2; font-style: normal; color: #a89a7f; }
-.mini { order: -1; margin-bottom: 12px; padding: 6px 12px; font-size: 15px; color: #cabda6; text-shadow: var(--ombre); } .mini:hover { color: #ffb072; }
+.mini { order: -1; margin-bottom: 12px; padding: 5px 16px; background: radial-gradient(closest-side, rgba(3, 4, 7, 0.75) 40%, transparent); font-size: 15px; color: #cabda6; text-shadow: var(--ombre); } .mini:hover { color: #ffb072; }
 .vise .mini, .interroge .mini { visibility: hidden; }
 .bas { position: fixed; z-index: 8; left: 18px; bottom: 12px; display: grid; justify-items: start; }
 .bas #arreter { order: -1; }
