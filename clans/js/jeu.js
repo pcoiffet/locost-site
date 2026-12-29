@@ -1,0 +1,452 @@
+// Le jeu des clans : réseau (fonctions cl_* de Supabase) et interface posée sur la scène 3D.
+// Toute la logique est dans la base ; la page affiche l'état de cl_etat et envoie les actions.
+import { creerScene, PERSOS, TEINTES } from "clans/scene";
+import { creerSons } from "clans/sons";
+import { creerFrayeurs } from "clans/frayeurs";
+
+const cfg = window.TROLL_CONFIG || {};
+const sb = cfg.supabaseUrl && cfg.supabaseCle && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle) : null;
+const $ = id => document.getElementById(id);
+const COULEURS = ["", "#c9634a", "#8f9fd6", "#93a862", "#d2a24c", "#a77fb5"];
+const EQUIPES = ["", "Renards", "Loups", "Cerfs", "Hiboux", "Vipères"];
+const NOMS = ["Le mage mort", "Le chevalier", "Le sorcier", "Le guerrier mort", "Le capuchon", "Le barbare", "Le rôdeur mort", "La voleuse", "Le squelette"];
+const PAQUETS = { classique: "Classiques", deep: "Deep", meta: "Méta" };
+const DIT = { oui: "Oui.", non: "Non.", bof: "Ça se discute…", faux: "Raté.", juste: "…", absent: "…" };
+const ERREURS = {
+  salle_inconnue: "Cette salle n'existe pas, ou plus.", joueur_inconnu: "Ta place a disparu. Reviens t'asseoir.", exclu: "Tu n'es plus dans cette salle.",
+  pseudo_invalide: "Il faut un pseudo, 20 caractères au plus.", pseudo_pris: "Ce pseudo est déjà pris ici.", salle_pleine: "Le cercle est complet (10 joueurs).",
+  pas_hote: "Seul l'hôte peut faire ça.", partie_en_cours: "Une manche est en cours.", pas_de_manche: "Aucune manche en cours.", pas_assez: "Il faut au moins deux camps.",
+  aucune_carte: "Choisis au moins un paquet de cartes.", pas_ton_tour: "Trop tard, ce n'est plus ton tour.", texte_invalide: "Trop long, ou vide.", pas_soi: "Pas ton propre camp.",
+  cible_invalide: "Ce joueur n'est plus là.", pas_a_toi: "Trop tard.", plus_de_changement: "Trois cartes changées, ça suffit.", deja_interroge: "Trop tard, on t'a déjà interrogé.",
+  trop_de_salles: "Trop de salles en ce moment, réessaie plus tard.",
+};
+
+// ---------- Outils ----------
+
+// Les textes des joueurs passent toujours par des nœuds texte.
+function el(tag, attrs, ...enfants) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const e of enfants.flat(3)) if (e != null && e !== false) n.append(e instanceof Node ? e : document.createTextNode(String(e)));
+  return n;
+}
+let minToast = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("vu"); clearTimeout(minToast); minToast = setTimeout(() => t.classList.remove("vu"), 3200); }
+async function rpc(nom, args) {
+  if (!sb) throw new Error("Connexion à la base impossible.");
+  const { data, error } = await sb.rpc(nom, args);
+  if (error) { const m = (error.message || "").trim(), e = new Error(ERREURS[m] || "Connexion perdue, réessaie."); e.code = m; throw e; }
+  return data;
+}
+const params = new URLSearchParams(location.search), TEST = params.has("test"), BASE = "/clans/";
+const stock = TEST ? sessionStorage : localStorage;
+const lire = (k, d) => { try { return stock.getItem(k) ?? d; } catch { return d; } };
+const ecrire = (k, v) => { try { stock.setItem(k, v); } catch {} };
+const jetons = () => { try { return JSON.parse(lire("cl-jetons", "{}")) || {}; } catch { return {}; } };
+const garder = (c, j) => { const t = jetons(); if (j) t[c] = j; else delete t[c]; ecrire("cl-jetons", JSON.stringify(t)); };
+const nettoyer = s => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
+const lien = c => `${location.origin}${BASE}?s=${c}${TEST ? "&test" : ""}`;
+const beauPseudo = p => p.replace(/ †\d*$/, "");
+
+let code = nettoyer(params.get("s")), jeton = code ? jetons()[code] : null;
+let avatar = Number(lire("cl-perso", Math.floor(Math.random() * PERSOS.length))) % (PERSOS.length * TEINTES.length) || 0;
+
+// ---------- Scène ----------
+
+const sons = creerSons();
+let scene, frayeurs;
+try {
+  scene = await creerScene($("scene"), k => { $("jauge").style.transform = `scaleX(${k})`; });
+} catch (e) {
+  console.error(e);
+  $("charge").replaceChildren(el("p", { text: "La 3D ne démarre pas dans ce navigateur. Essaie Chrome ou Firefox, à jour." }));
+  throw e;
+}
+frayeurs = creerFrayeurs(scene, sons);
+scene.rodeur.surVu(p => { sons.jouer("craquement", { pos: p, vol: 1.2, vitesse: 1.2 }); });
+$("charge").classList.add("fini");
+setTimeout(() => $("charge").remove(), 1600);
+
+const boutonSon = $("son");
+const majSon = () => { boutonSon.textContent = sons.muet ? "Son coupé" : "Son"; boutonSon.setAttribute("aria-pressed", String(!sons.muet)); };
+boutonSon.addEventListener("click", () => { sons.basculer(); majSon(); });
+majSon();
+
+// ---------- Accueil ----------
+
+function choixPerso(surChange) {
+  const nom = el("span", { class: "nom-perso" }), pastilles = el("div", { class: "teintes" });
+  const maj = () => {
+    const p = avatar % PERSOS.length, t = Math.floor(avatar / PERSOS.length);
+    nom.textContent = NOMS[p];
+    pastilles.replaceChildren(...TEINTES.map((c, i) => el("button", { type: "button", class: "teinte" + (i === t ? " actif" : ""), style: `--c:${c}`, "aria-label": "Costume " + (i + 1), "aria-pressed": String(i === t), onclick: () => changer(p, i) })));
+  };
+  const changer = (p, t) => { avatar = (p + PERSOS.length) % PERSOS.length + t * PERSOS.length; ecrire("cl-perso", avatar); maj(); surChange(); };
+  const pas = d => () => changer(avatar % PERSOS.length + d, Math.floor(avatar / PERSOS.length));
+  maj();
+  return el("div", { class: "choix-perso" }, el("button", { type: "button", class: "fleche", text: "‹", "aria-label": "Perso précédent", onclick: pas(-1) }), el("div", {}, nom, pastilles), el("button", { type: "button", class: "fleche", text: "›", "aria-label": "Perso suivant", onclick: pas(1) }));
+}
+
+function accueil(msg) {
+  document.body.dataset.ecran = "accueil";
+  scene.decaler(0); scene.vue("accueil"); scene.regarder(null);
+  // Seul le perso choisi est visible, assis en face ; « zzvide » est le siège du spectateur, derrière la caméra.
+  const montrer = () => scene.placer([{ id: "zzvide", avatar: 0, sorti: false }, { id: "aaperso", avatar, sorti: false }], "zzvide");
+  montrer();
+  const pseudo = el("input", { class: "champ", maxlength: 20, placeholder: "Ton pseudo", value: lire("cl-pseudo", ""), autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Ton pseudo" });
+  const entrer = async (e, fonction, args) => {
+    e.preventDefault();
+    const p = pseudo.value.trim();
+    if (!p) { pseudo.focus(); return toast(ERREURS.pseudo_invalide); }
+    const b = e.submitter; if (b) b.disabled = true;
+    try {
+      const r = await rpc(fonction, { p_pseudo: p, p_avatar: avatar, ...args });
+      ecrire("cl-pseudo", p); code = r.code; jeton = r.jeton; garder(code, jeton);
+      history.replaceState(null, "", BASE + "?s=" + code + (TEST ? "&test" : "")); demarrer();
+    } catch (err) { toast(err.message); if (b) b.disabled = false; if (err.code === "salle_inconnue") { code = ""; accueil(); } }
+  };
+  const champCode = el("input", { class: "champ code", maxlength: 5, placeholder: "CODE", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", "aria-label": "Code de la salle" });
+  $("panneau").replaceChildren(el("div", { class: "accueil" },
+    el("h1", {}, el("small", { text: "Le jeu des" }), "Clans"),
+    msg ? el("p", { class: "alerte", text: msg }) : null,
+    choixPerso(montrer),
+    el("form", { onsubmit: e => code ? entrer(e, "cl_rejoindre", { p_code: code }) : entrer(e, "cl_creer") },
+      pseudo, el("button", { class: "principal", text: code ? `S'asseoir au feu ${code}` : "Allumer un feu" })),
+    code ? el("a", { class: "lien", href: BASE + (TEST ? "?test" : ""), text: "Allumer mon propre feu" })
+      : el("form", { class: "rejoindre", onsubmit: e => { e.preventDefault(); const c = nettoyer(champCode.value); if (c.length !== 5) return toast("Le code fait 5 caractères."); entrer(e, "cl_rejoindre", { p_code: c }); } },
+        champCode, el("button", { class: "secondaire", text: "Rejoindre" }))));
+  $("jeu").hidden = true; $("ouvre-carnet").hidden = true; carnetOuvert = false;
+  plaques.forEach(p => p.remove()); plaques.clear();
+}
+
+// ---------- Synchronisation ----------
+
+let etat = null, signature = "", enCours = false, minuterie = 0, actif = false, decalage = 0, echecs = 0;
+function demarrer() { actif = true; etat = null; signature = ""; vus.clear(); clearTimeout(minuterie); tick(); }
+async function tick() {
+  if (enCours || !actif) return;
+  enCours = true;
+  try {
+    const e = await rpc("cl_etat", { p_code: code, p_jeton: jeton });
+    decalage = e.maintenant - Date.now(); delete e.maintenant; echecs = 0;
+    document.body.classList.remove("coupe");
+    const s = JSON.stringify(e);
+    if (s !== signature) { const avant = etat; signature = s; etat = e; rendre(avant); }
+  } catch (err) {
+    if (["salle_inconnue", "joueur_inconnu", "exclu"].includes(err.code)) {
+      garder(code, null); jeton = null; actif = false; enCours = false; etat = null; frayeurs.arreter(); fermerCible();
+      if (err.code === "salle_inconnue") code = "";
+      return accueil(err.message);
+    }
+    if (!err.code || ++echecs > 1) document.body.classList.add("coupe");
+    if (err.code || echecs > 3) console.error(err);
+  }
+  enCours = false;
+  clearTimeout(minuterie); minuterie = setTimeout(tick, document.hidden ? 5000 : etat?.etat === "jeu" ? 1100 : 1600);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && actif) { clearTimeout(minuterie); tick(); } });
+async function agir(nom, args, bouton) {
+  if (bouton) bouton.disabled = true;
+  try { await rpc(nom, { p_code: code, p_jeton: jeton, ...args }); while (enCours) await new Promise(r => setTimeout(r, 40)); clearTimeout(minuterie); await tick(); return true; }
+  catch (err) { toast(err.message); return false; }
+  finally { if (bouton?.isConnected) bouton.disabled = false; }
+}
+
+// ---------- Lecture de l'état ----------
+
+const parId = id => etat.joueurs.find(j => j.id === id);
+const moi = () => parId(etat.moi.id);
+const enEquipes = () => etat.mode === "equipes";
+const membres = e => etat.joueurs.filter(j => j.en_jeu && j.equipe === e);
+const elimine = e => etat.elimines.includes(e);
+const vivant = j => j.en_jeu && !j.parti && !elimine(j.equipe);
+const nomCamp = e => enEquipes() ? "les " + EQUIPES[e] : beauPseudo(membres(e)[0]?.pseudo || "?");
+const Nom = e => { const n = nomCamp(e); return n[0].toUpperCase() + n.slice(1); };
+const couleur = e => enEquipes() ? COULEURS[e] : null;
+const camp = (e, debut) => el("b", { class: "camp", style: couleur(e) ? `color:${couleur(e)}` : null, text: debut ? Nom(e) : nomCamp(e) });
+const suisHote = () => etat.hote === etat.moi.id;
+const monTour = () => etat.etat === "jeu" && etat.phase === "question" && etat.trait === etat.moi.equipe && vivant(moi());
+const onMeDemande = () => etat.etat === "jeu" && etat.phase !== "question" && etat.coup?.a === etat.moi.equipe && vivant(moi());
+
+// Places autour du feu : pendant une manche ceux qui jouent, sinon toute la salle ; les équipes restent groupées.
+function assis() {
+  const enManche = etat.etat !== "attente";
+  let l = etat.joueurs.filter(j => enManche ? j.en_jeu : !j.parti);
+  if (enManche || enEquipes()) l = l.map((j, i) => [j, i]).sort((a, b) => a[0].equipe - b[0].equipe || a[1] - b[1]).map(x => x[0]);
+  return l.map(j => ({ ...j, sorti: enManche && !vivant(j), envol: enEnvol.has(j.id) }));
+}
+
+// ---------- Rendu ----------
+
+const enEnvol = new Set();      // ceux dont le corps attend de se défaire en corbeaux
+const vus = new Set();           // réponses déjà jouées à l'écran
+let bulles = [], cible = null, modeClan = false, carteOuverte = true, carteCle = "", cleAction = "", clePanneau = "", carnetOuvert = false, finSiege = 0, finPanneau = 0;
+
+function rendre(avant) {
+  $("jeu").hidden = false;
+  document.body.dataset.ecran = etat.etat;
+  const enManche = etat.etat === "jeu", nouvelle = !avant || avant.manche !== etat.manche;
+  if (!enManche && avant?.etat === "jeu") { frayeurs.arreter(); }
+  if (nouvelle) { vus.clear(); etat.coups.filter(k => k.reponse).forEach(k => vus.add(k.id)); bulles = []; fermerCible(); enEnvol.clear(); finPanneau = 0; }
+
+  // D'abord les départs en corbeaux, pour que placer() ne les efface pas d'un coup.
+  const liste = assis();
+  if (avant?.etat === "jeu" && !nouvelle) for (const j of liste) if (j.sorti && avant.joueurs.some(x => x.id === j.id && x.en_jeu && !x.parti && !avant.elimines.includes(x.equipe))) partirEnCorbeaux(j);
+  // Dernier départ de la manche : les résultats attendent que les corbeaux soient loin.
+  if (etat.etat === "fin" && avant?.etat === "jeu" && enEnvol.size) { finPanneau = Date.now() + 7000; setTimeout(() => etat && panneauSalle(), 7100); }
+  const jeSuisAssis = liste.some(j => j.id === etat.moi.id);
+  scene.placer(liste, jeSuisAssis ? etat.moi.id : liste[0]?.id);
+  const mort = etat.etat !== "attente" && (!jeSuisAssis || !vivant(moi()));
+  // Mort à l'instant : on reste assis le temps de voir les corbeaux partir, puis on s'élève.
+  if (mort && avant && !nouvelle && jeSuisAssis && vivantAvant(avant)) { finSiege = scene.temps + 4; setTimeout(() => { if (etat && etat.etat !== "attente" && !vivant(moi())) scene.vue("corbeau"); }, 4100); }
+  else if (!mort || scene.temps > finSiege) scene.vue(mort ? "corbeau" : "siege");
+
+  if (avant && !nouvelle) jouerCoups(avant);
+  parole();
+  etiquettes(liste);
+  $("arreter").hidden = !(enManche && suisHote());
+  bandeau(); carte(); zoneAction(); carnet(); panneauSalle();
+  if (cible && !monTour()) fermerCible();
+}
+const vivantAvant = a => { const j = a.joueurs.find(x => x.id === etat.moi.id); return j?.en_jeu && !j.parti && !a.elimines.includes(j.equipe); };
+
+function partirEnCorbeaux(j) {
+  j.envol = true; enEnvol.add(j.id);
+  if (j.id !== etat.moi.id) scene.temoin(j.id, 5);
+  const pos = scene.position(j.id)?.clone().setY(1.4);
+  setTimeout(() => {
+    scene.envoler(j.id); enEnvol.delete(j.id);
+    const chezMoi = j.id === etat?.moi.id, opt = { pos: chezMoi ? undefined : pos };
+    sons.jouer("choc", { vol: 0.9 }); sons.jouer("corbeaux", { ...opt, vol: 1.2 });
+    for (let i = 0; i < 4; i++) { sons.jouer("ailes", { ...opt, vol: 0.8, delai: 0.2 + i * 0.55, vitesse: 1.3 + i * 0.15 }); sons.jouer(i % 2 ? "corbeau1" : "corbeau2", { ...opt, vol: 0.9, delai: 0.4 + i * 0.7, vitesse: 0.8 + i * 0.08 }); }
+    const c = etat?.cartes?.[j.equipe];
+    if (c && (membres(j.equipe)[0]?.id === j.id)) revelation(j.equipe, c);
+  }, 700);
+}
+function revelation(e, texte) {
+  const n = el("div", { class: "revelation" }, el("span", {}, etat.moi.equipe === e && etat.moi.en_jeu ? "Ton clan est tombé" : [Nom(e), enEquipes() ? " étaient" : " cachait"]), el("strong", { text: texte }));
+  $("revelations").replaceChildren(n);
+  document.body.classList.add("revele"); clearTimeout(revelation.t);
+  revelation.t = setTimeout(() => { n.remove(); document.body.classList.remove("revele"); }, 6500);
+}
+
+// Bulles et gestes : on compare les coups d'avant et d'après.
+function jouerCoups(avant) {
+  for (const k of etat.coups) {
+    if (!k.reponse || vus.has(k.id)) continue;
+    vus.add(k.id);
+    if (k.genre === "passe") continue;
+    const qui = k.repondant || membres(k.a).find(j => !j.parti)?.id;
+    if (!avant.coups.some(x => x.id === k.id)) bulle(k.joueur, question(k), 3.4, "question");
+    if (qui) {
+      bulle(qui, DIT[k.reponse], k.reponse === "juste" ? 1.6 : 4.6, k.reponse);
+      if (k.reponse === "oui" || k.reponse === "non" || k.reponse === "bof") scene.geste(qui, k.reponse);
+      if (k.reponse === "faux") scene.geste(qui, "non");
+    }
+  }
+}
+const question = k => k.genre === "clan" ? `«\u00a0${k.texte}\u00a0»` : `${k.texte} ?`;
+function bulle(id, texte, duree, genre) { bulles = bulles.filter(b => b.id !== id); bulles.push({ id, texte, genre, fin: scene.temps + duree }); etiquettes(assis()); }
+
+// Qui parle, qui on regarde.
+function parole() {
+  if (etat.etat !== "jeu") { scene.regarder(null); scene.attention(null); return; }
+  const c = etat.coup;
+  if (c) {
+    const ciblePers = membres(c.a).find(j => !j.parti)?.id;
+    scene.regarder(ciblePers, c.joueur); scene.attention(c.a === etat.moi.equipe ? c.joueur : ciblePers);
+    bulles = bulles.filter(b => b.id !== c.joueur); if (!onMeDemande()) bulles.push({ id: c.joueur, texte: question(c), genre: "question", coup: c.id });
+  } else { const p = membres(etat.trait).find(j => !j.parti)?.id; scene.regarder(p); scene.attention(p); }
+}
+
+// ---------- Étiquettes au-dessus des têtes ----------
+
+const plaques = new Map();
+function etiquettes(liste) {
+  const garde = new Set();
+  for (const j of liste) {
+    if (j.id === etat.moi.id && !j.sorti && !bulles.some(b => b.id === j.id)) continue;
+    garde.add(j.id);
+    let p = plaques.get(j.id);
+    if (!p) { p = el("div", { class: "plaque" }); p.style.opacity = 0; plaques.set(j.id, p); $("plaques").append(p); }
+    const b = bulles.find(x => x.id === j.id), parle = etat.etat === "jeu" && !j.sorti && (etat.coup ? etat.coup.a : etat.trait) === j.equipe;
+    const cle = [j.pseudo, b?.texte, b?.genre, parle, j.sorti, j.en_ligne, couleur(j.equipe)].join("|");
+    if (p.dataset.cle === cle) continue;
+    p.dataset.cle = cle; p.className = "plaque" + (parle ? " parle" : "") + (j.sorti ? " sorti" : "") + (j.en_ligne ? "" : " absent");
+    p.replaceChildren(...[b ? el("div", { class: "bulle " + b.genre, text: b.texte }) : null,
+      j.id === etat.moi.id && etat.etat === "jeu" && !j.sorti ? null : el("div", { class: "nom", style: couleur(j.equipe) ? `color:${couleur(j.equipe)}` : null, text: beauPseudo(j.pseudo) })].filter(Boolean));
+    p.large = p.offsetWidth / 2 + 8;
+  }
+  for (const [id, p] of plaques) if (!garde.has(id)) { p.remove(); plaques.delete(id); }
+}
+
+scene.chaqueImage(t => {
+  sons.ecouter(scene.camera);
+  const n = bulles.length;
+  bulles = bulles.filter(b => b.coup ? etat?.coup?.id === b.coup : b.fin > t);
+  if (n !== bulles.length && etat) etiquettes(assis());
+  for (const [id, p] of plaques) {
+    const e = scene.ecran(id);
+    if (!e || !e.devant && !e.moi || e.x < -15 || e.x > innerWidth + 15) { p.style.opacity = 0; continue; }
+    p.style.opacity = "";
+    // Ma propre bulle s'affiche en bas de l'écran, au-dessus de ma carte.
+    const x = e.moi && document.body.dataset.ecran === "jeu" ? innerWidth / 2 : Math.max(p.large, Math.min(innerWidth - p.large, e.x)), y = e.moi && !p.classList.contains("sorti") ? innerHeight * 0.62 : Math.max(120, e.y);
+    p.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+  }
+  if (etat?.etat === "jeu") {
+    const m = Date.now() + decalage, total = etat.duree * 1000;
+    if (etat.echeance) {
+      const r = Math.max(0, etat.echeance - m), k = Math.min(1, r / total);
+      $("meche").style.transform = `scaleX(${k})`; $("secondes").textContent = r < total + 500 ? Math.ceil(Math.min(r, total) / 1000) : "";
+      $("chrono").classList.toggle("urgent", r < 10000);
+    }
+    $("chrono").hidden = !etat.echeance;
+    const debut = etat.ordre.length, reste = debut - etat.elimines.length;
+    frayeurs.suivre(etat.code, m, etat.manche, debut > 2 ? Math.min(1, (debut - reste) / (debut - 2)) : Math.min(1, etat.coups.length / 14));
+  }
+});
+
+// ---------- Bandeau, carte, actions ----------
+
+function bandeau() {
+  const b = $("annonce");
+  $("chrono").hidden = etat.etat !== "jeu" || !etat.echeance;
+  if (etat.etat !== "jeu") { $("rappel").replaceChildren(); return b.replaceChildren(); }
+  const c = etat.coup, dernier = etat.coups.findLast(k => k.genre !== "passe" && k.reponse);
+  // La question reste lisible en haut même si celui qui la pose est hors champ ; ensuite, le dernier échange.
+  const rappel = c ? (onMeDemande() ? null : el("span", { class: "rappel vive", text: question(c) }))
+    : dernier ? el("span", { class: "rappel" }, Nom(dernier.a), ", ", question(dernier), " ", el("i", { class: dernier.reponse, text: DIT[dernier.reponse] === "…" ? (dernier.reponse === "juste" ? "Trouvé." : "Silence.") : DIT[dernier.reponse] })) : null;
+  $("rappel").replaceChildren(rappel || "");
+  if (monTour()) b.replaceChildren(el("strong", { text: "À toi." }), " Choisis quelqu'un autour du feu.");
+  else if (onMeDemande()) b.replaceChildren(camp(c.de, true), enEquipes() ? " t'interrogent." : " t'interroge.");
+  else if (!moi().en_jeu) b.replaceChildren("Tu joues à la prochaine manche.");
+  else if (etat.phase === "question") b.replaceChildren(camp(etat.trait, true), enEquipes() ? " cherchent une proie." : " cherche une proie.");
+  else b.replaceChildren(camp(c.de, true), enEquipes() ? " interrogent " : " interroge ", camp(c.a), ".");
+}
+
+function carte() {
+  const z = $("carte"), k = etat.moi.carte, sort = etat.etat === "jeu" && k && vivant(moi());
+  z.hidden = !sort;
+  if (!sort) { carteCle = ""; return; }
+  const cle = etat.manche + k.texte;
+  if (cle === carteCle) { if (!etat.moi.peut_changer) z.querySelector(".mini")?.remove(); return; }
+  carteOuverte = true;
+  carteCle = cle;
+  const b = el("button", { type: "button", class: "carte" + (carteOuverte ? " ouverte" : ""), "aria-label": "Ma carte de clan, toucher pour la retourner", onclick: () => { carteOuverte = !carteOuverte; b.classList.toggle("ouverte", carteOuverte); } },
+    el("span", { class: "dos" }), el("span", { class: "face" }, el("small", { text: enEquipes() ? "Votre clan" : "Ton clan" }), el("strong", { text: k.texte }), el("em", { text: k.exemples.join(", ") })));
+  z.replaceChildren(b, etat.moi.peut_changer ? el("button", { type: "button", class: "mini", text: "Connais pas, autre carte", onclick: e => agir("cl_changer_carte", {}, e.currentTarget) }) : "");
+}
+
+function zoneAction() {
+  const z = $("action"), c = etat.coup, cle = onMeDemande() ? "r" + c.id : "";
+  document.body.classList.toggle("interroge", !!cle);
+  if (cle === cleAction) return;
+  cleAction = cle; z.replaceChildren();
+  if (!cle) return;
+  sons.jouer("coeur", { vol: 0.5 });
+  const rep = (r, t) => el("button", { type: "button", class: "reponse " + r, text: t, onclick: e => { for (const x of z.querySelectorAll("button")) x.disabled = true; agir("cl_repondre", { p_reponse: r }).then(ok => { if (!ok) for (const x of z.querySelectorAll("button")) x.disabled = false; }); } });
+  z.append(el("div", { class: "interrogatoire" },
+    el("p", { class: "enonce" }, c.genre === "clan" ? "Ton clan, ce serait…" : "Dans ton clan ?"),
+    el("p", { class: "propose", text: c.texte }),
+    el("div", { class: "reponses" }, c.genre === "clan" ? [rep("juste", "C'est ça"), rep("faux", "Raté")] : [rep("oui", "Oui"), rep("non", "Non"), rep("bof", "Ça se discute")]),
+    c.genre === "clan" ? el("p", { class: "aveu", text: "Le silence vaut aveu." }) : null));
+}
+
+// Cliquer sur quelqu'un ouvre sa fiche : ce qu'on sait de son clan, et de quoi l'interroger.
+scene.peutCliquer(id => { const j = etat && etat.etat !== "attente" && parId(id); return !!j && monTour() && vivant(j) && j.equipe !== etat.moi.equipe; });
+scene.surClic(id => ouvrirCible(parId(id).equipe));
+function indices(e) {
+  const l = etat.coups.filter(k => k.a === e && k.genre !== "passe");
+  return l.length ? el("ul", { class: "indices" }, l.map(k => el("li", { class: k.genre + " " + (k.reponse || "attente") }, el("span", { text: k.genre === "clan" ? `«\u00a0${k.texte}\u00a0»` : k.texte }), el("i", { text: { oui: "oui", non: "non", bof: "bof", faux: "raté", juste: "trouvé", absent: "silence" }[k.reponse] || "…" }))))
+    : el("p", { class: "rien", text: "On ne sait encore rien." });
+}
+function ouvrirCible(e) {
+  cible = e; modeClan = false; dessinerCible();
+}
+function dessinerCible(texte = "") {
+  const champ = el("input", { class: "champ", maxlength: modeClan ? 80 : 40, value: texte, placeholder: modeClan ? "Les persos qui…" : "Nom d'un perso d'animé", autocomplete: "off", spellcheck: "false", "aria-label": modeClan ? "Nom du clan" : "Nom d'un perso" });
+  const onglet = (v, t) => el("button", { type: "button", class: "onglet" + (modeClan === v ? " actif" : ""), "aria-pressed": String(modeClan === v), text: t, onclick: () => { modeClan = v; dessinerCible(champ.value); } });
+  $("cible").replaceChildren(el("form", { class: "fiche", onsubmit: async ev => { ev.preventDefault(); const t = champ.value.trim(), a = cible; if (t && await agir("cl_demander", { p_a: a, p_texte: t, p_clan: modeClan }, ev.submitter)) fermerCible(); } },
+    el("header", {}, el("h2", { style: couleur(cible) ? `color:${couleur(cible)}` : null, text: Nom(cible) }), el("button", { type: "button", class: "fermer", text: "×", "aria-label": "Fermer", onclick: fermerCible })),
+    indices(cible), el("div", { class: "onglets" }, onglet(false, "Proposer un perso"), onglet(true, "Deviner le clan")),
+    el("div", { class: "ligne" }, champ, el("button", { class: "principal", text: modeClan ? "Accuser" : "Demander" }))));
+  document.body.classList.add("vise");
+  setTimeout(() => champ.focus(), 30);
+}
+function fermerCible() { cible = null; $("cible").replaceChildren(); document.body.classList.remove("vise"); }
+addEventListener("keydown", e => { if (e.key === "Escape") { fermerCible(); if (carnetOuvert) basculerCarnet(); } });
+
+// ---------- Carnet ----------
+
+const basculerCarnet = () => { carnetOuvert = !carnetOuvert; $("ouvre-carnet").setAttribute("aria-expanded", String(carnetOuvert)); carnet(); };
+$("ouvre-carnet").addEventListener("click", basculerCarnet);
+function carnet() {
+  if (!etat) return;
+  const z = $("carnet"); $("ouvre-carnet").hidden = etat.etat === "attente"; z.hidden = !carnetOuvert || etat.etat === "attente";
+  if (z.hidden) return;
+  const h = z.scrollTop;
+  z.replaceChildren(...etat.ordre.map(e => el("section", { class: elimine(e) ? "tombee" : "" }, el("h3", {}, monTour() && e !== etat.moi.equipe && !elimine(e) ? el("button", { type: "button", style: couleur(e) ? `color:${couleur(e)}` : null, text: Nom(e), onclick: () => { basculerCarnet(); ouvrirCible(e); } }) : el("span", { style: couleur(e) ? `color:${couleur(e)}` : null, text: Nom(e) })), etat.cartes?.[e] ? el("p", { class: "verite", text: etat.cartes[e] }) : null, indices(e))));
+  z.scrollTop = h;
+}
+
+// ---------- Salle d'attente et fin de manche ----------
+
+let aExclure = null;
+function panneauSalle() {
+  const z = $("panneau");
+  // À la fin on laisse d'abord partir les corbeaux et lire le clan tombé.
+  if (etat.etat === "jeu" || etat.etat === "fin" && Date.now() < finPanneau) { clePanneau = ""; scene.decaler(0); return z.replaceChildren(); }
+  scene.decaler(190);
+  const m = moi(), cle = JSON.stringify([etat.etat, etat.manche, etat.mode, etat.nb_equipes, etat.duree, etat.paquets, etat.hote, etat.gagnant, etat.cartes, etat.joueurs.map(j => [j.id, j.equipe, j.score, j.parti, j.en_ligne])]);
+  if (cle === clePanneau) return;
+  clePanneau = cle; if (m) avatar = m.avatar;
+  const hote = suisHote(), presents = etat.joueurs.filter(j => !j.parti);
+  const regler = o => agir("cl_regler", { p_mode: etat.mode, p_equipes: etat.nb_equipes, p_paquets: etat.paquets, p_duree: etat.duree, ...o });
+  const choix = (nom, liste, val, f) => el("div", { class: "reglage" }, el("span", { text: nom }), el("div", { class: "segments" }, liste.map(([v, t]) => el("button", { type: "button", class: "segment" + (v === val ? " actif" : ""), "aria-pressed": String(v === val), text: t, onclick: () => v !== val && f(v) }))));
+  const tete = j => el("li", { class: j.en_ligne ? "" : "absent" }, el("span", { text: beauPseudo(j.pseudo) }), j.id === etat.hote ? el("i", { text: "hôte" }) : null, j.score ? el("b", { text: j.score }) : null,
+    hote && j.id !== m?.id ? el("button", { type: "button", class: "chasser", "aria-label": "Exclure " + j.pseudo, text: j.id === aExclure ? "exclure ?" : "×", onclick: e => { if (aExclure === j.id) { aExclure = null; return agir("cl_exclure", { p_joueur: j.id }, e.currentTarget); } aExclure = j.id; clePanneau = ""; panneauSalle(); clearTimeout(panneauSalle.x); panneauSalle.x = setTimeout(() => { aExclure = null; if (etat) { clePanneau = ""; panneauSalle(); } }, 3000); } }) : null);
+  const liste = !enEquipes() ? el("ul", { class: "presents" }, presents.map(tete)) : el("div", { class: "equipes" }, Array.from({ length: etat.nb_equipes }, (_, i) => i + 1).map(e => el("div", { class: "equipe", style: `--c:${COULEURS[e]}` },
+    el("button", { type: "button", class: "rejoins", disabled: m?.equipe === e || etat.etat !== "attente", text: EQUIPES[e], onclick: ev => agir("cl_equipe", { p_equipe: e }, ev.currentTarget) }), el("ul", { class: "presents" }, presents.filter(j => j.equipe === e).map(tete)))));
+  const camps = enEquipes() ? new Set(presents.map(j => j.equipe)).size : presents.length;
+  const fin = etat.etat === "fin" ? el("div", { class: "fin" },
+    el("h2", {}, etat.gagnant ? [Nom(etat.gagnant), enEquipes() ? " survivent." : " survit."] : "Le feu s'éteint."),
+    el("ul", { class: "clans-reveles" }, etat.ordre.map(e => el("li", { class: e === etat.gagnant ? "gagnant" : "" }, el("span", { style: couleur(e) ? `color:${couleur(e)}` : null, text: Nom(e) }), el("strong", { text: etat.cartes?.[e] || "?" }))))) : null;
+  const h = z.querySelector(".corps")?.scrollTop || 0;
+  z.replaceChildren(el("div", { class: "salle" }, el("div", { class: "corps" }, fin,
+    el("div", { class: "invitation" }, el("div", {}, el("small", { text: "Salle" }), el("strong", { text: etat.code })), el("button", { type: "button", class: "secondaire", text: "Copier le lien", onclick: async () => { try { await navigator.clipboard.writeText(lien(etat.code)); toast("Lien copié."); } catch { toast(lien(etat.code)); } } })),
+    liste,
+    etat.etat === "attente" ? choixPerso(() => { clearTimeout(panneauSalle.t); panneauSalle.t = setTimeout(() => agir("cl_avatar", { p_avatar: avatar }), 250); }) : null,
+    hote && etat.etat === "attente" ? el("div", { class: "reglages" },
+      choix("Camps", [["solo", "Chacun pour soi"], ["equipes", "Équipes"]], etat.mode, v => regler({ p_mode: v })),
+      enEquipes() ? choix("Nombre", [2, 3, 4, 5].map(n => [n, n]), etat.nb_equipes, v => regler({ p_equipes: v })) : null,
+      choix("Chrono", [[30, "30 s"], [45, "45 s"], [60, "60 s"], [90, "90 s"], [0, "Sans"]], etat.duree, v => regler({ p_duree: v })),
+      el("div", { class: "reglage" }, el("span", { text: "Cartes" }), el("div", { class: "segments" }, etat.paquets_dispo.map(p => { const on = etat.paquets.includes(p.paquet); return el("button", { type: "button", class: "segment" + (on ? " actif" : ""), "aria-pressed": String(on), onclick: () => { const l = on ? etat.paquets.filter(x => x !== p.paquet) : [...etat.paquets, p.paquet]; if (l.length) regler({ p_paquets: l }); else toast(ERREURS.aucune_carte); } }, PAQUETS[p.paquet] || p.paquet); }))),
+      enEquipes() ? el("button", { type: "button", class: "lien", text: "Mélanger les équipes", onclick: e => agir("cl_melanger", {}, e.currentTarget) }) : null)
+      : hote ? null : el("p", { class: "attend" }, "On attend ", el("b", { text: beauPseudo(parId(etat.hote)?.pseudo || "l'hôte") }), "."),
+    TEST ? el("button", { type: "button", class: "lien", text: "Ouvrir un joueur de plus", onclick: () => open(lien(etat.code), "_blank", "noopener") }) : null),
+    hote ? el("button", { type: "button", class: "principal lancer", disabled: camps < 2, text: camps < 2 ? (enEquipes() ? "Il faut deux équipes" : "Il faut être deux") : etat.etat === "fin" ? "Nouvelle manche" : "Distribuer les cartes", onclick: e => agir("cl_lancer", {}, e.currentTarget) }) : null,
+    hote && etat.etat === "fin" ? el("button", { type: "button", class: "lien", text: "Changer les réglages", onclick: e => regler({}) }) : null));
+  z.querySelector(".corps").scrollTop = h;
+}
+
+$("arreter").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Vraiment ?"; setTimeout(() => { delete b.dataset.sur; b.textContent = "Arrêter"; }, 3000); return; }
+  agir("cl_arreter", {}, b);
+});
+$("quitter").addEventListener("click", async e => {
+  const b = e.currentTarget;
+  if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = "Vraiment ?"; setTimeout(() => { delete b.dataset.sur; b.textContent = "Quitter"; }, 3000); return; }
+  actif = false; try { await rpc("cl_quitter", { p_code: code, p_jeton: jeton }); } catch {}
+  garder(code, null); location.href = BASE + (TEST ? "?test" : "");
+});
+
+if (TEST) window.CLANS = { scene, frayeurs, sons, etat: () => etat };
+if (!sb) toast("Connexion à la base impossible. Recharge la page.");
+if (code && jeton) demarrer(); else accueil();

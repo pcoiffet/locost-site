@@ -2,57 +2,53 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>Le jeu des clans · Locost</title>
-    <meta name="description" content="Le jeu des clans : chaque équipe a un clan d'animés secret, on propose des persos et on devine le clan d'en face." />
-    <meta name="theme-color" content="#fff4ea" />
+    <meta name="description" content="Autour d'un feu de camp, chacun cache un clan de persos d'animés. Interroge, devine, et finis dernier en vie." />
+    <meta name="theme-color" content="#05070b" />
     <meta name="robots" content="noindex" />
-    <!-- Même univers que l'Undercover (clair et joyeux, sans css/locost.css) : on réutilise sa feuille et ses bonshommes. -->
-    <link rel="stylesheet" href="/undercover/undercover.css?v=11" />
+    <!-- Univers à part (demande de Paul, 29/12/2026) : forêt lugubre en 3D, sans css/locost.css. -->
+    <link rel="preload" href="/clans/polices/im-fell-english.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/clans/clans.css?v=1" />
-    <script>
-      // Night mode: same saved choice as the Undercover, else the device setting. Set before paint.
-      (function () {
-        var t = localStorage.getItem("uc-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "nuit" : "jour");
-        document.documentElement.dataset.theme = t;
-      })();
+    <script type="importmap">
+      { "imports": {
+        "three": "/clans/lib/three.module.min.js",
+        "three/addons/": "/clans/lib/addons/",
+        "clans/scene": "/clans/js/scene.js?v=1",
+        "clans/corbeaux": "/clans/js/corbeaux.js?v=1",
+        "clans/rodeur": "/clans/js/rodeur.js?v=1",
+        "clans/sons": "/clans/js/sons.js?v=1",
+        "clans/frayeurs": "/clans/js/frayeurs.js?v=1"
+      } }
     </script>
   </head>
-  <body>
-    <div class="ciel" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-
-    <header class="haut">
-      <a class="hub" href="/">&larr; locost</a>
-      <span class="haut-droite" id="barre-droite"></span>
-      <span class="reseau" id="etat-ligne" title="connexion"></span>
-      <button class="theme" id="theme" type="button"></button>
+  <body data-ecran="charge">
+    <div id="scene" aria-hidden="true"></div>
+    <div id="plaques"></div>
+    <header class="barre">
+      <a href="/">locost</a>
+      <span class="outils">
+        <button id="ouvre-carnet" type="button" aria-expanded="false" hidden>Carnet</button>
+        <button id="son" type="button">Son</button>
+      </span>
     </header>
-
-    <main class="uc" id="app">
-      <noscript><p class="note">Il faut JavaScript pour jouer.</p></noscript>
+    <main>
+      <div id="panneau"></div>
+      <div id="jeu" hidden>
+        <div class="haut"><p id="annonce" aria-live="polite"></p><div id="chrono" hidden><span class="piste"><span id="meche"></span></span><b id="secondes"></b></div><p id="rappel"></p></div>
+        <div id="revelations" aria-live="assertive"></div>
+        <aside id="carnet" hidden></aside>
+        <div id="cible"></div>
+        <div id="action"></div>
+        <div id="carte" hidden></div>
+        <div class="bas"><button id="quitter" type="button">Quitter</button><button id="arreter" type="button" hidden>Arrêter</button></div>
+      </div>
     </main>
-
+    <div id="toast" role="status"></div>
+    <div id="charge"><p>Le jeu des clans</p><span><i id="jauge"></i></span></div>
+    <noscript>Il faut JavaScript pour jouer.</noscript>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
-    <script src="/undercover/avatars.js?v=10"></script>
-    <script src="/clans/clans.js?v=1"></script>
-    <script>
-      (function () {
-        var b = document.getElementById("theme"), meta = document.querySelector('meta[name="theme-color"]');
-        function maj() {
-          var nuit = document.documentElement.dataset.theme === "nuit";
-          b.textContent = nuit ? "☀️" : "🌙";
-          b.setAttribute("aria-label", nuit ? "Mode jour" : "Mode nuit");
-          meta.content = nuit ? "#16132a" : "#fff4ea";
-        }
-        b.addEventListener("click", function () {
-          var t = document.documentElement.dataset.theme === "nuit" ? "jour" : "nuit";
-          document.documentElement.dataset.theme = t;
-          localStorage.setItem("uc-theme", t);
-          maj();
-        });
-        maj();
-      })();
-    </script>
+    <script type="module" src="/clans/js/jeu.js?v=1"></script>
   </body>
 </html>
