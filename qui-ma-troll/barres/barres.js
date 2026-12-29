@@ -294,7 +294,7 @@ $("valider").addEventListener("click", () => {
 $("fermer").addEventListener("click", () => { if ($("client").dataset.vue === "accueil") location.href = RACINE; else accueil(); });
 for (const b of document.querySelectorAll("[data-onglet]")) b.addEventListener("click", () => onglet(b.dataset.onglet));
 addEventListener("resize", () => { if (g && !$("graphiques").hidden) placer(); });
-function accueil() { g = null; cle = ""; $("issue").textContent = "Barres de dégâts"; infos("Dix games classées du groupe"); if (GROUPE.length) amis(false); montrer("accueil"); classement(); }
+function accueil() { g = null; cle = ""; $("issue").textContent = "Dégâts dégâts"; infos("Dix games classées du groupe"); if (GROUPE.length) amis(false); montrer("accueil"); classement(); }
 
 accueil();
 fetch(RACINE + "barres/games.json?v=2").then(r => r.json()).then(d => {
