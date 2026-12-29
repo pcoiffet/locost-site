@@ -23,7 +23,7 @@
   }
 
   // --- 1. Password ---
-  async function ouvrir(message = 'régie ouverte.') {
+  async function ouvrir(message = 'Régie ouverte.') {
     try {
       const data = await api('GET');
       localStorage.setItem('stud-mdp', mdp);
@@ -33,7 +33,7 @@
       afficher(data.prods || []);
     } catch (e) {
       if (e.status === 401) localStorage.removeItem('stud-mdp');
-      dire(e.status === 401 ? 'mot de passe refusé.' : e.message, true);
+      dire(e.status === 401 ? 'Mot de passe refusé.' : e.message, true);
       acces.hidden = false;
     }
   }
@@ -54,8 +54,8 @@
       label.classList.toggle('plein', Boolean(f));
     });
   };
-  choixFichier(depot.fichier, 'choisir un mp3');
-  choixFichier(depot.pochette, 'pochette (optionnel)');
+  choixFichier(depot.fichier, 'Choisir un mp3');
+  choixFichier(depot.pochette, 'Pochette (optionnel)');
   depot.date.value = new Date().toISOString().slice(0, 10);
 
   depot.fichier.addEventListener('change', () => {
@@ -83,7 +83,7 @@
     const barre = $('i', progres);
     bouton.disabled = true;
     progres.hidden = false;
-    dire('transmission de la bande…');
+    dire('Envoi en cours…');
 
     // XHR rather than fetch: it reports upload progress
     const xhr = new XMLHttpRequest();
@@ -100,11 +100,11 @@
       depot.reset();
       depot.date.value = new Date().toISOString().slice(0, 10);
       depot.querySelectorAll('.regie-fichier').forEach((l) => l.classList.remove('plein'));
-      depot.querySelectorAll('.regie-fichier-nom')[0].textContent = 'choisir un mp3';
-      depot.querySelectorAll('.regie-fichier-nom')[1].textContent = 'pochette (optionnel)';
+      depot.querySelectorAll('.regie-fichier-nom')[0].textContent = 'Choisir un mp3';
+      depot.querySelectorAll('.regie-fichier-nom')[1].textContent = 'Pochette (optionnel)';
       ouvrir(`« ${data.prod.titre} » est en ligne.`);
     };
-    xhr.onerror = () => { bouton.disabled = false; progres.hidden = true; dire('connexion perdue pendant l\'envoi.', true); };
+    xhr.onerror = () => { bouton.disabled = false; progres.hidden = true; dire('Connexion perdue pendant l\'envoi.', true); };
     xhr.send(new FormData(depot));
   });
 
@@ -113,7 +113,7 @@
     const liste = $('.regie-liste');
     liste.textContent = '';
     prods.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    if (!prods.length) liste.innerHTML = '<li><p class="stud-etat">rien en rayon.</p></li>';
+    if (!prods.length) liste.innerHTML = '<li><p class="stud-etat">Aucune prod en ligne.</p></li>';
     prods.forEach((p) => {
       const li = document.createElement('li');
       li.innerHTML = `

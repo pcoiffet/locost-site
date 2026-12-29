@@ -1,8 +1,6 @@
 // Le Stud: reads tracks.json, renders the list and drives a single <audio> element.
 // Listen-only: no download link, no context menu on the player, no preload.
 (() => {
-  lancerBruit(document.querySelector('.fond .bruit'), { echelle: 4, intervalle: 110, dechirures: 0.05 });
-
   const $ = (s) => document.querySelector(s);
   const audio = $('.stud-audio');
   const liste = $('.stud-liste');
@@ -16,7 +14,7 @@
 
   // --- Small helpers ---
   const fmt = (s) => {
-    if (!isFinite(s)) return '--:--';
+    if (!isFinite(s)) return '–:––';
     s = Math.floor(s);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
@@ -42,13 +40,13 @@
       afficher();
     })
     .catch(() => {
-      etat.textContent = 'bandes illisibles (tracks.json introuvable ou mal formé).';
+      etat.textContent = 'Impossible de charger les prods. Réessaie dans un instant.';
       etat.classList.add('erreur');
     });
 
   function afficher() {
     $('.stud-compte').textContent = `${prods.length} prod${prods.length > 1 ? 's' : ''}`;
-    etat.textContent = prods.length ? 'sélectionnez une bande.' : 'aucune bande pour le moment.';
+    etat.textContent = prods.length ? '' : 'Aucune prod pour le moment.';
     prods.forEach((p, i) => {
       const li = el('li');
       const b = el('button', 'prod');
@@ -57,7 +55,7 @@
 
       const vignette = el('span', 'prod-vignette');
       if (p.pochette) vignette.style.backgroundImage = `url("/${p.pochette.replace(/^\//, '')}")`;
-      else vignette.append(el('span', 'prod-num', String(prods.length - i).padStart(2, '0')));
+      else vignette.append(el('span', 'prod-num', String(prods.length - i)));
       const vu = el('span', 'vu');
       vu.append(el('i'), el('i'), el('i'));
       vignette.append(vu);
@@ -93,11 +91,10 @@
     document.getElementById(idDe(p)).classList.add('active');
     $('.lecteur-titre').textContent = p.titre;
     $('.t-cours').textContent = '0:00';
-    $('.t-total').textContent = p.duree || '--:--';
+    $('.t-total').textContent = p.duree || '–:––';
     majBarre(0);
     lecteur.hidden = false;
-    document.body.classList.add('avec-lecteur');
-    history.replaceState(null, '', '#' + idDe(p));
+        history.replaceState(null, '', '#' + idDe(p));
     majMediaSession(p);
     if (lire) audio.play().catch(() => {});
   }
@@ -113,8 +110,8 @@
     barre.style.setProperty('--p', `${ratio * 100}%`);
   }
 
-  audio.addEventListener('play', () => { document.body.classList.add('lecture'); btnLire.innerHTML = '&#10074;&#10074;'; btnLire.setAttribute('aria-label', 'Pause'); });
-  audio.addEventListener('pause', () => { document.body.classList.remove('lecture'); btnLire.innerHTML = '&#9654;'; btnLire.setAttribute('aria-label', 'Lecture'); });
+  audio.addEventListener('play', () => { document.body.classList.add('lecture'); btnLire.setAttribute('aria-label', 'Pause'); });
+  audio.addEventListener('pause', () => { document.body.classList.remove('lecture'); btnLire.setAttribute('aria-label', 'Lecture'); });
   audio.addEventListener('loadedmetadata', () => { $('.t-total').textContent = fmt(audio.duration); });
   audio.addEventListener('timeupdate', () => {
     if (glisse || !audio.duration) return;
@@ -123,7 +120,7 @@
   });
   audio.addEventListener('ended', suivante);
   audio.addEventListener('error', () => {
-    if (courant >= 0) { etat.textContent = `bande « ${prods[courant].titre} » illisible.`; etat.classList.add('erreur'); }
+    if (courant >= 0) { etat.textContent = `Lecture impossible pour « ${prods[courant].titre} ».`; etat.classList.add('erreur'); }
   });
 
   barre.addEventListener('input', () => {

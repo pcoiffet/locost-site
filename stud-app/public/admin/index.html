@@ -4,35 +4,41 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Régie · Le Stud</title>
-    <meta name="theme-color" content="#000000" />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="stylesheet" href="/locost.css?v=1" />
-    <link rel="stylesheet" href="/stud.css?v=1" />
-    <link rel="stylesheet" href="/admin/admin.css?v=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/locost.png" />
+    <link rel="stylesheet" href="/stud.css?v=2" />
+    <link rel="stylesheet" href="/admin/admin.css?v=2" />
   </head>
   <body class="stud regie">
-    <header class="barre">
-      <span class="point">régie</span>
-      <a class="regie-lien" href="/">écouter le stud</a>
+    <header class="tete">
+      <a class="tete-logo" href="/" aria-label="Écouter le Stud">
+        <picture>
+          <source srcset="/locost-noir.png" media="(prefers-color-scheme: dark)" />
+          <img src="/locost.png" alt="Locost" width="574" height="383" />
+        </picture>
+      </a>
+      <h1>Régie</h1>
+      <p class="tete-sous">Le Stud · <a class="regie-lien" href="/">écouter</a></p>
     </header>
 
     <main class="stud-wrap">
-      <div class="eyebrow">Le Stud · accès régie</div>
-      <h1 class="glitch" data-text="Régie">Régie</h1>
-      <p class="stud-etat" role="status">identification requise.</p>
+      <p class="stud-etat" role="status">Mot de passe requis.</p>
 
       <!-- 1. Password -->
       <form class="regie-acces" autocomplete="on">
-        <input class="boot-mdp" name="mdp" type="password" placeholder="mot de passe" aria-label="Mot de passe" autocomplete="current-password" />
-        <button class="boot-entrer" type="submit">Entrer</button>
+        <input name="mdp" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autocomplete="current-password" />
+        <button class="regie-bouton" type="submit">Entrer</button>
       </form>
 
       <!-- 2. New prod -->
       <form class="regie-depot" hidden>
-        <h2 class="regie-titre">Nouvelle bande</h2>
+        <h2 class="regie-titre">Nouvelle prod</h2>
         <label class="regie-fichier">
           <input name="fichier" type="file" accept=".mp3,audio/mpeg" required />
-          <span class="regie-fichier-nom">choisir un mp3</span>
+          <span class="regie-fichier-nom">Choisir un mp3</span>
         </label>
         <label>Titre <input name="titre" type="text" maxlength="120" required /></label>
         <div class="regie-ligne">
@@ -43,20 +49,20 @@
         <label>Note <input name="note" type="text" maxlength="200" placeholder="optionnel" /></label>
         <label class="regie-fichier petit">
           <input name="pochette" type="file" accept="image/jpeg,image/png,image/webp" />
-          <span class="regie-fichier-nom">pochette (optionnel)</span>
+          <span class="regie-fichier-nom">Pochette (optionnel)</span>
         </label>
         <input name="duree" type="hidden" />
         <div class="regie-progres" hidden><i></i></div>
-        <button class="boot-entrer" type="submit">Déposer</button>
+        <button class="regie-bouton" type="submit">Déposer</button>
       </form>
 
       <!-- 3. Existing prods -->
       <section class="regie-stock" hidden>
-        <h2 class="regie-titre">En rayon</h2>
+        <h2 class="regie-titre">En ligne</h2>
         <ol class="regie-liste"></ol>
       </section>
     </main>
 
-    <script src="/admin/admin.js?v=1"></script>
+    <script src="/admin/admin.js?v=2"></script>
   </body>
 </html>
