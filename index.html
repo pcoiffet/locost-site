@@ -4,64 +4,61 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Locost</title>
-    <meta name="description" content="Locost : expériences immersives, jeux et rapports entre amis." />
-    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Locost : jeux, rapports et musique entre amis." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/assets/images/locost.png" />
     <script>
-      // Écran de démarrage (avec mot de passe) une fois par session seulement
+      // Keypad is shown once per browser session
       document.documentElement.classList.add('js');
-      try { if (sessionStorage.getItem('locost-boot')) document.documentElement.classList.add('sans-boot'); } catch (e) {}
+      try { if (sessionStorage.getItem('locost-code')) document.documentElement.classList.add('ouvert'); } catch (e) {}
     </script>
-    <link rel="stylesheet" href="/css/locost.css?v=7" />
+    <link rel="stylesheet" href="/css/hub.css?v=2" />
   </head>
   <body>
-    <div class="boot" role="dialog" aria-label="Connexion">
-      <canvas class="bruit boot-bruit" aria-hidden="true"></canvas>
-      <div class="filigrane" style="background-image: url('/assets/images/locost-gris.png')" aria-hidden="true"></div>
-      <div class="boot-console">
-        <div class="boot-attente" role="status">
-          <span class="roue" aria-hidden="true"></span>
-          <span>chargement</span>
-        </div>
-        <form class="boot-acces" autocomplete="off">
-          <input class="boot-mdp" id="boot-mdp" type="password" placeholder="mot de passe" aria-label="Mot de passe" autocapitalize="off" spellcheck="false" />
-          <button class="boot-entrer" type="submit" aria-live="polite">Entrer</button>
-        </form>
+    <section class="code" aria-label="Code d'accès">
+      <picture>
+        <source srcset="/assets/images/locost-noir.png" media="(prefers-color-scheme: dark)" />
+        <img class="code-logo" src="/assets/images/locost.png" alt="Locost" width="574" height="383" />
+      </picture>
+      <p class="code-titre">Saisir le code</p>
+      <div class="points" aria-live="polite">
+        <span></span><span></span><span></span><span></span>
       </div>
-    </div>
+      <div class="pave">
+        <button type="button" data-chiffre="1">1</button>
+        <button type="button" data-chiffre="2">2</button>
+        <button type="button" data-chiffre="3">3</button>
+        <button type="button" data-chiffre="4">4</button>
+        <button type="button" data-chiffre="5">5</button>
+        <button type="button" data-chiffre="6">6</button>
+        <button type="button" data-chiffre="7">7</button>
+        <button type="button" data-chiffre="8">8</button>
+        <button type="button" data-chiffre="9">9</button>
+        <span></span>
+        <button type="button" data-chiffre="0">0</button>
+        <button type="button" class="effacer" aria-label="Effacer">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M8.5 5H20v14H8.5L3 12z M11.5 9.5l5 5 M16.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </section>
 
-    <div class="fond" aria-hidden="true">
-      <canvas class="bruit"></canvas>
-      <div class="filigrane" style="background-image: url('/assets/images/locost-gris.png')"></div>
-    </div>
-
-    <div class="visage" aria-hidden="true" style="background-image: url('/assets/images/locost.png')"></div>
-
-    <header class="barre">
-      <span class="point">connexion</span>
-      <span><span class="connectes">3</span> connectés</span>
-    </header>
-
-    <main class="wrap">
-      <h1 class="glitch" data-text="Liste des apps">Liste des apps</h1>
-      <p
-        class="terminal"
-        data-lines="Connexion établie.|Six apps détectées.|Sélectionnez une app pour continuer."
-      ></p>
-
-      <nav class="boutons" aria-label="Apps">
-        <a class="bouton" href="/jeu/">P.R.O.T.O.C.O.L.E</a>
-        <a class="bouton" href="/qui-ma-troll/">Qui m'a troll ?</a>
-        <a class="bouton" href="/stud/">Le Stud</a>
-        <a class="bouton" href="/politiks/">Politiks</a>
-        <a class="bouton" href="/jeux/">Jeux</a>
-        <span class="bouton censure" aria-label="App censurée, bientôt disponible">
-          <span class="masque" aria-hidden="true">██████████</span>
-        </span>
+    <main class="hub">
+      <picture>
+        <source srcset="/assets/images/locost-noir.png" media="(prefers-color-scheme: dark)" />
+        <img class="hub-logo" src="/assets/images/locost.png" alt="Locost" width="574" height="383" />
+      </picture>
+      <nav class="menu" aria-label="Menu">
+        <a href="/qui-ma-troll/">Qui m'a troll ?</a>
+        <a href="/stud/">Le Stud</a>
+        <a href="/jeux/">Jeux</a>
+        <a href="/politiks/">Politiks</a>
       </nav>
     </main>
-    <script src="/js/bruit.js?v=7"></script>
-    <script src="/js/terminal.js?v=7"></script>
-    <script src="/js/boot.js?v=7"></script>
-    <script src="/js/accueil.js?v=7"></script>
+
+    <script src="/js/hub.js?v=1"></script>
   </body>
 </html>
