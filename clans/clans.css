@@ -1,0 +1,86 @@
+/* Le jeu des clans : complète la feuille de l'Undercover (même univers clair et joyeux). */
+
+:root { --eq1: #ff6b5a; --eq1-pale: #fff0ec; --eq2: #7c5cff; --eq2-pale: #f1edff; --eq3: #22b07d; --eq3-pale: #e3f8ef; --eq4: #f0a500; --eq4-pale: #fff3cf; }
+:root[data-theme="nuit"] { --eq1-pale: #3a2034; --eq2-pale: #2a2352; --eq3-pale: #173a32; --eq4-pale: #3b3220; --eq4: #ffc53d; }
+
+.logo-clans span:first-child { display: block; font-size: 0.42em; letter-spacing: 0; color: var(--doux); margin-bottom: 6px; }
+.logo-clans span:last-child { background: var(--violet); box-shadow: 0 5px 0 var(--violet-fonce); transform: rotate(-3deg); }
+
+/* Pastilles d'équipe */
+.eq { display: inline-block; padding: 1px 10px; border-radius: 999px; font-weight: 800; color: #fff; white-space: nowrap; }
+.eq.petite { padding: 0 8px; font-size: 0.85em; }
+.eq1 { background: var(--eq1); } .eq2 { background: var(--eq2); } .eq3 { background: var(--eq3); } .eq4 { background: var(--eq4); color: #2b2440; }
+.eq-bord1 { --eq: var(--eq1); --eq-pale: var(--eq1-pale); } .eq-bord2 { --eq: var(--eq2); --eq-pale: var(--eq2-pale); }
+.eq-bord3 { --eq: var(--eq3); --eq-pale: var(--eq3-pale); } .eq-bord4 { --eq: var(--eq4); --eq-pale: var(--eq4-pale); }
+.eq-haut1 { border-top: 8px solid var(--eq1); } .eq-haut2 { border-top: 8px solid var(--eq2); }
+.eq-haut3 { border-top: 8px solid var(--eq3); } .eq-haut4 { border-top: 8px solid var(--eq4); }
+.eq-fond1 { background: var(--eq1-pale); } .eq-fond2 { background: var(--eq2-pale); } .eq-fond3 { background: var(--eq3-pale); } .eq-fond4 { background: var(--eq4-pale); }
+
+/* Carte du clan : le dos prend la couleur de l'équipe, la face porte un texte plus long qu'un mot */
+.carte-clan { min-height: 190px; }
+.carte-clan .dos { background: var(--eq); }
+.carte-clan .face { border-top-color: var(--eq); }
+.carte-clan .clan { font-size: clamp(1.3rem, 6vw, 1.7rem); font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; max-width: 24ch; }
+.exemples { color: var(--doux); font-size: 0.82rem; font-weight: 600; max-width: 38ch; }
+
+/* Choix des équipes */
+.equipes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.equipe { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 2px solid var(--ligne); border-radius: 20px; background: var(--creme); text-align: left; transition: transform 0.12s, border-color 0.12s; }
+.equipe:hover { transform: translateY(-2px); border-color: var(--eq); }
+.equipe.mienne { border-color: var(--eq); background: var(--eq-pale); cursor: default; }
+.equipe-tetes { display: flex; flex-wrap: wrap; gap: 2px; min-height: 26px; align-items: center; }
+
+/* Notre tour */
+.onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--creme); border: 2px solid var(--ligne); }
+.onglet { padding: 9px 6px; border: 0; border-radius: 12px; background: none; font-weight: 800; font-size: 0.88rem; color: var(--doux); }
+.onglet.actif { background: var(--carte); color: var(--encre); box-shadow: 0 2px 0 var(--ligne); }
+.choix-cible { display: flex; flex-direction: column; gap: 6px; }
+.paquet.eq-choix.actif { color: #fff; border-color: transparent; }
+.paquet.eq-choix:not(.actif) { background: var(--carte); }
+.paquet.eq1.actif { background: var(--eq1); } .paquet.eq2.actif { background: var(--eq2); }
+.paquet.eq3.actif { background: var(--eq3); } .paquet.eq4.actif { background: var(--eq4); color: #2b2440; }
+.paquet.eq-choix:not(.actif) { color: var(--doux); }
+
+/* On nous interroge */
+.question { font-size: 1.6rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.question b { font-weight: 900; }
+.verdict .question { font-size: 1.3rem; }
+.reps { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
+.rep { padding: 14px 8px; border: 0; border-radius: 16px; color: #fff; font-weight: 900; font-size: 1rem; transition: transform 0.08s, box-shadow 0.08s; }
+.rep.oui { background: var(--menthe); box-shadow: 0 5px 0 #16865e; }
+.rep.non { background: var(--corail); box-shadow: 0 5px 0 var(--corail-fonce); }
+.rep.bof { background: var(--soleil); color: #2b2440; box-shadow: 0 5px 0 #d9a21c; }
+.rep:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+.rep:disabled { opacity: 0.5; }
+.spectateur { line-height: 1.6; }
+.au-micro { flex-wrap: wrap; }
+
+/* Carnet d'enquête */
+.fiche { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+.fiche-titre { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 800; }
+.fiche-carte { flex-basis: 100%; }
+.indices { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.indice { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-radius: 14px; background: var(--creme); font-weight: 700; font-size: 0.9rem; overflow-wrap: anywhere; }
+.indice-rep { padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; background: var(--carte); color: var(--doux); }
+.indice.oui { background: var(--menthe-pale); } .indice.oui .indice-rep { background: var(--menthe); color: #fff; }
+.indice.non { background: var(--corail-pale); } .indice.non .indice-rep { background: var(--corail); color: #fff; }
+.indice.bof { background: var(--soleil-pale); } .indice.bof .indice-rep { background: var(--soleil); color: #2b2440; }
+.indice.attente { border: 2px dashed var(--ligne); }
+.indice.genre-clan { flex-basis: 100%; }
+.indice.genre-clan.faux .indice-texte { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--doux); }
+.indice.genre-clan.faux { background: var(--creme); } .indice.genre-clan.faux .indice-rep { background: var(--sombre); color: #fff; }
+.indice.genre-clan.juste { background: var(--menthe-pale); } .indice.genre-clan.juste .indice-rep { background: var(--menthe); color: #fff; }
+.tag-clan { padding: 0 6px; border-radius: 6px; background: var(--sombre); color: #fff; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Table par équipes */
+.groupe { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 24px; border: 2px dashed transparent; transition: border-color 0.2s; }
+.groupe.a-la-main { border-color: var(--violet); }
+.groupe-titre { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.groupe .joueurs { gap: 8px; }
+
+/* Fin */
+.cartes-fin { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; text-align: left; }
+.cartes-fin b { font-size: 1rem; line-height: 1.25; }
+.rappel { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: var(--creme); border: 2px dashed var(--ligne); }
+.rappel b { font-size: 0.98rem; }
+.scores li .avatar { flex: none; }
