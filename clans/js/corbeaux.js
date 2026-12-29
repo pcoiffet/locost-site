@@ -80,22 +80,25 @@ export function creerCorbeaux(scene, max) {
   const perches = new Set(), o = new THREE.Object3D(), cible = new THREE.Vector3(), rien = new THREE.Matrix4().makeScale(0, 0, 0);
 
   return {
-    nuee(centre, n, t) {
+    // fuite : ils s'arrachent d'un arbre et filent, sans le tourbillon des départs.
+    nuee(centre, n, t, fuite = false) {
       let k = 0;
       for (const v of vols) {
         if (v.ronde || v.actif) continue;
         if (k++ >= n) break;
         const a = Math.random() * TAU, h = Math.random();
-        v.actif = true; v.t0 = t + h * 1.0 + Math.random() * 0.85;
+        v.actif = true; v.fuite = fuite; v.t0 = t + (fuite ? 0.1 + Math.random() * 0.5 : h * 1.0 + Math.random() * 0.85);
         v.c = centre.clone();
-        v.p.set(centre.x + Math.cos(a) * 0.32, centre.y - 0.75 + h * 1.5, centre.z + Math.sin(a) * 0.32);
+        { const e = fuite ? 0.4 + Math.random() * 0.9 : 0.32; v.p.set(centre.x + Math.cos(a) * e, centre.y - 0.75 + h * 1.5, centre.z + Math.sin(a) * e); }
         v.v.set(Math.cos(a) * (1.4 + Math.random() * 1.8), 0.6 + Math.random() * 1.8, Math.sin(a) * (1.4 + Math.random() * 1.8));
         v.sens = Math.random() < 0.75 ? 1 : -1; v.taille = 0.55 + Math.random() * 0.65; v.fin = 6.5 + Math.random() * 2.5;
         // La plupart partent vers la lune, quelques-uns foncent droit sur la caméra et passent au-dessus.
-        v.but = Math.random() < 0.72 ? new THREE.Vector3(-20 + Math.random() * 16, 15 + Math.random() * 9, -38 + Math.random() * 12) : new THREE.Vector3((Math.random() - 0.5) * 9, 3.6 + Math.random() * 3, 14);
+        // Chassés d'un arbre, ils passent tous au-dessus de la clairière : c'est là que le feu les éclaire.
+        if (fuite) { v.taille = 1 + Math.random() * 0.6; v.but = new THREE.Vector3((Math.random() - 0.5) * 11, 2.9 + Math.random() * 1.6, 13); }
+        else v.but = Math.random() < 0.72 ? new THREE.Vector3(-20 + Math.random() * 16, 15 + Math.random() * 9, -38 + Math.random() * 12) : new THREE.Vector3((Math.random() - 0.5) * 9, 3.6 + Math.random() * 3, 14);
       }
       let m = 0;
-      for (const q of listePl) { if (q.vie > 0 || m++ > 24) continue; q.vie = 7; q.t0 = t + 0.4 + Math.random() * 1.8; q.p = centre.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 0.6 + Math.random() * 1.8, (Math.random() - 0.5) * 2)); q.ph = Math.random() * 9; }
+      for (const q of listePl) { if (q.vie > 0 || m++ > (fuite ? 5 : 24)) continue; q.vie = 7; q.t0 = t + 0.4 + Math.random() * 1.8; q.p = centre.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 0.6 + Math.random() * 1.8, (Math.random() - 0.5) * 2)); q.ph = Math.random() * 9; }
     },
     percher(p, tour) { const c = perchoir(); c.position.copy(p); c.rotation.y = tour; scene.add(c); perches.add(c); return c; },
     retirer(c) { scene.remove(c); c.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); perches.delete(c); },
@@ -111,10 +114,10 @@ export function creerCorbeaux(scene, max) {
           const age = t - v.t0;
           if (age > v.fin) { v.actif = false; inst.setMatrixAt(i, rien); return; }
           // D'abord un tourbillon autour du siège, puis tous filent vers la lune.
-          const dx = v.p.x - v.c.x, dz = v.p.z - v.c.z, r = Math.hypot(dx, dz) + 0.01, k = Math.min(1, age / 3.1), tw = (1 - k) * 10;
+          const dx = v.p.x - v.c.x, dz = v.p.z - v.c.z, r = Math.hypot(dx, dz) + 0.01, k = Math.min(1, (age + (v.fuite ? 1.5 : 0)) / 3.1), tw = (1 - k) * 10;
           v.v.x += (-dz / r * tw * v.sens - dx / r * tw * 0.55 * Math.max(0, r - 0.6)) * dt;
           v.v.z += (dx / r * tw * v.sens - dz / r * tw * 0.55 * Math.max(0, r - 0.6)) * dt;
-          v.v.y += (1.25 - v.v.y * 0.4) * dt;
+          v.v.y += ((v.fuite ? 0.1 : 1.25) - v.v.y * 0.4) * dt;
           if (k > 0.55) { cible.copy(v.but).sub(v.p).normalize().multiplyScalar(9); v.v.lerp(cible, 1 - Math.exp(-(k - 0.5) * 2.6 * dt)); }
           v.v.x += Math.sin(t * 5 + i) * 2 * dt; v.v.y += Math.cos(t * 6 + i * 2) * 2 * dt;
           v.p.addScaledVector(v.v, dt); if (v.p.y < 0.2) v.p.y = 0.2;

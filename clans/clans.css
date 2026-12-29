@@ -15,7 +15,7 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
 
 /* Curseurs : une plume de corbeau, sa pointe rougeoie sur ce qui se clique, un tison au-dessus du feu */
 html { cursor: url("/clans/curseurs/plume.png") 2 2, auto; cursor: image-set(url("/clans/curseurs/plume.png") 1x, url("/clans/curseurs/plume@2x.png") 2x) 2 2, auto; }
-a, button:not(:disabled), label, #volume, canvas[data-vise="joueur"] { cursor: url("/clans/curseurs/braise.png") 2 2, pointer; cursor: image-set(url("/clans/curseurs/braise.png") 1x, url("/clans/curseurs/braise@2x.png") 2x) 2 2, pointer; }
+a, button:not(:disabled), label, #volume, canvas:is([data-vise="joueur"], [data-vise="decor"]) { cursor: url("/clans/curseurs/braise.png") 2 2, pointer; cursor: image-set(url("/clans/curseurs/braise.png") 1x, url("/clans/curseurs/braise@2x.png") 2x) 2 2, pointer; }
 canvas[data-vise="feu"] { cursor: url("/clans/curseurs/tison.png") 6 6, pointer; cursor: image-set(url("/clans/curseurs/tison.png") 1x, url("/clans/curseurs/tison@2x.png") 2x) 6 6, pointer; }
 input.champ { cursor: text; }
 

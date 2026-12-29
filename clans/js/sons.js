@@ -47,6 +47,18 @@ export function creerSons() {
       if (pos) { const q = ctx.createStereoPanner(); q.pan.value = Math.max(-0.8, Math.min(0.8, pos)); g.connect(q); q.connect(maitre); } else g.connect(maitre);
       s.start();
     },
+    // Os qui claquent : des chocs courts et creux, à intervalles réguliers.
+    claquer(pos, coups = 6, ecart = 0.357, vol = 1) {
+      if (!ctx || document.hidden) return;
+      const d = 0.07, b = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), x = b.getChannelData(0);
+      for (let i = 0; i < x.length; i++) { const t = i / ctx.sampleRate; x[i] = (Math.sin(t * 6283 * 0.92) * 0.6 + Math.sin(t * 6283 * 1.73) * 0.35 + (Math.random() * 2 - 1) * 0.5) * Math.exp(-t * 85); }
+      for (let c = 0; c < coups; c++) this.source(b, pos, vol * (0.7 + Math.random() * 0.3), 0.9 + Math.random() * 0.2, 0.35 + c * ecart);
+    },
+    source(tampon, pos, vol, vitesse, delai) {
+      const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createPanner(); s.buffer = tampon; s.playbackRate.value = vitesse; g.gain.value = vol;
+      p.panningModel = "HRTF"; p.refDistance = 5; p.rolloffFactor = 0.7; p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z;
+      s.connect(g); g.connect(p); p.connect(maitre); s.start(ctx.currentTime + delai);
+    },
     ecouter(cam) {
       const l = ctx?.listener; if (!l || !l.positionX) return;
       const e = cam.matrixWorld.elements, t = ctx.currentTime;

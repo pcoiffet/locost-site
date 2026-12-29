@@ -105,6 +105,26 @@ function feuDesAutres(avant) {
   }
 }
 
+// Le décor qui réagit : même principe. L'animation part ici sans attendre ; la base garde les derniers gestes et les autres les rejouent.
+scene.decor.surBleu(() => { scene.flammesBleues(8); sons.jouer("souffle", { vol: 1 }); sons.jouer("choc", { vol: 0.45, delai: 0.15 }); });
+function reagir(objet, x) {
+  if (!scene.decor.jouer(objet, x)) return false;
+  const pos = scene.decor.position(objet, x);
+  if (objet === "crane") sons.claquer(pos);
+  else if (objet === "tombe") { sons.jouer("craquement", { pos, vol: 1, vitesse: 0.7 }); sons.claquer(pos, 3, 0.12, 0.4); }
+  else if (objet === "bougie") sons.jouer("souffle", { pos, vol: 0.5, vitesse: 1.9 });
+  else { sons.jouer("craquement", { pos, vol: 0.8, vitesse: 1.2 }); sons.jouer("ailes", { pos, vol: 1.1, delai: 0.15 }); sons.jouer(Math.random() < 0.5 ? "corbeau1" : "corbeau2", { pos, vol: 0.9, delai: 0.4 }); }
+  return true;
+}
+scene.surDecor((objet, x) => {
+  if (objet === "tombe") x += 100 * Math.floor(Math.random() * scene.decor.NB_GESTES);
+  if (reagir(objet, x) && actif) rpc("cl_decor", { p_code: code, p_jeton: jeton, p_objet: objet, p_x: x }).catch(() => {});
+});
+function decorDesAutres(avant) {
+  const vu = Math.max(0, ...(avant.decor || []).map(d => d.i));
+  for (const d of etat.decor || []) if (d.i > vu && d.j !== etat.moi.id) reagir(d.o, d.x);
+}
+
 // ---------- Accueil ----------
 
 function choixPerso(surChange) {
@@ -235,7 +255,7 @@ function rendre(avant) {
   else if (!mort || scene.temps > finSiege) scene.vue(mort ? "corbeau" : "siege");
 
   if (avant && !nouvelle) jouerCoups(avant);
-  if (avant) feuDesAutres(avant);
+  if (avant) { feuDesAutres(avant); decorDesAutres(avant); }
   parole();
   etiquettes(liste);
   $("arreter").hidden = !(enManche && suisHote());
