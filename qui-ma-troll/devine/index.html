@@ -12,9 +12,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="/qui-ma-troll/menu.css?v=2ae76cd9">
 <link rel="stylesheet" href="/qui-ma-troll/rapport.css?v=9e7c116b">
-<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=12">
+<link rel="stylesheet" href="/qui-ma-troll/devine/devine.css?v=13">
 </head>
-<body>
+<body class="dv-en-jeu">
 <header class="tete">
   <a class="sortie" href="/">‹ locost.fr</a>
   <a class="marque" href="/qui-ma-troll/">Qui troll qui&nbsp;?</a>
@@ -23,28 +23,14 @@
   </nav>
   <a class="bouton-info" href="/qui-ma-troll/#info">Info</a>
 </header>
-<main class="large devine">
-  <h1 class="h-page">À qui cette mort&nbsp;?</h1>
-  <p class="aide">Une vraie mort du groupe, filmée dans le replay, pseudos effacés. Regarde le champion suivi, trouve qui le jouait, enchaîne : ça ne s'arrête jamais, comme la file.</p>
-  <div class="dv-accueil">
-    <button type="button" class="dv-jouer" id="jouer">Jouer</button>
-    <p class="aide" id="info-accueil"></p>
-  </div>
-  <section class="dv-classement" aria-label="Classement">
-      <div class="dv-onglets"><button type="button" data-periode="jour" aria-pressed="true">Aujourd'hui</button><button type="button" data-periode="tout" aria-pressed="false">Depuis toujours</button></div>
-      <ol></ol>
-      <button type="button" class="dv-connexion" hidden>Se connecter avec Discord pour entrer au classement</button>
-      <p class="dv-etat"></p>
-    </section>
-
-</main>
+<main class="large devine" hidden></main>
 
 <!-- the game itself: a full-screen layer over the page -->
-<div class="dv-jeu" id="jeu" hidden>
+<div class="dv-jeu dv-au-lanceur" id="jeu">
   <video id="fond" class="dv-fond" playsinline muted preload="auto" aria-hidden="true"></video>
   <video id="clip" playsinline muted preload="auto"></video>
 
-  <div class="dv-suspect" id="suspect" aria-label="Champion à suivre">
+  <div class="dv-suspect" id="suspect" hidden aria-label="Champion à suivre">
     <img id="champion" alt="" hidden>
     <span><small>Suspect</small><b id="nom-champion"></b></span>
   </div>
@@ -59,9 +45,24 @@
   <div class="dv-score" id="score" data-feu="0" hidden><canvas class="dv-feu" id="feu" aria-hidden="true"></canvas><span id="points">0</span><b id="serie"></b></div>
   <div class="dv-degats" id="degats"></div>
 
+  <!-- launcher: what the page opens on -->
+  <div class="dv-lanceur" id="lanceur">
+    <a class="dv-retour" href="/qui-ma-troll/">‹ Qui troll qui&nbsp;?</a>
+    <h1 class="dv-titre">À qui cette mort&nbsp;?</h1>
+    <p class="dv-detail">Une vraie mort du groupe, pseudos effacés. Trouve qui c'était.</p>
+    <button type="button" class="dv-jouer" id="jouer">Jouer</button>
+    <p class="dv-detail" id="info-accueil"></p>
+    <section class="dv-classement" aria-label="Classement de tous les temps">
+      <h2>Classement</h2>
+      <ol></ol>
+      <button type="button" class="dv-connexion" hidden>Se connecter avec Discord pour entrer au classement</button>
+      <p class="dv-etat"></p>
+    </section>
+  </div>
+
   <button type="button" class="dv-rejouer" id="rejouer" aria-label="Revoir le clip" hidden><span>↻</span></button>
 
-  <div class="dv-bas" id="bas">
+  <div class="dv-bas" id="bas" hidden>
     <button type="button" class="dv-fleche" id="fleche" aria-label="Voter"><span>⌃</span></button>
   </div>
 
@@ -79,8 +80,8 @@
   <div class="dv-bilan" id="bilan" hidden>
     <p class="dv-total" id="total"></p>
     <p class="dv-detail" id="resume"></p>
-    <section class="dv-classement" aria-label="Classement">
-      <div class="dv-onglets"><button type="button" data-periode="jour" aria-pressed="true">Aujourd'hui</button><button type="button" data-periode="tout" aria-pressed="false">Depuis toujours</button></div>
+    <section class="dv-classement" aria-label="Classement de tous les temps">
+      <h2>Classement</h2>
       <ol></ol>
       <button type="button" class="dv-connexion" hidden>Se connecter avec Discord pour entrer au classement</button>
       <p class="dv-etat" id="etat-classement"></p>
@@ -90,6 +91,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
-<script src="/qui-ma-troll/devine/devine.js?v=14"></script>
+<script src="/qui-ma-troll/devine/devine.js?v=15"></script>
 </body>
 </html>

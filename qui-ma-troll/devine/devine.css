@@ -154,3 +154,17 @@ body.dv-en-jeu { overflow: hidden; }
 @keyframes dv-chute { 0% { opacity: 0; scale: 1.6; } 15% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: -50% 60px; } }
 @media (prefers-reduced-motion: reduce) { .dv-fleche, .dv-tiroir, .dv-pp, .dv-sceau, .dv-rejouer, .dv-score { animation: none !important; } .dv-bandeau { animation-duration: 2s; } }
 @media (min-width: 900px) { .dv-mortys { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 1100px; } .dv-morty img { height: 170px; } }
+
+/* ---- launcher: the page opens straight on it, over a blurred random death */
+.dv-jeu.dv-au-lanceur video { visibility: hidden; }
+.dv-lanceur { position: absolute; inset: 0; z-index: 4; overflow-y: auto; display: grid; align-content: center; justify-items: center; gap: 12px;
+  padding: max(70px, env(safe-area-inset-top)) 20px 40px; text-align: center; isolation: isolate; }
+.dv-lanceur[hidden] { display: none; }
+.dv-lanceur::before { content: ""; position: absolute; inset: -40px; z-index: -1; background: var(--affiche, none) center / cover, #05070c;
+  filter: blur(18px) brightness(.38) saturate(1.2); }
+.dv-retour { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 16px; color: var(--gris); text-decoration: none; font-weight: 700; }
+.dv-retour:hover { color: var(--encre); }
+.dv-titre { font: 700 clamp(2.2rem, 6vw, 4rem)/1.05 var(--titre); color: var(--encre); text-shadow: 0 4px 24px rgb(0 0 0 / .6); margin: 0; }
+.dv-lanceur .dv-jouer { margin-top: 10px; min-width: 200px; font-size: 1.3rem; }
+.dv-classement h2 { margin: 0; font: 700 1rem var(--titre); color: var(--or); letter-spacing: .06em; text-transform: uppercase; }
+.dv-coin { z-index: 5; }

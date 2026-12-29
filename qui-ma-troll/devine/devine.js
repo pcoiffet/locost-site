@@ -245,9 +245,7 @@ function repondre(cle) {
 
 function entrer() {
   total = 0; serie = 0; meilleure = 0; trouves = 0; joues = 0;
-  $("bilan").hidden = true;
-  jeu.hidden = false;
-  document.body.classList.add("dv-en-jeu");
+  $("bilan").hidden = true; $("lanceur").hidden = true; jeu.classList.remove("dv-au-lanceur");
   affiche = 0; $("score").hidden = false; majScore(null);
   mortSuivante();   // start the clip inside the click so autoplay is allowed
   pleinEcran();     // never awaited: some browsers leave the promise pending
@@ -271,7 +269,7 @@ function terminer() {
 const cfg = window.TROLL_CONFIG || {};
 const sb = cfg.supabaseUrl && cfg.supabaseCle && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle) : null;
 const ATTENTE = "devine-attente";   // a finished session waiting for the Discord login round trip
-let session = null, partie = null, periode = "jour", minuterie = 0;
+let session = null, partie = null, periode = "tout", minuterie = 0;   // all time only (Paul, 2026-12-29)
 const attente = { lire() { try { return JSON.parse(sessionStorage.getItem(ATTENTE)); } catch (e) { return null; } },
                   ecrire(v) { try { v ? sessionStorage.setItem(ATTENTE, JSON.stringify(v)) : sessionStorage.removeItem(ATTENTE); } catch (e) { /* private mode */ } } };
 
@@ -324,14 +322,19 @@ if (sb) sb.auth.onAuthStateChange((_, s) => {
   if (s && !avant) envoyer().then(() => classement());
 });
 
+// Back to the launcher (the page opens on it): no game UI, the ranking, a blurred random death behind.
 function sortir() {
-  jeu.hidden = true; document.body.classList.remove("dv-en-jeu");
+  repondu = true; video.pause(); fond.pause();
+  for (const id of ["bilan", "verdict", "tiroir", "bas", "rejouer", "score", "suspect"]) $(id).hidden = true;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  jeu.classList.add("dv-au-lanceur"); $("lanceur").hidden = false;
   accueil();
   classement();
 }
 
 function accueil() {
+  const c = CLIPS.length && CLIPS[Math.floor(Math.random() * CLIPS.length)];
+  if (c && c.poster) jeu.style.setProperty("--affiche", `url("${c.poster}")`);
   const r = memoire.lire("devine-record"), s = memoire.lire("devine-serie");
   $("info-accueil").textContent = `${CLIPS.length} morts en stock.` + (r ? ` Ton record : ${r} pts, meilleur combo ×${s}.` : "");
 }
@@ -339,14 +342,14 @@ function accueil() {
 $("jouer").addEventListener("click", entrer);
 $("encore").addEventListener("click", entrer);
 $("sortir").addEventListener("click", sortir);
-$("quitter").addEventListener("click", () => $("bilan").hidden ? terminer() : sortir());
+$("quitter").addEventListener("click", () => !$("lanceur").hidden ? location.assign("/qui-ma-troll/") : $("bilan").hidden ? terminer() : sortir());
 $("plein").addEventListener("click", pleinEcran);
 $("fleche").addEventListener("click", () => tiroir(true));
 $("fermer").addEventListener("click", () => tiroir(false));
 $("rejouer").addEventListener("click", jouerClip);
 $("suivant").addEventListener("click", mortSuivante);
 document.addEventListener("keydown", e => {
-  if (jeu.hidden) return;
+  if (!$("lanceur").hidden) { if (e.key === "Enter" && document.activeElement === document.body) $("jouer").click(); return; }
   if (e.key === "Escape" && !document.fullscreenElement) $("bilan").hidden ? terminer() : sortir();
   if (e.key === "r" || e.key === "R") jouerClip();
   if ((e.key === "m" || e.key === "M") && clip?.son) $("muet").click();
