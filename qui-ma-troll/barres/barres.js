@@ -158,15 +158,25 @@ function placer() {
 
 function ligne(j, i) {
   const cible = i === g.cible, l = el("div", `ligne e${j.equipe}`), piste = el("div", "piste", el("div", "barre"));
-  l.append(champ(j.champ), piste);
+  const cercle = champ(j.champ), qui = j.nom && GROUPE.find(x => x.nom === j.nom);
+  cercle.removeAttribute("title");
+  // Hovering (or tapping) the circle tells who from the Discord was playing it.
+  const carte = el("span", "carte", el("span", "", j.nom || lisible(j.champ), el("small", "", j.nom ? lisible(j.champ) : "Pas du Discord")));
+  if (qui) { const f = el("img"); f.alt = ""; f.src = photo("visage", qui.cle); carte.prepend(f); }
+  if (j.nom) carte.classList.add("pote");
+  l.append(cercle, piste, carte);
+  const nommer = () => { for (const x of document.querySelectorAll(".nomme, .survol")) x.classList.remove("nomme", "survol"); l.classList.add("nomme"); };
+  cercle.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") nommer(); });
+  cercle.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") l.classList.remove("nomme"); });
+  cercle.addEventListener("pointerdown", e => { e.stopPropagation(); nommer(); });
   if (!cible) {
     l.dataset.deg = j.deg;
     // Like the client: hovering a bar shows its amount. On a touch screen, a tap shows it until the next tap.
     piste.append(el("span", "bulle", nb(j.deg)));
-    const montrerMontant = () => { for (const x of document.querySelectorAll(".survol")) x.classList.remove("survol"); l.classList.add("survol"); };
-    l.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") montrerMontant(); });
-    l.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") l.classList.remove("survol"); });
-    l.addEventListener("pointerdown", montrerMontant);
+    const montrerMontant = () => { for (const x of document.querySelectorAll(".survol, .nomme")) x.classList.remove("survol", "nomme"); l.classList.add("survol"); };
+    piste.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") montrerMontant(); });
+    piste.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") l.classList.remove("survol"); });
+    piste.addEventListener("pointerdown", montrerMontant);
     return l;
   }
   vide = l;
@@ -287,7 +297,7 @@ addEventListener("resize", () => { if (g && !$("graphiques").hidden) placer(); }
 function accueil() { g = null; cle = ""; $("issue").textContent = "Barres de dégâts"; infos("Dix games classées du groupe"); if (GROUPE.length) amis(false); montrer("accueil"); classement(); }
 
 accueil();
-fetch(RACINE + "barres/games.json?v=1").then(r => r.json()).then(d => {
+fetch(RACINE + "barres/games.json?v=2").then(r => r.json()).then(d => {
   GAMES = d.games; planche = d.planche;
   GROUPE = [...new Map(GAMES.map(x => [x.cle, { cle: x.cle, nom: x.nom }])).values()];
   amis(false);
