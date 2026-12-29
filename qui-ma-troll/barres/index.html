@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- « Barres de dégâts » : mini-jeu écrit ici. Réponses et calcul des points côté serveur (Supabase, tables barres_* fermées) ; SQL, réponses et extraction des games dans lol-report/outils/barres/, hors du dépôt : ne jamais les mettre ici. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barres de dégâts · Qui troll qui ?</title>
+<meta name="description" content="L'écran des dégâts d'une vraie game du groupe, avec une barre vide. Étire-la jusqu'où tu crois que le joueur est monté.">
+<link rel="icon" href="/assets/images/locost-gris.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Eczar:wght@600;700&family=Source+Sans+3:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/qui-ma-troll/barres/barres.css?v=1">
+</head>
+<body>
+<div id="client" data-vue="accueil">
+  <svg class="volutes" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 260C160 260 240 520 420 470S700 60 1020 40M-20 330C200 330 260 600 470 520S760 150 1020 170M-20 520C180 420 300 690 560 600S800 300 1020 330M620 720C760 560 860 480 1020 500"/></svg>
+
+  <header class="tete">
+    <svg class="embleme" viewBox="0 0 40 40" aria-hidden="true"><path class="c1" d="M9 2h22l7 7v22l-7 7H9l-7-7V9z"/><path class="c2" d="M12 6h16l6 6v16l-6 6H12l-6-6V12z"/><path class="c3" d="M9 31 31 9M8 24l5-4 3 5-6 6zM32 17l-6 3 2 6 5-2zM18 31l4-5 5 3-3 4z"/></svg>
+    <div><h1 id="issue">Barres de dégâts</h1><p id="infos"><span>Dix games classées du groupe</span></p></div>
+    <button type="button" id="fermer" aria-label="Quitter">✕</button>
+  </header>
+
+  <aside class="profil">
+    <div class="portrait"><img id="visage" alt=""><b id="niveau"></b></div>
+    <div><h2 id="qui"></h2><p id="statut"></p></div>
+    <span class="badge" id="score-tel">0</span>
+  </aside>
+
+  <aside class="social">
+    <div class="titre"><b>Social</b>
+      <svg viewBox="0 0 100 18" aria-hidden="true"><circle cx="7" cy="5" r="3.6"/><path d="M0 16c0-9 14-9 14 0zM14 8h7v2h-7zM16.500 5.500h2v7h-2zM30 4h6l2 2h6v10H30zM54 4h2v2h-2zM58 4h10v2H58zM54 8h2v2h-2zM58 8h10v2H58zM54 12h2v2h-2zM58 12h10v2H58z"/><path class="trait" d="M88 11l5 5M90 7.500a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0"/></svg></div>
+    <p class="demandes">Score <span class="badge" id="score">0</span></p>
+    <p class="groupe">Général (0/101)</p><p class="groupe">Noobs (0/23)</p>
+    <p class="groupe ouvert" id="compte"></p>
+    <ul id="amis"></ul>
+    <div class="barre-bas" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 4h14v9H9l-3 3v-3H3z"/></svg><svg viewBox="0 0 20 20"><path d="M5 4h11v9H5zM3 14h11v2H3z"/></svg><svg viewBox="0 0 20 20"><path d="M8 3h4v8H8zM5 9h1.500v3h7V9H15v4.500h-4V17H9v-3.500H5z"/></svg><span id="patch"></span></div>
+  </aside>
+
+  <main>
+    <section id="accueil">
+      <p>Une vraie game du groupe, l'écran des dégâts, et une barre vide. Étire-la jusqu'où tu crois que le joueur est monté. Plus tu es près, plus tu marques.</p>
+      <p class="gris">La plupart des games sont honteuses, pas toutes.</p>
+      <button type="button" class="hex" id="jouer" disabled>Jouer</button>
+      <p class="alerte" role="status"></p>
+      <section class="classement" aria-label="Classement">
+        <div class="periodes"><button type="button" data-periode="jour" aria-pressed="true">Aujourd'hui</button><button type="button" data-periode="tout" aria-pressed="false">Depuis toujours</button></div>
+        <ol></ol>
+        <button type="button" class="discord" hidden>Se connecter avec Discord pour entrer au classement</button>
+      </section>
+      <p class="mention">Jeu de potes, sans lien avec Riot Games.</p>
+    </section>
+
+    <section id="jeu">
+      <nav role="tablist" aria-label="Détails de la game">
+        <button type="button" role="tab" data-onglet="stats">Stats</button><button type="button" role="tab" data-onglet="graphiques">Graphiques</button><button type="button" role="tab" data-onglet="runes">Runes</button>
+      </nav>
+      <div class="corps">
+        <ul class="filtres" id="filtres" aria-hidden="true"></ul>
+        <div class="vue" id="graphiques"><div id="graphe"><div id="grille"></div><div id="lignes"></div></div><div id="axe" aria-hidden="true"></div></div>
+        <div class="vue" id="stats" hidden></div>
+        <div class="vue" id="runes" hidden><p>Aucune rune n'explique ce qui s'est passé ici.</p></div>
+      </div>
+      <footer><p id="verdict" aria-live="polite"></p><button type="button" class="hex" id="valider" disabled>Verrouiller</button></footer>
+    </section>
+
+    <section id="bilan">
+      <p id="phrase"></p>
+      <div class="colonnes"><ol id="liste"></ol>
+      <section class="classement" aria-label="Classement">
+        <div class="periodes"><button type="button" data-periode="jour" aria-pressed="true">Aujourd'hui</button><button type="button" data-periode="tout" aria-pressed="false">Depuis toujours</button></div>
+        <ol></ol>
+        <button type="button" class="discord" hidden>Se connecter avec Discord pour entrer au classement</button>
+      </section></div>
+      <button type="button" class="hex" id="encore">Rejouer</button>
+      <p class="alerte" role="status"></p>
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/qui-ma-troll/troll-du-mois/config.js?v=2"></script>
+<script src="/qui-ma-troll/barres/barres.js?v=1"></script>
+</body>
+</html>
