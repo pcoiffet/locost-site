@@ -385,16 +385,17 @@ export async function creerScene(conteneur, progres = () => {}) {
   const yeux = [];
   {
     const geo = new THREE.PlaneGeometry(1, 1);
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * TAU + R() * 0.3, d = 9.5 + R() * 4.5, g = new THREE.Group();
+    // Loin derrière les premiers troncs, et petites : elles doivent sembler au fond du bois.
+    for (let i = 0; i < 34; i++) {
+      const a = i / 34 * TAU + R() * 0.15, d = 19 + R() * 9, g = new THREE.Group();
       const mat = new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, c: { value: new THREE.Color(i % 4 ? "#ffd9a0" : "#ff2a14") } },
         vertexShader: "varying vec2 v; void main(){ v = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
         fragmentShader: "varying vec2 v; uniform float a; uniform vec3 c; void main(){ float r = length(vec2(v.x, v.y / max(.05, a) )); float h = exp(-r * r * 60.) * 1.6 + exp(-length(v) * 9.) * .16 * a; gl_FragColor = vec4(c * h, h); }",
       });
       const ec = 0.13 + R() * 0.12;
-      for (const s of [-1, 1]) { const m = new THREE.Mesh(geo, mat); m.position.x = s * ec; m.scale.setScalar(0.42); g.add(m); }
-      g.position.set(Math.cos(a) * d, hauteur(Math.cos(a) * d, Math.sin(a) * d) + 0.6 + R() * 2.2, Math.sin(a) * d);
+      for (const s of [-1, 1]) { const m = new THREE.Mesh(geo, mat); m.position.x = s * ec; m.scale.setScalar(0.4); g.add(m); }
+      g.position.set(Math.cos(a) * d, hauteur(Math.cos(a) * d, Math.sin(a) * d) + 0.5 + R() * 2.6, Math.sin(a) * d);
       g.userData = { mat, jusqua: 0, depuis: 0, ph: R() * 9 };
       g.renderOrder = 6; scene.add(g); yeux.push(g);
     }
@@ -784,7 +785,7 @@ export async function creerScene(conteneur, progres = () => {}) {
     // Commandes des événements.
     feu(force, spectre = 0, vitesse = 3) { Object.assign(etatFeu, { voulu: force, spectreVoulu: spectre, vitesse }); },
     eclair(force = 1) { if (!calme) for (const [d, f] of [[0, 1], [0.13, 0.5], [0.32, 0.85]]) eclairs.push({ t: temps + d, f: f * force }); },
-    yeux(n, duree) { [...yeux].sort((a, b) => Math.sin(a.userData.ph * 99 + temps) - Math.sin(b.userData.ph * 99 + temps)).slice(0, n).forEach((y, i) => { y.userData.depuis = temps + i * 0.18; y.userData.jusqua = temps + duree - (i % 4) * 0.2; }); },
+    yeux(n, duree) { [...yeux].sort((a, b) => Math.sin(a.userData.ph * 99 + temps) - Math.sin(b.userData.ph * 99 + temps)).slice(0, n * 2).forEach((y, i) => { y.userData.depuis = temps + i * 0.18; y.userData.jusqua = temps + duree - (i % 4) * 0.2; }); },
     fixer(duree) { regardsSurMoi = temps + duree; fixe = temps + duree; },
     secouer(f) { secousse = Math.max(secousse, f); },
     lieu: () => { const a = Math.random() * TAU; return new THREE.Vector3(Math.cos(a) * 14, 2, Math.sin(a) * 14); },

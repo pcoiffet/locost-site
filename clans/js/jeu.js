@@ -402,7 +402,7 @@ function dessinerCible(texte = "") {
   const champ = el("input", { class: "champ", maxlength: modeClan ? 80 : 40, value: texte, placeholder: modeClan ? "Les persos qui…" : "Nom d'un perso d'animé", autocomplete: "off", spellcheck: "false", "aria-label": modeClan ? "Nom du clan" : "Nom d'un perso" });
   const onglet = (v, t) => el("button", { type: "button", class: "onglet" + (modeClan === v ? " actif" : ""), "aria-pressed": String(modeClan === v), text: t, onclick: () => { modeClan = v; dessinerCible(champ.value); } });
   $("cible").replaceChildren(el("form", { class: "fiche", onsubmit: async ev => { ev.preventDefault(); const t = champ.value.trim(), a = cible; if (t && await agir("cl_demander", { p_a: a, p_texte: t, p_clan: modeClan }, ev.submitter)) fermerCible(); } },
-    el("header", {}, el("h2", { style: couleur(cible) ? `color:${couleur(cible)}` : null, text: Nom(cible) }), el("button", { type: "button", class: "fermer", text: "×", "aria-label": "Fermer", onclick: fermerCible })),
+    el("header", {}, el("h2", { style: couleur(cible) ? `--camp:${couleur(cible)}` : null, text: Nom(cible) }), el("button", { type: "button", class: "fermer", text: "×", "aria-label": "Fermer", onclick: fermerCible })),
     indices(cible), el("div", { class: "onglets" }, onglet(false, "Proposer un perso"), onglet(true, "Deviner le clan")),
     el("div", { class: "ligne" }, champ, el("button", { class: "principal", text: modeClan ? "Accuser" : "Demander" }))));
   document.body.classList.add("vise");
