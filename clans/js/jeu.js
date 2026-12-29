@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const COULEURS = ["", "#c9634a", "#8f9fd6", "#93a862", "#d2a24c", "#a77fb5"];
 const EQUIPES = ["", "Renards", "Loups", "Cerfs", "Hiboux", "Vipères"];
 const NOMS = ["Le mage mort", "Le chevalier", "Le sorcier", "Le guerrier mort", "Le capuchon", "Le barbare", "Le rôdeur mort", "La voleuse", "Le squelette"];
-const PAQUETS = { classique: "Classiques", deep: "Deep", meta: "Méta" };
+const PAQUETS = { classique: "Classiques", deep: "Deep", meta: "Méta", trash: "Trash" };
 const DIT = { oui: "Oui.", non: "Non.", bof: "Ça se discute…", faux: "Raté.", juste: "…", absent: "…" };
 const ERREURS = {
   salle_inconnue: "Cette salle n'existe pas, ou plus.", joueur_inconnu: "Ta place a disparu. Reviens t'asseoir.", exclu: "Tu n'es plus dans cette salle.",
