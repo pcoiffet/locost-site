@@ -1,4 +1,4 @@
-/* Home page: plain white hub with a phone-style keypad.
+/* Home page: plain hub (light or dark, following the device) with a phone-style keypad.
    Stand-alone on purpose (does not load locost.css). */
 :root {
   --fond: #ffffff;
@@ -7,7 +7,20 @@
   --filet: #e4e4e4;
   --vert: #00633a; /* green of the logo */
   --rouge: #c0392b;
+  --appui: #efefef;
   --police: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+/* Dark theme follows the device setting */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #0a0a0a;
+    --texte: #e6e6e6;
+    --gris: #7c7c7c;
+    --filet: #262626;
+    --vert: #2e9e66;
+    --rouge: #e0584a;
+    --appui: #1c1c1c;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -81,7 +94,7 @@ button { font: inherit; color: inherit; }
   touch-action: manipulation;
   transition: background 0.15s;
 }
-.pave button:active, .pave button.appui { background: #efefef; }
+.pave button:active, .pave button.appui { background: var(--appui); }
 .pave .effacer { border-color: transparent; color: var(--gris); display: grid; place-items: center; }
 
 /* ---------- Hub ---------- */
