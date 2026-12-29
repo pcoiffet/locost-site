@@ -14,7 +14,7 @@
       document.documentElement.classList.add('js');
       try { if (sessionStorage.getItem('locost-code')) document.documentElement.classList.add('ouvert'); } catch (e) {}
     </script>
-    <link rel="stylesheet" href="/css/hub.css?v=2" />
+    <link rel="stylesheet" href="/css/hub.css?v=3" />
   </head>
   <body>
     <section class="code" aria-label="Code d'accès">
@@ -51,14 +51,29 @@
         <source srcset="/assets/images/locost-noir.png" media="(prefers-color-scheme: dark)" />
         <img class="hub-logo" src="/assets/images/locost.png" alt="Locost" width="574" height="383" />
       </picture>
-      <nav class="menu" aria-label="Menu">
-        <a href="/qui-ma-troll/">Qui m'a troll ?</a>
-        <a href="/stud/">Le Stud</a>
-        <a href="/jeux/">Jeux</a>
-        <a href="/politiks/">Politiks</a>
-      </nav>
+      <div class="colonnes">
+        <nav class="menu" aria-label="Menu">
+          <a href="/qui-ma-troll/">Qui m'a troll ?</a>
+          <a href="/stud/">Le Stud</a>
+          <a href="/jeux/" class="ouvre-jeux" aria-controls="jeux" aria-expanded="false">Jeux</a>
+          <a href="/politiks/">Politiks</a>
+        </nav>
+        <section class="panneau" id="jeux" aria-label="Jeux">
+          <div class="panneau-tete">
+            <a href="/" class="fermer" aria-label="Retour au menu">Menu</a>
+            <h2>Jeux</h2>
+          </div>
+          <nav class="menu">
+            <a href="/jeu/">P.R.O.T.O.C.O.L.E</a>
+            <a href="/clans/">Le jeu des clans</a>
+            <a href="/undercover/">Undercover</a>
+            <a href="/qui-ma-troll/devine/">À qui cette mort ?</a>
+            <a href="/qui-ma-troll/barres/">Barres de dégâts</a>
+          </nav>
+        </section>
+      </div>
     </main>
 
-    <script src="/js/hub.js?v=1"></script>
+    <script src="/js/hub.js?v=2"></script>
   </body>
 </html>
