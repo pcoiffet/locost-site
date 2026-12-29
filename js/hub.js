@@ -1,5 +1,37 @@
 // Home page keypad. Purely cosmetic lock: the site is static and public,
 // so the check happens in the browser. Asked once per browser session.
+// Games panel: opened by the #jeux hash, so the back button closes it.
+(() => {
+  const racine = document.documentElement;
+  const bouton = document.querySelector('.ouvre-jeux');
+  if (!bouton) return;
+  const maj = () => {
+    const ouvert = location.hash === '#jeux';
+    racine.classList.toggle('jeux-ouverts', ouvert);
+    bouton.classList.toggle('actif', ouvert);
+    bouton.setAttribute('aria-expanded', String(ouvert));
+  };
+  const fermer = () => {
+    if (location.hash !== '#jeux') return;
+    if (history.state && history.state.jeux) history.back();
+    else history.replaceState(null, '', location.pathname);
+    maj();
+  };
+  bouton.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (location.hash === '#jeux') return fermer();
+    history.pushState({ jeux: true }, '', '#jeux');
+    maj();
+  });
+  document.querySelector('.panneau .fermer').addEventListener('click', (e) => {
+    e.preventDefault();
+    fermer();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); });
+  window.addEventListener('popstate', maj);
+  maj();
+})();
+
 (() => {
   const racine = document.documentElement;
   const ecran = document.querySelector('.code');

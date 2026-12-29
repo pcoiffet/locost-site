@@ -5,40 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Jeux · Locost</title>
     <meta name="description" content="Tous les jeux de Locost." />
-    <meta name="theme-color" content="#000000" />
-    <link rel="stylesheet" href="/css/locost.css?v=7" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/assets/images/locost.png" />
+    <link rel="stylesheet" href="/css/hub.css?v=3" />
   </head>
   <body>
-    <div class="fond" aria-hidden="true">
-      <canvas class="bruit"></canvas>
-      <div class="filigrane" style="background-image: url('/assets/images/locost-gris.png')"></div>
-    </div>
-
-    <header class="barre">
-      <span class="point">salle de jeux</span>
-      <span>accès libre</span>
-    </header>
-
-    <main class="wrap">
-      <div class="eyebrow">Catégorie</div>
-      <h1 class="glitch" data-text="Jeux">Jeux</h1>
-      <p
-        class="terminal"
-        data-lines="Cinq jeux détectés.|Certains se jouent à plusieurs.|Choisissez une partie."
-      ></p>
-
-      <nav class="boutons" aria-label="Jeux">
-        <a class="bouton" href="/jeu/">P.R.O.T.O.C.O.L.E</a>
-        <a class="bouton" href="/clans/">Le jeu des clans</a>
-        <a class="bouton" href="/undercover/">Undercover</a>
-        <a class="bouton" href="/qui-ma-troll/devine/">À qui cette mort ?</a>
-        <a class="bouton" href="/qui-ma-troll/barres/">Barres de dégâts</a>
+    <main class="page">
+      <a class="page-logo" href="/" aria-label="Accueil Locost">
+        <picture>
+          <source srcset="/assets/images/locost-noir.png" media="(prefers-color-scheme: dark)" />
+          <img src="/assets/images/locost.png" alt="Locost" width="574" height="383" />
+        </picture>
+      </a>
+      <h1>Jeux</h1>
+      <nav class="menu" aria-label="Jeux">
+        <a href="/jeu/">P.R.O.T.O.C.O.L.E</a>
+        <a href="/clans/">Le jeu des clans</a>
+        <a href="/undercover/">Undercover</a>
+        <a href="/qui-ma-troll/devine/">À qui cette mort ?</a>
+        <a href="/qui-ma-troll/barres/">Barres de dégâts</a>
       </nav>
     </main>
-
-    <a class="retour" href="/">&lt; locost.fr</a>
-    <script src="/js/bruit.js?v=7"></script>
-    <script src="/js/terminal.js?v=7"></script>
-    <script>lancerBruit(document.querySelector('.fond .bruit'), { echelle: 4, intervalle: 90, dechirures: 0.08 });</script>
   </body>
 </html>

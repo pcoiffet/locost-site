@@ -2,21 +2,27 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Page introuvable · Locost</title>
-    <meta name="theme-color" content="#000000" />
-    <link rel="stylesheet" href="/css/locost.css?v=7" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/assets/images/locost.png" />
+    <link rel="stylesheet" href="/css/hub.css?v=3" />
   </head>
   <body>
-    <main class="wrap">
-      <div class="eyebrow">Erreur 404</div>
-      <h1 class="glitch" data-text="Perdu">Perdu</h1>
-      <p
-        class="terminal"
-        data-lines="Signal perdu.|Cette page n'existe pas, ou plus.|Retournez à l'accueil."
-      ></p>
+    <main class="page">
+      <a class="page-logo" href="/" aria-label="Accueil Locost">
+        <picture>
+          <source srcset="/assets/images/locost-noir.png" media="(prefers-color-scheme: dark)" />
+          <img src="/assets/images/locost.png" alt="Locost" width="574" height="383" />
+        </picture>
+      </a>
+      <h1>Erreur 404</h1>
+      <p>Cette page n'existe pas, ou plus.</p>
+      <nav class="menu">
+        <a href="/">Retour à l'accueil</a>
+      </nav>
     </main>
-    <a class="retour" href="/">&lt; locost.fr</a>
-    <script src="/js/terminal.js?v=7"></script>
   </body>
 </html>
