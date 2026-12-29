@@ -1,0 +1,129 @@
+/* Home page: plain white hub with a phone-style keypad.
+   Stand-alone on purpose (does not load locost.css). */
+:root {
+  --fond: #ffffff;
+  --texte: #111111;
+  --gris: #8a8a8a;
+  --filet: #e4e4e4;
+  --vert: #00633a; /* green of the logo */
+  --rouge: #c0392b;
+  --police: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--fond);
+  color: var(--texte);
+  font: 16px/1.4 var(--police);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--vert); outline-offset: 3px; }
+
+/* ---------- Keypad ---------- */
+.code { display: none; }
+.js .code {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--fond);
+  transition: opacity 0.35s ease;
+}
+.js.ouvert .code { display: none; }
+.code.part { opacity: 0; pointer-events: none; }
+
+.code-logo { width: 120px; height: auto; margin-bottom: 36px; }
+.code-titre {
+  margin: 0 0 18px;
+  color: var(--gris);
+  font-size: 0.95rem;
+}
+
+.points { display: flex; gap: 18px; margin-bottom: 44px; }
+.points span {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--texte);
+  border-radius: 50%;
+  transition: background 0.1s;
+}
+.points span.plein { background: var(--texte); }
+.points.faux span { border-color: var(--rouge); }
+.points.faux span.plein { background: var(--rouge); }
+.points.faux { animation: non 0.4s ease; }
+@keyframes non {
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+.pave {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 18px 26px;
+}
+.pave button {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 1px solid var(--filet);
+  border-radius: 50%;
+  background: none;
+  font-size: 1.75rem;
+  font-weight: 300;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s;
+}
+.pave button:active, .pave button.appui { background: #efefef; }
+.pave .effacer { border-color: transparent; color: var(--gris); display: grid; place-items: center; }
+
+/* ---------- Hub ---------- */
+.hub {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px calc(48px + env(safe-area-inset-bottom));
+}
+.js:not(.ouvert):not(.deverrouille) .hub { visibility: hidden; }
+
+.hub-logo { width: min(240px, 60vw); height: auto; margin-bottom: 48px; }
+
+.menu {
+  width: 100%;
+  max-width: 320px;
+  border-top: 1px solid var(--filet);
+}
+.menu a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 2px;
+  border-bottom: 1px solid var(--filet);
+  color: var(--texte);
+  font-size: 1.15rem;
+  text-decoration: none;
+}
+.menu a::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid var(--gris);
+  border-right: 1.5px solid var(--gris);
+  transform: rotate(45deg);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.menu a:hover { color: var(--vert); }
+.menu a:hover::after { border-color: var(--vert); transform: translateX(3px) rotate(45deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
