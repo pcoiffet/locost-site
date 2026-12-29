@@ -17,7 +17,7 @@ const ERREURS = {
   pseudo_invalide: "Il faut un pseudo, 20 caractères au plus.", pseudo_pris: "Ce pseudo est déjà pris ici.", salle_pleine: "Le cercle est complet (10 joueurs).",
   pas_hote: "Seul l'hôte peut faire ça.", partie_en_cours: "Une manche est en cours.", pas_de_manche: "Aucune manche en cours.", pas_assez: "Il faut au moins deux camps.",
   aucune_carte: "Choisis au moins un paquet de cartes.", pas_ton_tour: "Trop tard, ce n'est plus ton tour.", texte_invalide: "Trop long, ou vide.", pas_soi: "Pas ton propre camp.",
-  cible_invalide: "Ce joueur n'est plus là.", pas_a_toi: "Trop tard.", plus_de_changement: "Trois cartes changées, ça suffit.", deja_interroge: "Trop tard, on t'a déjà interrogé.",
+  cible_invalide: "Ce joueur n'est plus là.", pas_a_toi: "Trop tard.", plus_de_changement: "Trois cartes changées, ça suffit.", deja_interroge: "Trop tard, on t'a déjà interrogé.", pas_mort: "Il faut être mort pour ça.", plus_de_frayeurs: "Plus de frayeurs pour cette manche.", deja_hante: "On vient de le hanter, laisse-lui le temps de respirer.",
   trop_de_salles: "Trop de salles en ce moment, réessaie plus tard.",
 };
 
@@ -108,6 +108,11 @@ function feuDesAutres(avant) {
 // Le décor qui réagit : même principe. L'animation part ici sans attendre ; la base garde les derniers gestes et les autres les rejouent.
 scene.decor.surBleu(() => { scene.flammesBleues(8); sons.jouer("souffle", { vol: 1 }); sons.jouer("choc", { vol: 0.45, delai: 0.15 }); });
 function reagir(objet, x) {
+  if (objet === "lune") {
+    if (!scene.lune(13)) return false;
+    sons.jouer("hurlement", { pos: scene.posLune.clone().multiplyScalar(0.3), vol: 1.3, vitesse: 0.8 }); sons.jouer("choc", { vol: 0.35, vitesse: 0.6 }); setTimeout(() => scene.yeux(8, 9), 1500);
+    return true;
+  }
   if (!scene.decor.jouer(objet, x)) return false;
   const pos = scene.decor.position(objet, x);
   if (objet === "crane") sons.claquer(pos);
@@ -123,6 +128,35 @@ scene.surDecor((objet, x) => {
 function decorDesAutres(avant) {
   const vu = Math.max(0, ...(avant.decor || []).map(d => d.i));
   for (const d of etat.decor || []) if (d.i > vu && d.j !== etat.moi.id) reagir(d.o, d.x);
+}
+
+// Les morts hantent les vivants : trois frayeurs par manche. La victime ne sait pas qui ; les autres vivants voient juste son perso frissonner.
+const HANTISES = { murmure: "Murmure", souffle: "Souffle", silhouette: "Silhouette" };
+const MURMURES = ["derrière toi", "je connais ton clan", "tu es le prochain", "ne te retourne pas", "il fait froid ici", "ils te mentent tous"];
+let hante = null, cleHante = "";
+const peutHanter = j => !!etat && etat.etat === "jeu" && etat.moi.frayeurs > 0 && vivant(j);
+function hantisesDesAutres(avant) {
+  const vu = Math.max(0, ...(avant.hantises || []).map(d => d.i));
+  for (const d of etat.hantises || []) {
+    if (d.i <= vu) continue;
+    if (d.a !== etat.moi.id) { scene.geste(d.a, "non"); continue; }
+    frayeurs.hanter(d.g, d.i);
+    if (d.g === "murmure") {
+      const p = el("p", { class: "murmure", style: `left:${12 + Math.random() * 46}%;top:${26 + Math.random() * 30}%` }, beauPseudo(moi().pseudo) + "… " + MURMURES[Math.floor(Math.random() * MURMURES.length)]);
+      document.body.append(p); setTimeout(() => p.remove(), 5200);
+    }
+  }
+}
+function zoneHante() {
+  const z = $("hante"), n = etat.etat === "jeu" ? etat.moi.frayeurs ?? null : null, montre = n !== null && document.body.classList.contains("fantome");
+  if (hante && !(parId(hante) && peutHanter(parId(hante)))) hante = null;
+  const cle = JSON.stringify([montre, n, hante]);
+  if (cle === cleHante) return;
+  cleHante = cle; z.replaceChildren(); z.hidden = !montre;
+  if (!montre) return;
+  z.append(el("p", {}, el("span", {}, hante ? ["Hanter ", el("b", { text: beauPseudo(parId(hante).pseudo) })] : n ? "Choisis un vivant à hanter" : "Tu ne fais plus peur à personne"), el("span", { class: "reste", "aria-label": `${n} frayeurs` }, [0, 1, 2].map(i => el("i", { class: i < n ? "" : "use" })))));
+  if (hante) z.append(el("div", { class: "frayeurs" }, Object.entries(HANTISES).map(([g, t]) => el("button", { type: "button", class: "secondaire", text: t, onclick: async e => {
+    const id = hante; if (await agir("cl_hanter", { p_cible: id, p_genre: g }, e.currentTarget)) { sons.jouer("souffle", { vol: 0.5, vitesse: 1.3 }); hante = null; zoneHante(); } } }))));
 }
 
 // ---------- Accueil ----------
@@ -255,7 +289,9 @@ function rendre(avant) {
   else if (!mort || scene.temps > finSiege) scene.vue(mort ? "corbeau" : "siege");
 
   if (avant && !nouvelle) jouerCoups(avant);
-  if (avant) { feuDesAutres(avant); decorDesAutres(avant); }
+  if (avant) { feuDesAutres(avant); decorDesAutres(avant); if (!nouvelle) hantisesDesAutres(avant); }
+  document.body.classList.toggle("fantome", mort && scene.temps > finSiege);
+  zoneHante();
   parole();
   etiquettes(liste);
   $("arreter").hidden = !(enManche && suisHote());
@@ -408,8 +444,8 @@ function zoneAction() {
 }
 
 // Cliquer sur quelqu'un ouvre sa fiche : ce qu'on sait de son clan, et de quoi l'interroger.
-scene.peutCliquer(id => { const j = etat && etat.etat !== "attente" && parId(id); return !!j && monTour() && vivant(j) && j.equipe !== etat.moi.equipe; });
-scene.surClic(id => ouvrirCible(parId(id).equipe));
+scene.peutCliquer(id => { const j = etat && etat.etat !== "attente" && parId(id); return !!j && (peutHanter(j) || monTour()) && vivant(j) && j.equipe !== etat.moi.equipe; });
+scene.surClic(id => { if (peutHanter(parId(id))) { hante = id; zoneHante(); } else ouvrirCible(parId(id).equipe); });
 function indices(e) {
   const l = etat.coups.filter(k => k.a === e && k.genre !== "passe");
   return l.length ? el("ul", { class: "indices" }, l.map(k => el("li", { class: k.genre + " " + (k.reponse || "attente") }, el("span", { text: k.genre === "clan" ? `«\u00a0${k.texte}\u00a0»` : k.texte }), el("i", { text: { oui: "oui", non: "non", bof: "bof", faux: "raté", juste: "trouvé", absent: "silence" }[k.reponse] || "…" }))))
@@ -429,7 +465,7 @@ function dessinerCible(texte = "") {
   setTimeout(() => champ.focus(), 30);
 }
 function fermerCible() { cible = null; $("cible").replaceChildren(); document.body.classList.remove("vise"); }
-addEventListener("keydown", e => { if (e.key === "Escape") { ouvrirSon(false); fermerCible(); if (carnetOuvert) basculerCarnet(); } });
+addEventListener("keydown", e => { if (e.key === "Escape") { ouvrirSon(false); if (hante) { hante = null; zoneHante(); } fermerCible(); if (carnetOuvert) basculerCarnet(); } });
 
 // ---------- Carnet ----------
 

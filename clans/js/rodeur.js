@@ -51,7 +51,7 @@ export function creerRodeur(scene, crane) {
   return {
     surVu(f) { auVu = f; },
     // Une ou plusieurs formes, à des positions données, pour une durée. fuit : disparaît dès qu'on la fixe.
-    montrer(places, duree, fuit = false) { places.slice(0, formes.length).forEach((p, i) => { const f = formes[i]; f.g.position.copy(p); f.g.scale.setScalar(p.ech || 1); f.g.visible = true; f.jusqua = t + duree; f.vu = 0; f.fuit = fuit; }); },
+    montrer(places, duree, fuit = false) { places.slice(0, formes.length).forEach((p, i) => { const f = formes[i]; f.g.position.copy(p); f.g.scale.setScalar(p.ech || 1); f.g.visible = true; f.g.userData.os2.forEach(m => { m.emissiveIntensity = p.lueur || 0.03; }); f.jusqua = t + duree; f.vu = 0; f.fuit = fuit; }); },
     cacher() { formes.forEach(f => { f.g.visible = false; }); face = null; },
     visageAFace(duree) { face = t + duree; const u = formes[4].g.userData; u.os2.forEach(m => { m.emissiveIntensity = 0.13; }); u.yeux.forEach(o => o.scale.setScalar(0.42)); },
     animer(temps, dt, cam) {

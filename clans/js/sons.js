@@ -59,6 +59,24 @@ export function creerSons() {
       p.panningModel = "HRTF"; p.refDistance = 5; p.rolloffFactor = 0.7; p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z;
       s.connect(g); g.connect(p); p.connect(maitre); s.start(ctx.currentTime + delai);
     },
+    // Murmure sans mots : du souffle passé dans des formants qui bougent, d'une oreille à l'autre.
+    murmurer(vol = 1) {
+      if (!ctx || document.hidden) return;
+      const d = 3.8, t0 = ctx.currentTime + 0.4, b = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), x = b.getChannelData(0);
+      for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+      const s = ctx.createBufferSource(), env = ctx.createGain(), pan = ctx.createStereoPanner(), c = Math.random() < 0.5 ? -1 : 1; s.buffer = b;
+      const voyelles = [[730, 1090], [530, 1840], [270, 2290], [570, 840], [300, 870]], F = [0, 1, 2].map(k => { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = "bandpass"; f.Q.value = k === 2 ? 1.2 : 7; f.frequency.value = k === 2 ? 5200 : 700; g.gain.value = [1.5, 1.1, 0.16][k]; s.connect(f); f.connect(g); g.connect(env); return f; });
+      env.gain.setValueAtTime(0, t0);
+      for (let t = 0; t < d - 0.5;) {
+        const l = 0.11 + Math.random() * 0.13, v = voyelles[Math.floor(Math.random() * voyelles.length)], pause = Math.random() < 0.18 ? 0.22 : 0;
+        F[0].frequency.linearRampToValueAtTime(v[0], t0 + t + l * 0.5); F[1].frequency.linearRampToValueAtTime(v[1], t0 + t + l * 0.5);
+        env.gain.linearRampToValueAtTime(vol * (0.6 + Math.random() * 0.5), t0 + t + l * 0.35); env.gain.linearRampToValueAtTime(vol * 0.06, t0 + t + l);
+        t += l + pause;
+      }
+      env.gain.linearRampToValueAtTime(0, t0 + d - 0.1);
+      pan.pan.setValueAtTime(c * 0.95, t0); pan.pan.linearRampToValueAtTime(c * 0.7, t0 + d * 0.45); pan.pan.linearRampToValueAtTime(-c * 0.95, t0 + d);
+      env.connect(pan); pan.connect(maitre); s.start(t0);
+    },
     ecouter(cam) {
       const l = ctx?.listener; if (!l || !l.positionX) return;
       const e = cam.matrixWorld.elements, t = ctx.currentTime;
