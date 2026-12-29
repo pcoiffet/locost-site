@@ -184,7 +184,9 @@ function etirer(l, deg) {
   const b = l.querySelector(".bulle");
   if (!b) return;
   // The number follows the bar's end, and flips inside when there's no room left.
-  const large = l.querySelector(".piste").clientWidth, x = deg / echelle * large;
+  const large = l.querySelector(".piste").clientWidth, trait = mise / echelle * large;
+  let x = deg / echelle * large;
+  if (etat === "fini" && trait > x && trait < x + b.offsetWidth + 14) x = trait;   // don't hide the guess line
   b.style.left = `${x + 10 + b.offsetWidth > large ? x - b.offsetWidth - 10 : x + 10}px`;
 }
 
