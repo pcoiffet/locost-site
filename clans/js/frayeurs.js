@@ -33,7 +33,16 @@ export function creerFrayeurs(scene, sons) {
     },
   };
 
+  // Frayeurs envoyées par un mort : elles n'arrivent que sur l'écran de la victime.
+  Object.assign(E, {
+    murmure(r) { sons.boucle("grillons", 0, 0.5); sons.boucle("feu", 0.35, 0.8); sons.murmurer(); apres(4.5, normal); },
+    souffle(r) { sons.jouer("souffle", { vol: 1.3 }); scene.feu(0.1, 0, 5); sons.boucle("feu", 0.1, 0.5); sons.boucle("grillons", 0, 0.3); apres(0.7, () => { sons.jouer("respiration", { vol: 1 }); scene.yeux(9, 4); }); apres(4.6, normal); },
+    silhouette(r) { sons.jouer("coeur", { vol: 1 }); scene.feu(0.5, 0, 4); apres(0.9, () => { scene.silhouette(r(1) < 0.5 ? -1 : 1); scene.secouer(0.5); sons.jouer("choc", { vol: 0.9 }); }); apres(3, normal); },
+  });
+
   return {
+    // Si quelque chose rôde déjà, la frayeur attend son tour (dix secondes au plus).
+    hanter(genre, graine, essais = 20) { if (occupe) { if (essais > 0) apres(0.5, () => this.hanter(genre, graine, essais - 1)); } else this.jouer(genre, graine); },
     // Orage : 75 secondes tous les quarts d'heure, à la même heure pour toute la salle.
     orage(code, maintenant) {
       const t = maintenant / 1000, g = hacher(code), p = (t + g % 900) % 900, k = Math.max(0, Math.min(1, p / 14, (75 - p) / 14));

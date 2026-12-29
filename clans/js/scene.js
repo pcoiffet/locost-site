@@ -435,15 +435,8 @@ export async function creerScene(conteneur, progres = () => {}) {
     return { m, u };
   }
 
-  const dosCarte = (() => {
-    const c = document.createElement("canvas"); c.width = 128; c.height = 180;
-    const g = c.getContext("2d");
-    g.fillStyle = "#1b1210"; g.fillRect(0, 0, 128, 180);
-    g.strokeStyle = "#8a5a2c"; g.lineWidth = 4; g.strokeRect(9, 9, 110, 162);
-    g.lineWidth = 2; g.beginPath(); g.arc(64, 90, 32, 0, TAU); g.moveTo(64, 45); g.lineTo(64, 135); g.moveTo(30, 90); g.lineTo(98, 90); g.stroke();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
-  const matCarte = new THREE.MeshStandardMaterial({ map: dosCarte, roughness: 0.8 });
+  const dosCarte = new THREE.TextureLoader().load("/clans/papier/dos.webp?v=1"); dosCarte.colorSpace = THREE.SRGBColorSpace; dosCarte.anisotropy = 4;
+  const matCarte = new THREE.MeshStandardMaterial({ map: dosCarte, alphaTest: 0.5, roughness: 0.75 });
   const geoCarte = new THREE.BoxGeometry(0.34, 0.48, 0.015);
   const geoBuche = new THREE.CylinderGeometry(0.27, 0.31, 1.35, 10);
 
@@ -559,6 +552,7 @@ export async function creerScene(conteneur, progres = () => {}) {
   el.addEventListener("pointercancel", () => { glisse = null; });
   const rayonS = new THREE.Raycaster(), v2 = new THREE.Vector2();
   let auFeu = () => {}, auDecor = () => {}, bleuJusqua = 0;
+  const LUNE = new THREE.Vector3(-0.42, 0.5, -1).normalize();        // même direction que dans le shader du ciel
   // Ce qu'il y a sous le curseur. Les zones des joueurs et du feu sont larges, exprès ; un objet vu nettement à côté d'eux passe avant.
   const frole = (x, z, r, haut) => {
     const o = rayonS.ray.origin, d = rayonS.ray.direction, p = d.x * d.x + d.z * d.z, t = ((x - o.x) * d.x + (z - o.z) * d.z) / p;
@@ -571,7 +565,8 @@ export async function creerScene(conteneur, progres = () => {}) {
     for (const s of sieges.values()) if (s !== moi && s.etat === "vivant" && frole(s.g.position.x, s.g.position.z, 0.42, (s.hTete || 1.3) + 0.75)) cache = true;
     const d = cache ? null : vivant.viser(rayonS.ray);
     if (d && d.objet !== "arbre") return d;
-    return id ? { id } : feu ? { feu } : d;
+    // La lune ne passe pas à travers la crypte ni les gens ; les branches, si.
+    return id ? { id } : feu ? { feu } : d || (!cache && LUNE.dot(rayonS.ray.direction) > 0.9966 ? { objet: "lune", x: 0 } : null);
   }
   const zoneFeu = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1), touche = new THREE.Vector3();
   const viserFeu = (x, y) => { rayonS.setFromCamera(v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); return !!rayonS.ray.intersectSphere(zoneFeu, touche); };
@@ -789,6 +784,14 @@ export async function creerScene(conteneur, progres = () => {}) {
     // Décale l'image vers la droite quand un panneau occupe la gauche.
     decaler(px) { if (px !== decale) { decale = px; taille(); } },
     surClic(f) { auClic = f; }, surFeu(f) { auFeu = f; }, surDecor(f) { auDecor = f; }, decor: vivant,
+    lune(duree) { if (temps < sangJusqua) return false; sangJusqua = temps + duree; return true; },
+    posLune: LUNE.clone().multiplyScalar(40),
+    // Une ombre se tient tout près de moi, un instant, d'un côté ou de l'autre.
+    silhouette(cote) {
+      cam.getWorldDirection(tmp); const a = Math.atan2(tmp.x, tmp.z) - cote * 0.24, p = new THREE.Vector3(cam.position.x + Math.sin(a) * 2.1, -0.4, cam.position.z + Math.cos(a) * 2.1);
+      p.ech = 0.8; p.lueur = 0.11;
+      rodeur.montrer([p], 1.5); fixe = temps + 1.5;
+    },
     flammesBleues(duree) { bleuJusqua = temps + duree; for (let i = 0; i < 3; i++) gerbe(); },
     // Quelqu'un tape dans le feu : moi (la gerbe part tout de suite) ou un autre (il lance une brindille).
     gerbe,
