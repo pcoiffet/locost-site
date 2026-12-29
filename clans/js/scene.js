@@ -10,6 +10,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { creerCorbeaux } from "clans/corbeaux";
 import { creerRodeur } from "clans/rodeur";
+import { creerDecor } from "clans/decor";
 
 export const PERSOS = ["skeleton_mage", "knight", "mage", "skeleton_warrior", "rogue_hooded", "barbarian", "skeleton_rogue", "rogue", "skeleton_minion"];
 // Reflets de costume : assez discrets pour rester dans le noir, assez nets pour distinguer deux persos identiques.
@@ -167,7 +168,7 @@ export async function creerScene(conteneur, progres = () => {}) {
   };
 
   // Arbres morts en instances : une forêt dense pour quelques appels de dessin.
-  const troncs = [];
+  const troncs = [], arbres = [];
   {
     const esp = ["tree_dead_large", "tree_dead_medium", "tree_dead_small"], lots = { 0: [], 1: [], 2: [] };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -178,7 +179,8 @@ export async function creerScene(conteneur, progres = () => {}) {
       troncs.push([x, z]);
       const s = 1.15 + R() * 1.25;
       q.setFromEuler(e.set((R() - 0.5) * 0.14, R() * TAU, (R() - 0.5) * 0.14));
-      lots[Math.floor(R() * 2.6)].push(m4.clone().compose(new THREE.Vector3(x, hauteur(x, z) - 0.1, z), q, new THREE.Vector3(s, s * (1 + R() * 0.45), s)));
+      const l = Math.floor(R() * 2.6), m = m4.clone().compose(new THREE.Vector3(x, hauteur(x, z) - 0.1, z), q, new THREE.Vector3(s, s * (1 + R() * 0.45), s));
+      arbres.push({ x, y: hauteur(x, z) - 0.1, z, d, s: s * [1.3, 1, 0.7][l], m, lot: l, k: lots[l].length }); lots[l].push(m);
     }
     esp.forEach((nom, i) => {
       let mesh = null;
@@ -188,15 +190,17 @@ export async function creerScene(conteneur, progres = () => {}) {
       inst.castShadow = inst.receiveShadow = true;
       inst.frustumCulled = false;
       inst.name = "foret";
+      for (const a of arbres) if (a.lot === i) a.inst = inst;
       scene.add(inst);
     });
   }
-  poser("crypt", 5.2, -15.5, -0.35, 1.05);
+  const crypte = poser("crypt", 5.2, -15.5, -0.35, 1.05), cranes = [], tombes = [];
   poser("arch", -7.5, -12.5, 0.5, 1.1);
   [["gravestone", -6.7, -5.4, 0.7], ["grave_A", -8.1, -3.6, 0.9], ["grave_A_destroyed", 7.4, -5.8, -0.6], ["grave_B", 8.4, -2.4, -1.1], ["gravemarker_A", 6.2, -7.2, -0.4], ["gravemarker_B", -5.2, -8.2, 0.3],
     ["gravemarker_A", -8.6, 1.4, 1.6], ["gravestone", 8.2, 2.8, -1.7], ["gravemarker_B", 3.1, -9.3, -0.2], ["coffin", -2.5, -9.6, 0.5], ["post_skull", 5.9, -4.7, -0.9], ["post_skull", -6.4, -1.7, 1.3],
     ["ribcage", -6.3, -6.9, 1], ["skull", 5.4, -6.1, 2], ["bone_A", -5.6, -3.4, 1], ["bone_C", 6.6, -3.1, 2], ["shrine_candles", 0.4, -10.2, 0]]
-    .forEach(([n, x, z, t]) => poser(n, x, z, t, 1, null, (R() - 0.5) * 0.16));
+    .forEach(([n, x, z, t]) => { const o = poser(n, x, z, t, 1, null, (R() - 0.5) * 0.16); if (n === "post_skull") cranes.push(o); else if (/^grave/.test(n)) tombes.push([o, n.startsWith("grave_") ? 0.95 : 0.6]); });
+  tombes.push([poser("gravestone", -2.75, -6.5, 0.42, 0.95, null, 0.05), 0.6]);
   [[-10.4, -8.5, 0.5], [-3.9, -11.4, 0.1], [1.9, -12.2, 0], [9.9, -9.1, -0.7]].forEach(([x, z, t], i) => poser(i % 2 ? "fence" : "fence_broken", x, z, t));
   // Lanternes et citrouilles : de petites lueurs qui vacillent, sans ombre.
   const lueurs = [];
@@ -387,14 +391,14 @@ export async function creerScene(conteneur, progres = () => {}) {
     const geo = new THREE.PlaneGeometry(1, 1);
     // Loin derrière les premiers troncs, et petites : elles doivent sembler au fond du bois.
     for (let i = 0; i < 34; i++) {
-      const a = i / 34 * TAU + R() * 0.15, d = 19 + R() * 9, g = new THREE.Group();
+      const a = i / 34 * TAU + R() * 0.15, d = 15 + R() * 8, g = new THREE.Group();
       const mat = new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, c: { value: new THREE.Color(i % 4 ? "#ffd9a0" : "#ff2a14") } },
         vertexShader: "varying vec2 v; void main(){ v = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
         fragmentShader: "varying vec2 v; uniform float a; uniform vec3 c; void main(){ float r = length(vec2(v.x, v.y / max(.05, a) )); float h = exp(-r * r * 60.) * 1.6 + exp(-length(v) * 9.) * .16 * a; gl_FragColor = vec4(c * h, h); }",
       });
       const ec = 0.13 + R() * 0.12;
-      for (const s of [-1, 1]) { const m = new THREE.Mesh(geo, mat); m.position.x = s * ec; m.scale.setScalar(0.4); g.add(m); }
+      for (const s of [-1, 1]) { const m = new THREE.Mesh(geo, mat); m.position.x = s * ec; m.scale.setScalar(0.62); g.add(m); }
       g.position.set(Math.cos(a) * d, hauteur(Math.cos(a) * d, Math.sin(a) * d) + 0.5 + R() * 2.6, Math.sin(a) * d);
       g.userData = { mat, jusqua: 0, depuis: 0, ph: R() * 9 };
       g.renderOrder = 6; scene.add(g); yeux.push(g);
@@ -485,13 +489,14 @@ export async function creerScene(conteneur, progres = () => {}) {
 
   const corbeaux = creerCorbeaux(scene, mobile ? 110 : 210);
   const rodeur = creerRodeur(scene, piece("skull"));
+  const vivant = creerDecor({ scene, poser, hauteur, corbeaux, cranes, tombes, arbres, masques: [new THREE.Box3().setFromObject(crypte)], bruit: BRUIT });
 
   // ---------- Placement ----------
   let moi = null, vue = "accueil", rayon = 3.6;
   function placer(liste, moiId) {
     // Le cercle tourne pour que je sois toujours assis côté caméra.
     const n = Math.max(liste.length, 1), k = Math.max(0, liste.findIndex(j => j.id === moiId));
-    rayon = 3.05 + n * 0.15;
+    rayon = 3.05 + n * 0.15; vivant.disposer(n);
     const vus = new Set();
     liste.forEach((j, i) => {
       vus.add(j.id);
@@ -548,12 +553,26 @@ export async function creerScene(conteneur, progres = () => {}) {
   el.addEventListener("pointerdown", e => { glisse = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: yawVoulu, pitch: pitchVoulu, bouge: false }; el.setPointerCapture(e.pointerId); });
   let auClic = () => {}, auSurvol = () => {}, survole = null, cliquables = () => false;
   el.addEventListener("pointerup", e => {
-    if (glisse && !glisse.bouge) { const id = viser(e.clientX, e.clientY); if (id) auClic(id); else if (viserFeu(e.clientX, e.clientY)) auFeu(); }
+    if (glisse && !glisse.bouge) { const c = sous(e.clientX, e.clientY); if (c?.id) auClic(c.id); else if (c?.feu) auFeu(); else if (c) auDecor(c.objet, c.x); }
     glisse = null;
   });
   el.addEventListener("pointercancel", () => { glisse = null; });
   const rayonS = new THREE.Raycaster(), v2 = new THREE.Vector2();
-  let auFeu = () => {};
+  let auFeu = () => {}, auDecor = () => {}, bleuJusqua = 0;
+  // Ce qu'il y a sous le curseur. Les zones des joueurs et du feu sont larges, exprès ; un objet vu nettement à côté d'eux passe avant.
+  const frole = (x, z, r, haut) => {
+    const o = rayonS.ray.origin, d = rayonS.ray.direction, p = d.x * d.x + d.z * d.z, t = ((x - o.x) * d.x + (z - o.z) * d.z) / p;
+    return t > 0 && o.y + d.y * t < haut && Math.hypot(o.x + d.x * t - x, o.z + d.z * t - z) < r;
+  };
+  function sous(x, y) {
+    const id = vue === "accueil" ? null : viser(x, y), feu = viserFeu(x, y);
+    rayonS.setFromCamera(v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam);
+    let cache = frole(0, 0, 0.34, 1.7);
+    for (const s of sieges.values()) if (s !== moi && s.etat === "vivant" && frole(s.g.position.x, s.g.position.z, 0.42, (s.hTete || 1.3) + 0.75)) cache = true;
+    const d = cache ? null : vivant.viser(rayonS.ray);
+    if (d && d.objet !== "arbre") return d;
+    return id ? { id } : feu ? { feu } : d;
+  }
   const zoneFeu = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1), touche = new THREE.Vector3();
   const viserFeu = (x, y) => { rayonS.setFromCamera(v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); return !!rayonS.ray.intersectSphere(zoneFeu, touche); };
   function viser(x, y) {
@@ -689,7 +708,7 @@ export async function creerScene(conteneur, progres = () => {}) {
     uFeu.t.value = temps; cielMat.uniforms.t.value = temps;
     // Le feu : vacillement irrégulier, force pilotée par les événements.
     etatFeu.force = vers(etatFeu.force, etatFeu.voulu, etatFeu.vitesse, dt);
-    etatFeu.spectre = vers(etatFeu.spectre, etatFeu.spectreVoulu, 3, dt);
+    etatFeu.spectre = vers(etatFeu.spectre, temps < bleuJusqua ? 1 : etatFeu.spectreVoulu, temps < bleuJusqua ? 5 : 3, dt);
     const f = etatFeu.force, vac = 0.86 + 0.09 * Math.sin(temps * 9.1) + 0.07 * Math.sin(temps * 17.3 + 1) + 0.06 * Math.sin(temps * 5.3 + 2);
     animerGerbes(dt);
     uFeu.force.value = 0.12 + f * 0.88 * (1 - uPluie.k.value * 0.14) + coup * 0.16 * f; uFeu.spectre.value = etatFeu.spectre;
@@ -709,7 +728,8 @@ export async function creerScene(conteneur, progres = () => {}) {
     cielMat.uniforms.sang.value = sang; uBrume.sang.value = sang;
     lune.color.set("#86a6de").lerp(tmpC.set("#ff2a18"), sang); lune.intensity += sang * 1.2;
     scene.fog.color.copy(NUIT).lerp(tmpC.set("#5a6f96"), e * 0.5).lerp(tmpC.set("#3a0806"), sang * 0.8);
-    // Yeux.
+    // Yeux : il y en a toujours quelques-uns quelque part, même quand rien d'autre ne se passe.
+    if (temps > prochainsYeux) { if (prochainsYeux && vue !== "accueil") ouvrirYeux(2 + Math.floor(Math.random() * 2), 5 + Math.random() * 3); prochainsYeux = temps + 9 + Math.random() * 9; }
     for (const y of yeux) {
       const u = y.userData, on = temps > u.depuis && temps < u.jusqua ? 1 : 0, clin = Math.sin(temps * 0.9 + u.ph) > 0.985 ? 0 : 1;
       u.mat.uniforms.a.value = vers(u.mat.uniforms.a.value, on * clin, on * clin ? 2.2 : 14, dt);
@@ -722,13 +742,14 @@ export async function creerScene(conteneur, progres = () => {}) {
     animerCamera(dt);
     corbeaux.animer(temps, dt, cam);
     rodeur.animer(temps, dt, cam);
+    vivant.animer(temps, dt, cam);
     dome.position.copy(cam.position);
     // La lune ne bouge pas : ses ombres (toute la forêt) ne sont calculées qu'au début.
     if (ombresLune > 0 && --ombresLune === 0) { lune.shadow.autoUpdate = false; scene.traverse(o => { if (o.name === "foret") o.castShadow = false; }); }
     if (!mobile && souris.actif && !glisse) {
-      const id = vue === "accueil" ? null : viser((souris.x + 1) / 2 * innerWidth, (souris.y + 1) / 2 * innerHeight);
+      const c = sous((souris.x + 1) / 2 * innerWidth, (souris.y + 1) / 2 * innerHeight), id = c?.id || null;
       if (id !== survole) { survole = id; auSurvol(id); }
-      el.dataset.vise = id ? "joueur" : viserFeu((souris.x + 1) / 2 * innerWidth, (souris.y + 1) / 2 * innerHeight) ? "feu" : "";
+      el.dataset.vise = id ? "joueur" : c?.feu ? "feu" : c ? "decor" : "";
     }
     chaqueImage(temps);
     chaine.render(dt);
@@ -743,6 +764,20 @@ export async function creerScene(conteneur, progres = () => {}) {
       }
     }
   }
+  // Chaque paire qui s'ouvre est placée là où la caméra peut la voir : au fond, sans tronc ni crypte au milieu.
+  let prochainsYeux = 0;
+  const forets = scene.children.filter(o => o.name === "foret"), rayonY = new THREE.Raycaster(), dirY = new THREE.Vector3();
+  function ouvrirYeux(n, duree) {
+    yeux.filter(y => temps > y.userData.jusqua + 1).slice(0, n).forEach((y, i) => {
+      for (let e = 0; e < 14; e++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * (i % 3 ? 1.5 : 2.6), d = 13 + Math.random() * 8, x = Math.cos(a) * d, z = Math.sin(a) * d;
+        y.position.set(x, hauteur(x, z) + 0.7 + Math.random() * 2.4, z);
+        dirY.copy(y.position).sub(cam.position); rayonY.far = dirY.length() - 0.2; rayonY.set(cam.position, dirY.normalize());
+        if (!rayonY.intersectObjects([...forets, crypte], true).length) break;
+      }
+      y.userData.depuis = temps + i * 0.3; y.userData.jusqua = temps + duree - (i % 4) * 0.2;
+    });
+  }
   const tmpC = new THREE.Color();
   rendu.setAnimationLoop(image);
 
@@ -753,7 +788,8 @@ export async function creerScene(conteneur, progres = () => {}) {
     vue(v) { if (v !== vue) { vue = v; if (v === "siege" && camPos.y < 3) camPos.copy(maPlace()); } },
     // Décale l'image vers la droite quand un panneau occupe la gauche.
     decaler(px) { if (px !== decale) { decale = px; taille(); } },
-    surClic(f) { auClic = f; }, surFeu(f) { auFeu = f; },
+    surClic(f) { auClic = f; }, surFeu(f) { auFeu = f; }, surDecor(f) { auDecor = f; }, decor: vivant,
+    flammesBleues(duree) { bleuJusqua = temps + duree; for (let i = 0; i < 3; i++) gerbe(); },
     // Quelqu'un tape dans le feu : moi (la gerbe part tout de suite) ou un autre (il lance une brindille).
     gerbe,
     lancer(id, retard, fin) {
@@ -785,7 +821,7 @@ export async function creerScene(conteneur, progres = () => {}) {
     // Commandes des événements.
     feu(force, spectre = 0, vitesse = 3) { Object.assign(etatFeu, { voulu: force, spectreVoulu: spectre, vitesse }); },
     eclair(force = 1) { if (!calme) for (const [d, f] of [[0, 1], [0.13, 0.5], [0.32, 0.85]]) eclairs.push({ t: temps + d, f: f * force }); },
-    yeux(n, duree) { [...yeux].sort((a, b) => Math.sin(a.userData.ph * 99 + temps) - Math.sin(b.userData.ph * 99 + temps)).slice(0, n * 2).forEach((y, i) => { y.userData.depuis = temps + i * 0.18; y.userData.jusqua = temps + duree - (i % 4) * 0.2; }); },
+    yeux: ouvrirYeux,
     fixer(duree) { regardsSurMoi = temps + duree; fixe = temps + duree; },
     secouer(f) { secousse = Math.max(secousse, f); },
     lieu: () => { const a = Math.random() * TAU; return new THREE.Vector3(Math.cos(a) * 14, 2, Math.sin(a) * 14); },
