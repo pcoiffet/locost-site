@@ -327,7 +327,7 @@ function jouerCoups(avant) {
     vus.add(k.id);
     if (k.genre === "passe") continue;
     const qui = k.repondant || membres(k.a).find(j => !j.parti)?.id;
-    if (!avant.coups.some(x => x.id === k.id)) bulle(k.joueur, question(k), 3.4, "question");
+    if (k.joueur !== etat.moi.id && !avant.coups.some(x => x.id === k.id)) bulle(k.joueur, question(k), 3.4, "question");
     if (qui) {
       bulle(qui, DIT[k.reponse], k.reponse === "juste" ? 1.6 : 4.6, k.reponse);
       if (k.reponse === "oui" || k.reponse === "non" || k.reponse === "bof") scene.geste(qui, k.reponse);
@@ -345,7 +345,7 @@ function parole() {
   if (c) {
     const ciblePers = membres(c.a).find(j => !j.parti)?.id;
     scene.regarder(ciblePers, c.joueur); scene.attention(c.a === etat.moi.equipe ? c.joueur : ciblePers);
-    bulles = bulles.filter(b => b.id !== c.joueur); if (!onMeDemande()) bulles.push({ id: c.joueur, texte: question(c), genre: "question", coup: c.id });
+    bulles = bulles.filter(b => b.id !== c.joueur); if (!onMeDemande() && c.joueur !== etat.moi.id) bulles.push({ id: c.joueur, texte: question(c), genre: "question", coup: c.id });
   } else { const p = membres(etat.trait).find(j => !j.parti)?.id; scene.regarder(p); scene.attention(p); }
 }
 
@@ -355,7 +355,7 @@ const plaques = new Map();
 function etiquettes(liste) {
   const garde = new Set();
   for (const j of liste) {
-    if (j.id === etat.moi.id && !j.sorti && !bulles.some(b => b.id === j.id)) continue;
+    if (j.id === etat.moi.id && (!j.sorti || etat.etat === "jeu") && !bulles.some(b => b.id === j.id)) continue;
     garde.add(j.id);
     let p = plaques.get(j.id);
     if (!p) { p = el("div", { class: "plaque" }); p.style.opacity = 0; plaques.set(j.id, p); $("plaques").append(p); }
@@ -421,10 +421,12 @@ function carte() {
   if (!sort) { carteCle = ""; return; }
   const cle = etat.manche + k.texte;
   if (cle === carteCle) { if (!etat.moi.peut_changer) z.querySelector(".mini")?.remove(); return; }
-  carteOuverte = true;
+  // Distribuée face cachée, elle se révèle une fois arrivée.
+  carteOuverte = false;
   carteCle = cle;
-  const b = el("button", { type: "button", class: "carte" + (carteOuverte ? " ouverte" : ""), "aria-label": "Ma carte de clan, toucher pour la retourner", onclick: () => { carteOuverte = !carteOuverte; b.classList.toggle("ouverte", carteOuverte); } },
+  const b = el("button", { type: "button", class: "carte", "aria-label": "Ma carte de clan, toucher pour la retourner", onclick: () => { clearTimeout(revele); carteOuverte = !carteOuverte; b.classList.toggle("ouverte", carteOuverte); } },
     el("span", { class: "dos" }), el("span", { class: "face" }, el("small", { text: enEquipes() ? "Votre clan" : "Ton clan" }), el("strong", { text: k.texte }), el("em", { text: k.exemples.join(", ") })));
+  const revele = setTimeout(() => { carteOuverte = true; b.classList.add("ouverte"); }, 1300);
   z.replaceChildren(b, etat.moi.peut_changer ? el("button", { type: "button", class: "mini", text: "Connais pas, autre carte", onclick: e => agir("cl_changer_carte", {}, e.currentTarget) }) : "");
 }
 
@@ -434,11 +436,11 @@ function zoneAction() {
   if (cle === cleAction) return;
   cleAction = cle; z.replaceChildren();
   if (!cle) return;
-  sons.jouer("coeur", { vol: 0.5 });
+  taireMaBulle(); sons.jouer("coeur", { vol: 0.5 });
   const rep = (r, t) => el("button", { type: "button", class: "reponse " + r, text: t, onclick: e => { for (const x of z.querySelectorAll("button")) x.disabled = true; agir("cl_repondre", { p_reponse: r }).then(ok => { if (!ok) for (const x of z.querySelectorAll("button")) x.disabled = false; }); } });
   z.append(el("div", { class: "interrogatoire" },
     el("p", { class: "enonce" }, c.genre === "clan" ? "Ton clan, ce serait…" : "Dans ton clan ?"),
-    el("p", { class: "propose", text: c.texte }),
+    el("p", { class: "propose" + (c.texte.length > 30 ? " long" : c.texte.length > 14 ? " moyen" : ""), text: c.texte }),
     el("div", { class: "reponses" }, c.genre === "clan" ? [rep("juste", "C'est ça"), rep("faux", "Raté")] : [rep("oui", "Oui"), rep("non", "Non"), rep("bof", "Ça se discute")]),
     c.genre === "clan" ? el("p", { class: "aveu", text: "Le silence vaut aveu." }) : null));
 }
@@ -452,15 +454,17 @@ function indices(e) {
     : el("p", { class: "rien", text: "On ne sait encore rien." });
 }
 function ouvrirCible(e) {
-  cible = e; modeClan = false; dessinerCible();
+  cible = e; modeClan = false; taireMaBulle(); dessinerCible();
 }
+// Ma dernière réponse flotte au même endroit que la fiche : elle lui laisse la place.
+function taireMaBulle() { const n = bulles.length; bulles = bulles.filter(b => b.id !== etat.moi.id); if (n !== bulles.length) etiquettes(assis()); }
 function dessinerCible(texte = "") {
-  const champ = el("input", { class: "champ", maxlength: modeClan ? 80 : 40, value: texte, placeholder: modeClan ? "Les persos qui…" : "Nom d'un perso d'animé", autocomplete: "off", spellcheck: "false", "aria-label": modeClan ? "Nom du clan" : "Nom d'un perso" });
-  const onglet = (v, t) => el("button", { type: "button", class: "onglet" + (modeClan === v ? " actif" : ""), "aria-pressed": String(modeClan === v), text: t, onclick: () => { modeClan = v; dessinerCible(champ.value); } });
-  $("cible").replaceChildren(el("form", { class: "fiche", onsubmit: async ev => { ev.preventDefault(); const t = champ.value.trim(), a = cible; if (t && await agir("cl_demander", { p_a: a, p_texte: t, p_clan: modeClan }, ev.submitter)) fermerCible(); } },
+  const champ = el("input", { class: "champ" + (modeClan ? " long" : ""), maxlength: modeClan ? 80 : 40, value: texte, placeholder: modeClan ? "Les persos qui…" : "Nom d'un perso d'animé", autocomplete: "off", spellcheck: "false", "aria-label": modeClan ? "Nom du clan" : "Nom d'un perso" });
+  $("cible").replaceChildren(el("form", { class: "fiche" + (modeClan ? " large" : ""), onsubmit: async ev => { ev.preventDefault(); const t = champ.value.trim(), a = cible; if (t && await agir("cl_demander", { p_a: a, p_texte: t, p_clan: modeClan }, ev.submitter)) fermerCible(); } },
     el("header", {}, el("h2", { style: couleur(cible) ? `--camp:${couleur(cible)}` : null, text: Nom(cible) }), el("button", { type: "button", class: "fermer", text: "×", "aria-label": "Fermer", onclick: fermerCible })),
-    indices(cible), el("div", { class: "onglets" }, onglet(false, "Proposer un perso"), onglet(true, "Deviner le clan")),
-    el("div", { class: "ligne" }, champ, el("button", { class: "principal", text: modeClan ? "Accuser" : "Demander" }))));
+    indices(cible), champ,
+    el("div", { class: "gestes" }, el("button", { class: "geste fort", text: modeClan ? "Accuser" : "Demander" }),
+      el("button", { type: "button", class: "geste", text: modeClan ? "Proposer un perso" : enEquipes() ? "Deviner leur clan" : "Deviner son clan", onclick: () => { modeClan = !modeClan; dessinerCible(champ.value); } }))));
   document.body.classList.add("vise");
   setTimeout(() => champ.focus(), 30);
 }
