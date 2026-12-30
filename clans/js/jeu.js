@@ -10,7 +10,8 @@ const $ = id => document.getElementById(id);
 const COULEURS = ["", "#c9634a", "#8f9fd6", "#93a862", "#d2a24c", "#a77fb5"];
 const EQUIPES = ["", "Renards", "Loups", "Cerfs", "Hiboux", "Vipères"];
 const NOMS = ["Le mage mort", "Le chevalier", "Le sorcier", "Le guerrier mort", "Le capuchon", "Le barbare", "Le rôdeur mort", "La voleuse", "Le squelette"];
-const PAQUETS = { classique: "Classiques", deep: "Deep", meta: "Méta", trash: "Trash" };
+const PRENOMS = ["", "#e58a70", "#8fb4ec", "#aecb6e", "#e6bd5c", "#c79adb", "#6fcbbb", "#ec9dbb", "#cdb68f", "#86d3ea", "#b9b9cf"];
+const PAQUETS = { facile: "Faciles", classique: "Classiques", deep: "Deep", meta: "Méta", trash: "Trash" };
 const DIT = { oui: "Oui.", non: "Non.", bof: "Ça se discute…", faux: "Raté.", juste: "…", absent: "…" };
 const ERREURS = {
   salle_inconnue: "Cette salle n'existe pas, ou plus.", joueur_inconnu: "Ta place a disparu. Reviens t'asseoir.", exclu: "Tu n'es plus dans cette salle.",
@@ -18,6 +19,7 @@ const ERREURS = {
   pas_hote: "Seul l'hôte peut faire ça.", partie_en_cours: "Une manche est en cours.", pas_de_manche: "Aucune manche en cours.", pas_assez: "Il faut au moins deux camps.",
   aucune_carte: "Choisis au moins un paquet de cartes.", pas_ton_tour: "Trop tard, ce n'est plus ton tour.", texte_invalide: "Trop long, ou vide.", pas_soi: "Pas ton propre camp.",
   cible_invalide: "Ce joueur n'est plus là.", pas_a_toi: "Trop tard.", plus_de_changement: "Trois cartes changées, ça suffit.", deja_interroge: "Trop tard, on t'a déjà interrogé.", pas_mort: "Il faut être mort pour ça.", plus_de_frayeurs: "Plus de frayeurs pour cette manche.", deja_hante: "On vient de le hanter, laisse-lui le temps de respirer.",
+  cloche_prise: "La cloche vient de sonner, attends un peu.", deja_sonne: "Tu as déjà sonné. Attends le prochain tour de feu.",
   trop_de_salles: "Trop de salles en ce moment, réessaie plus tard.",
 };
 
@@ -122,12 +124,63 @@ function reagir(objet, x) {
   return true;
 }
 scene.surDecor((objet, x) => {
+  if (objet === "cloche") return sonner();
   if (objet === "tombe") x += 100 * Math.floor(Math.random() * scene.decor.NB_GESTES);
   if (reagir(objet, x) && actif) rpc("cl_decor", { p_code: code, p_jeton: jeton, p_objet: objet, p_x: x }).catch(() => {});
 });
 function decorDesAutres(avant) {
   const vu = Math.max(0, ...(avant.decor || []).map(d => d.i));
   for (const d of etat.decor || []) if (d.i > vu && d.j !== etat.moi.id) reagir(d.o, d.x);
+}
+
+// La cloche : deviner un clan sans attendre son tour. Le jeu se fige, celui qui a sonné a vingt secondes.
+let sonne = false;
+async function sonner() {
+  if (sonne || !etat?.moi.peut_sonner) return;
+  sonne = true; scene.cloche.sonner(1); sons.cloche(null, 0.8);
+  await agir("cl_sonner", {});
+  sonne = false;
+}
+$("sonner").addEventListener("click", sonner);
+function clocheDesAutres(avant) {
+  const b = etat.buzz;
+  if (!b || avant.buzz?.j === b.j) return;
+  if (b.j !== etat.moi.id) { scene.cloche.sonner(0.35); sons.cloche(scene.position(b.j)?.clone().setY(2.2), 0.9); }
+  if (b.j !== etat.moi.id) bulle(b.j, "Je sais !", 4, "question");
+}
+
+// Indices : chaque camp encore en vie lâche un perso de sa carte. Même chose quand on sonne à tort.
+function indicesTombes(avant) {
+  let n = 0;
+  for (const e of etat.ordre) {
+    const l = etat.indices?.[e] || [], a = avant.indices?.[e] || [];
+    for (const x of l.slice(a.length)) { const j = membres(e).find(p => !p.parti); if (j) { bulle(j.id, "« " + x + " »", 8, "indice"); n++; } }
+  }
+  if (n) sons.jouer("souffle", { vol: 0.35, vitesse: 1.4 });
+  if (n > 1) signaler("Tour " + etat.tour + ". Chaque clan lâche un nom.", 3.5);
+}
+
+// Grand message au centre : il reste tant qu'on n'a pas bougé la souris vers quelqu'un, et revient si on s'endort.
+let cleSignal = "", minSignal = 0, minRappel = 0;
+const TITRE = document.title;
+function signaler(texte, duree, fort) {
+  const s = $("signal"); clearTimeout(minSignal);
+  s.className = "vu" + (fort ? " fort" : ""); s.textContent = texte;
+  s.style.animation = "none"; void s.offsetWidth; s.style.animation = "";
+  minSignal = setTimeout(taireSignal, duree * 1000);
+}
+function taireSignal() { clearTimeout(minSignal); $("signal").classList.remove("vu"); }
+function signalTour() {
+  const mien = monTour() ? "t" : monBuzz() ? "b" : onMeDemande() ? "r" : "", cle = mien && [mien, etat.manche, etat.coups.length, etat.trait].join();
+  document.title = mien ? "À toi ! · " + TITRE : TITRE;
+  if (cle === cleSignal) return;
+  cleSignal = cle; clearTimeout(minRappel);
+  if (!mien) { if ($("signal").classList.contains("fort")) taireSignal(); return; }
+  if (mien === "r") return;                      // la question s'affiche déjà en grand au-dessus de la carte
+  const dire = () => signaler(mien === "b" ? "Balance un clan !" : etat.suite ? "Oui ! Rejoue." : "À toi de jouer", 6, true);
+  dire(); sons.jouer("coeur", { vol: 1.1 });
+  const relance = () => { if (cleSignal === cle && !cible) { dire(); sons.jouer("coeur", { vol: 0.9 }); } minRappel = setTimeout(relance, 14000); };
+  minRappel = setTimeout(relance, 14000);
 }
 
 // Les morts hantent les vivants : trois frayeurs par manche. La victime ne sait pas qui ; les autres vivants voient juste son perso frissonner.
@@ -249,10 +302,11 @@ const elimine = e => etat.elimines.includes(e);
 const vivant = j => j.en_jeu && !j.parti && !elimine(j.equipe);
 const nomCamp = e => enEquipes() ? "les " + EQUIPES[e] : beauPseudo(membres(e)[0]?.pseudo || "?");
 const Nom = e => { const n = nomCamp(e); return n[0].toUpperCase() + n.slice(1); };
-const couleur = e => enEquipes() ? COULEURS[e] : null;
+const couleur = e => enEquipes() ? COULEURS[e] : PRENOMS[e];
 const camp = (e, debut) => el("b", { class: "camp", style: couleur(e) ? `color:${couleur(e)}` : null, text: debut ? Nom(e) : nomCamp(e) });
 const suisHote = () => etat.hote === etat.moi.id;
 const monTour = () => etat.etat === "jeu" && etat.phase === "question" && etat.trait === etat.moi.equipe && vivant(moi());
+const monBuzz = () => etat.etat === "jeu" && etat.phase === "buzz" && etat.buzz?.j === etat.moi.id && vivant(moi());
 const onMeDemande = () => etat.etat === "jeu" && etat.phase !== "question" && etat.coup?.a === etat.moi.equipe && vivant(moi());
 
 // Places autour du feu : pendant une manche ceux qui jouent, sinon toute la salle ; les équipes restent groupées.
@@ -288,7 +342,7 @@ function rendre(avant) {
   if (mort && avant && !nouvelle && jeSuisAssis && vivantAvant(avant)) { finSiege = scene.temps + 4; setTimeout(() => { if (etat && etat.etat !== "attente" && !vivant(moi())) scene.vue("corbeau"); }, 4100); }
   else if (!mort || scene.temps > finSiege) scene.vue(mort ? "corbeau" : "siege");
 
-  if (avant && !nouvelle) jouerCoups(avant);
+  if (avant && !nouvelle) { jouerCoups(avant); clocheDesAutres(avant); indicesTombes(avant); }
   if (avant) { feuDesAutres(avant); decorDesAutres(avant); if (!nouvelle) hantisesDesAutres(avant); }
   document.body.classList.toggle("fantome", mort && scene.temps > finSiege);
   zoneHante();
@@ -296,7 +350,13 @@ function rendre(avant) {
   etiquettes(liste);
   $("arreter").hidden = !(enManche && suisHote());
   bandeau(); carte(); zoneAction(); carnet(); panneauSalle();
-  if (cible && !monTour()) fermerCible();
+  // Si quelqu'un sonne pendant que j'écris, ma fiche s'efface sans perdre mon texte, puis revient.
+  const fige = etat.etat === "jeu" && !!etat.buzz && !monBuzz();
+  document.body.classList.toggle("fige", fige);
+  if (cible && (elimine(cible) || !monTour() && !monBuzz() && !(fige && etat.trait === etat.moi.equipe) || $("cible").firstChild?.dataset.buzz !== String(monBuzz()) && !fige)) fermerCible();
+  if (monBuzz() && !cible) { const l = etat.ordre.filter(e => e !== etat.moi.equipe && !elimine(e) && membres(e).some(j => !j.parti)); if (l.length === 1) ouvrirCible(l[0]); }
+  scene.cloche.montrer(etat.etat === "jeu" && vivant(moi()) && !etat.moi.a_sonne);
+  signalTour();
 }
 const vivantAvant = a => { const j = a.joueurs.find(x => x.id === etat.moi.id); return j?.en_jeu && !j.parti && !a.elimines.includes(j.equipe); };
 
@@ -342,6 +402,7 @@ function bulle(id, texte, duree, genre) { bulles = bulles.filter(b => b.id !== i
 function parole() {
   if (etat.etat !== "jeu") { scene.regarder(null); scene.attention(null); return; }
   const c = etat.coup;
+  if (etat.phase === "buzz") { scene.regarder(etat.buzz.j); scene.attention(etat.buzz.j); return; }
   if (c) {
     const ciblePers = membres(c.a).find(j => !j.parti)?.id;
     scene.regarder(ciblePers, c.joueur); scene.attention(c.a === etat.moi.equipe ? c.joueur : ciblePers);
@@ -384,8 +445,10 @@ scene.chaqueImage(t => {
     const x = e.moi && document.body.dataset.ecran === "jeu" ? innerWidth / 2 : Math.max(p.large, Math.min(innerWidth - p.large, e.x)), y = e.moi && !p.classList.contains("sorti") ? innerHeight * 0.62 : Math.max(120, e.y);
     p.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
+  const pied = etat?.moi.peut_sonner && !cible && !document.body.classList.contains("interroge") ? scene.piedCloche() : null, bs = $("sonner");
+  bs.hidden = !pied; if (pied) bs.style.transform = `translate(${pied.x.toFixed(1)}px, ${pied.y.toFixed(1)}px) translate(-50%, 0)`;
   if (etat?.etat === "jeu") {
-    const m = Date.now() + decalage, total = etat.duree * 1000;
+    const m = Date.now() + decalage, total = (etat.phase === "buzz" ? 20 : etat.duree) * 1000;
     if (etat.echeance) {
       const r = Math.max(0, etat.echeance - m), k = Math.min(1, r / total);
       $("meche").style.transform = `scaleX(${k})`; $("secondes").textContent = r < total + 500 ? Math.ceil(Math.min(r, total) / 1000) : "";
@@ -403,6 +466,10 @@ function bandeau() {
   const b = $("annonce");
   $("chrono").hidden = etat.etat !== "jeu" || !etat.echeance;
   if (etat.etat !== "jeu") { $("rappel").replaceChildren(); return b.replaceChildren(); }
+  if (etat.phase === "buzz") {
+    $("rappel").replaceChildren();
+    return b.replaceChildren(...(monBuzz() ? [el("strong", { text: "Tu as sonné." }), " Choisis qui tu démasques."] : [el("b", { class: "camp", style: couleur(etat.buzz.e) ? `color:${couleur(etat.buzz.e)}` : null, text: beauPseudo(parId(etat.buzz.j)?.pseudo || "?") }), " a sonné la cloche."]));
+  }
   const c = etat.coup, dernier = etat.coups.findLast(k => k.genre !== "passe" && k.reponse);
   // La question reste lisible en haut même si celui qui la pose est hors champ ; ensuite, le dernier échange.
   const rappel = c ? (onMeDemande() ? null : el("span", { class: "rappel vive", text: question(c) }))
@@ -419,12 +486,12 @@ function carte() {
   const z = $("carte"), k = etat.moi.carte, sort = etat.etat === "jeu" && k && vivant(moi());
   z.hidden = !sort;
   if (!sort) { carteCle = ""; return; }
-  const cle = etat.manche + k.texte;
+  const laches = etat.indices?.[etat.moi.equipe] || [], cle = etat.manche + k.texte + laches.length;
   if (cle === carteCle) { if (!etat.moi.peut_changer) z.querySelector(".mini")?.remove(); return; }
-  carteOuverte = true;
+  if (!carteCle.startsWith(etat.manche + k.texte)) carteOuverte = true;
   carteCle = cle;
-  const b = el("button", { type: "button", class: "carte ouverte", "aria-label": "Ma carte de clan, toucher pour la retourner", onclick: () => { carteOuverte = !carteOuverte; b.classList.toggle("ouverte", carteOuverte); } },
-    el("span", { class: "dos" }), el("span", { class: "face" }, el("small", { text: enEquipes() ? "Votre clan" : "Ton clan" }), el("strong", { text: k.texte }), el("em", { text: k.exemples.join(", ") })));
+  const b = el("button", { type: "button", class: "carte" + (carteOuverte ? " ouverte" : "") + (laches.length ? " posee" : ""), "aria-label": "Ma carte de clan, toucher pour la retourner", onclick: () => { carteOuverte = !carteOuverte; b.classList.toggle("ouverte", carteOuverte); } },
+    el("span", { class: "dos" }), el("span", { class: "face" }, el("small", { text: enEquipes() ? "Votre clan" : "Ton clan" }), el("strong", { text: k.texte }), el("em", {}, k.exemples.flatMap((x, i) => [i ? ", " : "", laches.includes(x.replace(/\s*\(.*$/, "").trim()) ? el("u", { text: x }) : x]))));
   z.replaceChildren(b, etat.moi.peut_changer ? el("button", { type: "button", class: "mini", text: "Connais pas, autre carte", onclick: e => agir("cl_changer_carte", {}, e.currentTarget) }) : "");
 }
 
@@ -444,24 +511,24 @@ function zoneAction() {
 }
 
 // Cliquer sur quelqu'un ouvre sa fiche : ce qu'on sait de son clan, et de quoi l'interroger.
-scene.peutCliquer(id => { const j = etat && etat.etat !== "attente" && parId(id); return !!j && (peutHanter(j) || monTour()) && vivant(j) && j.equipe !== etat.moi.equipe; });
+scene.peutCliquer(id => { const j = etat && etat.etat !== "attente" && parId(id); return !!j && (peutHanter(j) || monTour() || monBuzz()) && vivant(j) && j.equipe !== etat.moi.equipe; });
 scene.surClic(id => { if (peutHanter(parId(id))) { hante = id; zoneHante(); } else ouvrirCible(parId(id).equipe); });
 function indices(e) {
-  const l = etat.coups.filter(k => k.a === e && k.genre !== "passe");
-  return l.length ? el("ul", { class: "indices" }, l.map(k => el("li", { class: k.genre + " " + (k.reponse || "attente") }, el("span", { text: k.genre === "clan" ? `«\u00a0${k.texte}\u00a0»` : k.texte }), el("i", { text: { oui: "oui", non: "non", bof: "bof", faux: "raté", juste: "trouvé", absent: "silence" }[k.reponse] || "…" }))))
+  const l = etat.coups.filter(k => k.a === e && k.genre !== "passe"), donnes = etat.indices?.[e] || [];
+  return l.length || donnes.length ? el("ul", { class: "indices" }, donnes.map(x => el("li", { class: "donne" }, el("span", { text: x }), el("i", { text: "indice" }))), l.map(k => el("li", { class: k.genre + " " + (k.reponse || "attente") }, el("span", { text: k.genre === "clan" ? `«\u00a0${k.texte}\u00a0»` : k.texte }), el("i", { text: { oui: "oui", non: "non", bof: "bof", faux: "raté", juste: "trouvé", absent: "silence" }[k.reponse] || "…" }))))
     : el("p", { class: "rien", text: "On ne sait encore rien." });
 }
 function ouvrirCible(e) {
-  cible = e; modeClan = false; taireMaBulle(); dessinerCible();
+  cible = e; modeClan = monBuzz(); taireSignal(); taireMaBulle(); dessinerCible();
 }
 // Ma dernière réponse flotte au même endroit que la fiche : elle lui laisse la place.
 function taireMaBulle() { const n = bulles.length; bulles = bulles.filter(b => b.id !== etat.moi.id); if (n !== bulles.length) etiquettes(assis()); }
 function dessinerCible(texte = "") {
   const champ = el("input", { class: "champ" + (modeClan ? " long" : ""), maxlength: modeClan ? 80 : 40, value: texte, placeholder: modeClan ? "Les persos qui…" : "Nom d'un perso d'animé", autocomplete: "off", spellcheck: "false", "aria-label": modeClan ? "Nom du clan" : "Nom d'un perso" });
-  $("cible").replaceChildren(el("form", { class: "fiche" + (modeClan ? " large" : ""), onsubmit: async ev => { ev.preventDefault(); const t = champ.value.trim(), a = cible; if (t && await agir("cl_demander", { p_a: a, p_texte: t, p_clan: modeClan }, ev.submitter)) fermerCible(); } },
+  $("cible").replaceChildren(el("form", { class: "fiche" + (modeClan ? " large" : ""), "data-buzz": String(monBuzz()), onsubmit: async ev => { ev.preventDefault(); const t = champ.value.trim(), a = cible; if (t && await (monBuzz() ? agir("cl_accuser", { p_a: a, p_texte: t }, ev.submitter) : agir("cl_demander", { p_a: a, p_texte: t, p_clan: modeClan }, ev.submitter))) fermerCible(); } },
     indices(cible), champ,
     el("div", { class: "gestes" }, el("button", { class: "geste fort", text: modeClan ? "Accuser" : "Demander" }),
-      el("button", { type: "button", class: "geste", text: modeClan ? "Proposer un perso" : enEquipes() ? "Deviner leur clan" : "Deviner son clan", onclick: () => { modeClan = !modeClan; dessinerCible(champ.value); } }),
+      monBuzz() ? null : el("button", { type: "button", class: "geste", text: modeClan ? "Proposer un perso" : enEquipes() ? "Deviner leur clan" : "Deviner son clan", onclick: () => { modeClan = !modeClan; dessinerCible(champ.value); } }),
       el("button", { type: "button", class: "geste fermer", text: "×", "aria-label": "Fermer", onclick: fermerCible }))));
   document.body.classList.add("vise"); bandeau();
   setTimeout(() => champ.focus(), 30);
@@ -478,7 +545,7 @@ function carnet() {
   const z = $("carnet"); $("ouvre-carnet").hidden = etat.etat === "attente"; z.hidden = !carnetOuvert || etat.etat === "attente";
   if (z.hidden) return;
   const h = z.scrollTop;
-  z.replaceChildren(...etat.ordre.map(e => el("section", { class: elimine(e) ? "tombee" : "" }, el("h3", {}, monTour() && e !== etat.moi.equipe && !elimine(e) ? el("button", { type: "button", style: couleur(e) ? `color:${couleur(e)}` : null, text: Nom(e), onclick: () => { basculerCarnet(); ouvrirCible(e); } }) : el("span", { style: couleur(e) ? `color:${couleur(e)}` : null, text: Nom(e) })), etat.cartes?.[e] ? el("p", { class: "verite", text: etat.cartes[e] }) : null, indices(e))));
+  z.replaceChildren(...etat.ordre.map(e => el("section", { class: elimine(e) ? "tombee" : "" }, el("h3", {}, (monTour() || monBuzz()) && e !== etat.moi.equipe && !elimine(e) ? el("button", { type: "button", style: couleur(e) ? `color:${couleur(e)}` : null, text: Nom(e), onclick: () => { basculerCarnet(); ouvrirCible(e); } }) : el("span", { style: couleur(e) ? `color:${couleur(e)}` : null, text: Nom(e) })), etat.cartes?.[e] ? el("p", { class: "verite", text: etat.cartes[e] }) : null, indices(e))));
   z.scrollTop = h;
 }
 
@@ -513,7 +580,7 @@ function panneauSalle() {
       choix("Camps", [["solo", "Chacun pour soi"], ["equipes", "Équipes"]], etat.mode, v => regler({ p_mode: v })),
       enEquipes() ? choix("Nombre", [2, 3, 4, 5].map(n => [n, n]), etat.nb_equipes, v => regler({ p_equipes: v })) : null,
       choix("Chrono", [[30, "30 s"], [45, "45 s"], [60, "60 s"], [90, "90 s"], [0, "Sans"]], etat.duree, v => regler({ p_duree: v })),
-      el("div", { class: "reglage" }, el("span", { text: "Cartes" }), el("div", { class: "segments" }, etat.paquets_dispo.map(p => { const on = etat.paquets.includes(p.paquet); return el("button", { type: "button", class: "segment" + (on ? " actif" : ""), "aria-pressed": String(on), onclick: () => { const l = on ? etat.paquets.filter(x => x !== p.paquet) : [...etat.paquets, p.paquet]; if (l.length) regler({ p_paquets: l }); else toast(ERREURS.aucune_carte); } }, PAQUETS[p.paquet] || p.paquet); }))),
+      el("div", { class: "reglage" }, el("span", { text: "Cartes" }), el("div", { class: "segments paquets" }, Object.keys(PAQUETS).map(k => etat.paquets_dispo.find(p => p.paquet === k)).filter(Boolean).map(p => { const on = etat.paquets.includes(p.paquet); return el("button", { type: "button", class: "segment" + (on ? " actif" : ""), "aria-pressed": String(on), onclick: () => { const l = on ? etat.paquets.filter(x => x !== p.paquet) : [...etat.paquets, p.paquet]; if (l.length) regler({ p_paquets: l }); else toast(ERREURS.aucune_carte); } }, PAQUETS[p.paquet] || p.paquet); }))),
       enEquipes() ? el("button", { type: "button", class: "lien", text: "Mélanger les équipes", onclick: e => agir("cl_melanger", {}, e.currentTarget) }) : null)
       : hote ? null : el("p", { class: "attend" }, "On attend ", el("b", { text: beauPseudo(parId(etat.hote)?.pseudo || "l'hôte") }), "."),
     TEST ? el("button", { type: "button", class: "lien", text: "Ouvrir un joueur de plus", onclick: () => open(lien(etat.code), "_blank", "noopener") }) : null),

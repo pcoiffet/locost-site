@@ -47,6 +47,19 @@ export function creerSons() {
       if (pos) { const q = ctx.createStereoPanner(); q.pan.value = Math.max(-0.8, Math.min(0.8, pos)); g.connect(q); q.connect(maitre); } else g.connect(maitre);
       s.start();
     },
+    // Cloche de cimetière : des partiels légèrement faux, comme sur une vraie cloche fêlée ; les graves traînent.
+    cloche(pos, vol = 1) {
+      if (!ctx || document.hidden) return;
+      const d = 5, f0 = 233, b = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), x = b.getChannelData(0);
+      for (const [r, a, k] of [[0.5, 0.5, 0.7], [1, 0.7, 0.9], [1.19, 0.55, 1.2], [1.51, 0.35, 1.5], [2, 0.6, 1.4], [2.53, 0.25, 2.4], [2.67, 0.22, 2.7], [3.01, 0.25, 3], [4.17, 0.18, 4.5], [5.44, 0.1, 7]])
+        for (const e of [-0.6, 0.7]) { const w = 2 * Math.PI * (f0 * r + e); for (let i = 0; i < x.length; i++) { const t = i / ctx.sampleRate; x[i] += Math.sin(w * t) * a * 0.12 * Math.exp(-t * k); } }
+      for (let i = 0; i < 900; i++) x[i] += (Math.random() * 2 - 1) * 0.25 * Math.exp(-i / 160);
+      for (let i = 0; i < 40; i++) x[i] *= i / 40;
+      for (const [delai, v] of [[0, 1], [0.62, 0.75], [1.24, 0.5]]) {
+        if (pos) { this.source(b, pos, vol * v * 1.6, 1, delai); continue; }
+        const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = vol * v; s.connect(g); g.connect(maitre); s.start(ctx.currentTime + delai);
+      }
+    },
     // Os qui claquent : des chocs courts et creux, à intervalles réguliers.
     claquer(pos, coups = 6, ecart = 0.357, vol = 1) {
       if (!ctx || document.hidden) return;

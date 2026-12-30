@@ -11,6 +11,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { creerCorbeaux } from "clans/corbeaux";
 import { creerRodeur } from "clans/rodeur";
 import { creerDecor } from "clans/decor";
+import { creerCloche } from "clans/cloche";
 
 export const PERSOS = ["skeleton_mage", "knight", "mage", "skeleton_warrior", "rogue_hooded", "barbarian", "skeleton_rogue", "rogue", "skeleton_minion"];
 // Reflets de costume : assez discrets pour rester dans le noir, assez nets pour distinguer deux persos identiques.
@@ -482,6 +483,7 @@ export async function creerScene(conteneur, progres = () => {}) {
 
   const corbeaux = creerCorbeaux(scene, mobile ? 110 : 210);
   const rodeur = creerRodeur(scene, piece("skull"));
+  const cloche = creerCloche(scene);
   const vivant = creerDecor({ scene, poser, hauteur, corbeaux, cranes, tombes, arbres, masques: [new THREE.Box3().setFromObject(crypte)], bruit: BRUIT });
 
   // ---------- Placement ----------
@@ -561,6 +563,7 @@ export async function creerScene(conteneur, progres = () => {}) {
   function sous(x, y) {
     const id = vue === "accueil" ? null : viser(x, y), feu = viserFeu(x, y);
     rayonS.setFromCamera(v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam);
+    if (vue === "siege" && cloche.viser(rayonS.ray)) return { objet: "cloche", x: 0 };
     let cache = frole(0, 0, 0.34, 1.7);
     for (const s of sieges.values()) if (s !== moi && s.etat === "vivant" && frole(s.g.position.x, s.g.position.z, 0.42, (s.hTete || 1.3) + 0.75)) cache = true;
     const d = cache ? null : vivant.viser(rayonS.ray);
@@ -735,6 +738,7 @@ export async function creerScene(conteneur, progres = () => {}) {
     passeGrille.uniforms.mort.value = vers(passeGrille.uniforms.mort.value, vue === "corbeau" ? 1 : 0, 1.5, dt);
     for (const s of sieges.values()) animerPerso(s, dt);
     animerCamera(dt);
+    cam.updateMatrixWorld(); cloche.animer(temps, dt, cam, yaw);
     corbeaux.animer(temps, dt, cam);
     rodeur.animer(temps, dt, cam);
     vivant.animer(temps, dt, cam);
@@ -744,6 +748,7 @@ export async function creerScene(conteneur, progres = () => {}) {
     if (!mobile && souris.actif && !glisse) {
       const c = sous((souris.x + 1) / 2 * innerWidth, (souris.y + 1) / 2 * innerHeight), id = c?.id || null;
       if (id !== survole) { survole = id; auSurvol(id); }
+      cloche.survoler(c?.objet === "cloche");
       el.dataset.vise = id ? "joueur" : c?.feu ? "feu" : c ? "decor" : "";
     }
     chaqueImage(temps);
@@ -788,7 +793,8 @@ export async function creerScene(conteneur, progres = () => {}) {
     vue(v) { if (v !== vue) { vue = v; if (v === "siege" && camPos.y < 3) camPos.copy(maPlace()); } },
     // Décale l'image vers la droite quand un panneau occupe la gauche.
     decaler(px) { if (px !== decale) { decale = px; taille(); } },
-    surClic(f) { auClic = f; }, surFeu(f) { auFeu = f; }, surDecor(f) { auDecor = f; }, decor: vivant,
+    surClic(f) { auClic = f; }, surFeu(f) { auFeu = f; }, surDecor(f) { auDecor = f; }, decor: vivant, cloche,
+    piedCloche: () => vue === "siege" ? cloche.pied(cam) : null,
     lune(duree) { if (temps < sangJusqua) return false; sangJusqua = temps + duree; return true; },
     posLune: LUNE.clone().multiplyScalar(40),
     // Une ombre se tient tout près de moi, un instant, d'un côté ou de l'autre.
