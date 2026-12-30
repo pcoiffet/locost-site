@@ -162,3 +162,6 @@
 .recit ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 15px; }
 .recit li small { display: inline-block; min-width: 52px; color: #8a7f6e; } .recit li em { font-style: normal; color: #a89a7f; }
 .recit li.loups em, .recit li.nuit em { color: #e0897a; } .recit li.sorciere em { color: #9fd88f; } .recit li.vote em { color: #ffb072; } .recit li.chasseur em { color: #d9b35e; }
+
+/* Le maire : pseudo doré, voix qui compte double. */
+.plaque.maire .nom { color: #ffd27a; } .role.echarpe { color: #d9a441; } .voix.or b { color: #ffd27a; }

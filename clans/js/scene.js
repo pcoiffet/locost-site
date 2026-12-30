@@ -881,6 +881,7 @@ export async function creerScene(conteneur, progres = () => {}) {
       const a = Math.atan2(v.g.position.x - s.g.position.x, v.g.position.z - s.g.position.z) - s.g.rotation.y;
       s.tourne = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.3, 1.3);
     },
+    estMoi: id => sieges.get(id) === moi && vue === "siege",
     corps(id) { return sieges.get(id)?.corps; },
   };
 }

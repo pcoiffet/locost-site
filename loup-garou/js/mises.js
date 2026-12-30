@@ -43,7 +43,7 @@ export function creerMises(scene) {
       for (let i = debit(150 * f, dt); i > 0; i--) {
         const a = Math.random() * 6.283, r = R(0.1, 0.55);
         particule(p.clone().add(new THREE.Vector3(Math.cos(a) * r, R(0, 0.4), Math.sin(a) * r)),
-          { couleur: new THREE.Color().setHSL(R(0.02, 0.09), 1, R(0.5, 0.62)), taille: R(0.5, 1.1), vie: R(0.6, 1.2), v: new THREE.Vector3(R(-0.2, 0.2), R(1.4, 2.8), R(-0.2, 0.2)), croit: 0.35 });
+          { couleur: new THREE.Color().setHSL(R(0.02, 0.09), 1, R(0.5, 0.62)), taille: R(0.5, 1.1), vie: R(0.6, 1.2), v: new THREE.Vector3(R(-0.2, 0.2), R(1.4, 2.8), R(-0.2, 0.2)), croit: 0.35, opacite: 0.6 });
       }
       for (let i = debit(14, dt); i > 0; i--) particule(p.clone().setY(R(0.6, 1.6)), { couleur: 0xffc47a, taille: 0.06, vie: R(1, 1.8), v: new THREE.Vector3(R(-0.6, 0.6), R(1.5, 3), R(-0.6, 0.6)), croit: 1 });
     });
@@ -105,6 +105,23 @@ export function creerMises(scene) {
     a.m.material.color.set(couleur); a.voulu = 1;
   }
 
+  // ---------- La lanterne du maire ----------
+
+  // Une petite lanterne dorée qui flotte à côté de sa tête. Un seul maire à la fois.
+  let porte = null;
+  const lanterne3d = (() => {
+    const g = new THREE.Group(), or = new THREE.MeshStandardMaterial({ color: 0x9a6a1c, metalness: 0.7, roughness: 0.4, emissive: 0x3a2204 });
+    const verre = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.17, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+    const toit = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.11, 6), or); toit.position.y = 0.14;
+    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.035, 6), or); pied.position.y = -0.1;
+    const anse = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 16), or); anse.position.y = 0.23;
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tache, color: 0xffb648, transparent: true, depthWrite: false, opacity: 0.5, blending: THREE.AdditiveBlending })); halo.scale.setScalar(0.8);
+    const l = new THREE.PointLight(0xffc060, 1.6, 4, 1.8);
+    g.add(verre, toit, pied, anse, halo, l); g.visible = false; monde.add(g);
+    return g;
+  })();
+  function lanterne(id) { porte = id; if (!id) lanterne3d.visible = false; }
+
   // ---------- Fin de partie ----------
 
   function feuDeJoie() {
@@ -153,6 +170,14 @@ export function creerMises(scene) {
       if (k >= 1) { monde.remove(x.l); x.l.dispose(); lumieres.splice(i, 1); continue; }
       x.l.intensity = x.force * Math.max(0, x.forme(k));
     }
+    const pm = porte && scene.position(porte);
+    if (pm) {
+      // À droite de sa tête vu du feu, un peu en avant.
+      const n = Math.hypot(pm.x, pm.z) || 1, ux = -pm.x / n, uz = -pm.z / n;
+      lanterne3d.visible = !scene.estMoi?.(porte);
+      lanterne3d.position.set(pm.x + uz * 0.85 + ux * 0.25, 2.15 + Math.sin(t * 1.4) * 0.06, pm.z - ux * 0.85 + uz * 0.25);
+      lanterne3d.rotation.set(Math.sin(t * 1.1) * 0.1, t * 0.4, Math.cos(t * 0.9) * 0.1);
+    }
     for (const [id, a] of anneaux) {
       a.k += (a.voulu - a.k) * Math.min(1, dt * 4);
       const p = scene.position(id);
@@ -163,5 +188,5 @@ export function creerMises(scene) {
     }
   }
 
-  return { bucher, poison, griffes, tir, tacher, anneau, feuDeJoie, nuitDesLoups, nettoyer, tic };
+  return { lanterne, bucher, poison, griffes, tir, tacher, anneau, feuDeJoie, nuitDesLoups, nettoyer, tic };
 }
