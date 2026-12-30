@@ -7,7 +7,8 @@ export function creerSons() {
   let ctx = null, maitre = null, volume = 0.4;
   try { const v = parseFloat(localStorage.getItem("cl-volume")); if (v >= 0 && v <= 1) volume = v; } catch {}
   const gain = () => volume * volume * 1.2;       // l'oreille entend en logarithme : le carré rend le curseur régulier
-  const sons = {}, boucles = {}, voulu = {};
+  const sons = {}, boucles = {}, voulu = {}, enPlus = [];
+  const chargerUn = async (n, url) => { try { sons[n] = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()); } catch {} };
 
   async function demarrer() {
     if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
@@ -23,11 +24,15 @@ export function creerSons() {
       g.gain.value = 0; g.gain.setTargetAtTime(BOUCLES[n] * (voulu[n] ?? DEPART[n] ?? 1), ctx.currentTime, 1);
       s.connect(g); g.connect(maitre); s.start(0, Math.random() * 2); boucles[n] = g;
     }));
+    await Promise.all(enPlus.map(([n, url]) => chargerUn(n, url)));
   }
   for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, demarrer, { passive: true });
 
   return {
     get volume() { return volume; },
+    // Sons d'un autre jeu posé sur la même scène : chargés au premier geste, comme les autres.
+    charger(liste) { for (const x of liste) { enPlus.push(x); if (ctx) chargerUn(...x); } },
+    get contexte() { return ctx && { ctx, sortie: maitre }; },
     regler(v) { volume = v; try { localStorage.setItem("cl-volume", String(v)); } catch {} if (maitre) maitre.gain.setTargetAtTime(gain(), ctx.currentTime, 0.05); },
     // k : multiplicateur de la boucle (1 = normal).
     boucle(n, k, duree = 1) { voulu[n] = k; if (boucles[n]) boucles[n].gain.setTargetAtTime(BOUCLES[n] * k, ctx.currentTime, duree / 3); },

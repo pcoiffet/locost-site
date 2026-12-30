@@ -3,6 +3,9 @@
 import { creerScene, PERSOS, TEINTES } from "clans/scene";
 import { creerSons } from "clans/sons";
 import { creerFrayeurs } from "clans/frayeurs";
+import { creerBruitages } from "lg/bruitages";
+import { creerMises } from "lg/mises";
+import { DESSINS } from "lg/dessins";
 
 const cfg = window.TROLL_CONFIG || {};
 const sb = cfg.supabaseUrl && cfg.supabaseCle && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle) : null;
@@ -71,6 +74,9 @@ try {
   throw e;
 }
 frayeurs = creerFrayeurs(scene, sons);
+const { bruit, cristal, rodent, chaudron, coeur, battement } = creerBruitages(sons, scene);
+const mises = creerMises(scene);
+scene.gestes("/loup-garou/modeles/gestes-lg.glb?v=1").catch(e => console.error(e));
 scene.rodeur.surVu(p => { sons.jouer("craquement", { pos: p, vol: 1.2, vitesse: 1.2 }); });
 scene.cloche.montrer(false);
 $("charge").classList.add("fini");
@@ -228,37 +234,102 @@ function rendre(avant) {
   const nouvelle = !avant || avant.manche !== etat.manche || avant.etat === "attente" && etat.etat === "jeu";
   if (etat.etat !== "jeu" && avant?.etat === "jeu") frayeurs.arreter();
   if (nouvelle) { bulles = []; enEnvol.clear(); finPanneau = 0; tuer = null; sauver = false; phaseVue = ""; }
+  // Nouvelle partie ou retour au salon : on efface les traces de la précédente (gestes, lueurs, taches au sol).
+  if (nouvelle || etat.etat === "attente" && avant.etat !== "attente") { attenteTir.clear(); pointeurs.clear(); accuse = null; mises.nettoyer(); for (const j of etat.joueurs) { scene.lueur(j.id, null); scene.animer(j.id, null); scene.tourner(j.id, null); } }
 
   const morts = !avant || nouvelle ? [] : etat.morts.filter(m => !avant.morts.some(x => x.i === m.i));
-  for (const m of morts) { const j = parId(m.j); if (j) partirEnCorbeaux(j); }
-  if (etat.etat === "fin" && avant?.etat === "jeu" && enEnvol.size) { finPanneau = Date.now() + 6500; setTimeout(() => etat && panneauSalle(), 6600); }
+  // Deux morts la même nuit : l'une après l'autre, pour qu'on voie les deux.
+  morts.forEach((m, i) => {
+    enEnvol.add(m.j);
+    if (!i) return mourir(m);
+    const manche = etat.manche;
+    setTimeout(() => { if (etat && etat.manche === manche && enEnvol.has(m.j)) mourir(m); }, i * 2600);
+  });
+  // Le panneau de fin attend que le grand titre soit passé (30 s : garde-fou si l'onglet dormait).
+  if (etat.etat === "fin" && avant?.etat === "jeu") { const d = finale() ? 30000 : enEnvol.size ? 5000 : 0; finPanneau = Date.now() + d; if (d) setTimeout(() => etat && panneauSalle(), d + 100); }
+  if (nouvelle && avant && etat.etat === "jeu") devoiler();
 
   const liste = assis(), jeSuisAssis = liste.some(j => j.id === etat.moi.id);
   scene.placer(liste, jeSuisAssis ? etat.moi.id : liste[0]?.id);
   const mort = etat.etat !== "attente" && (!jeSuisAssis || !etat.moi.vivant);
-  if (mort && avant && !nouvelle && jeSuisAssis && avant.moi.vivant) { finSiege = scene.temps + 4; setTimeout(() => { if (etat && etat.etat !== "attente" && !etat.moi.vivant) scene.vue("corbeau"); }, 4100); }
+  const tire = aFaire() === "tir";
+  if (mort && avant && !nouvelle && jeSuisAssis && avant.moi.vivant) { finSiege = scene.temps + 5; setTimeout(() => { if (etat && etat.etat !== "attente" && !etat.moi.vivant && aFaire() !== "tir") scene.vue("corbeau"); }, 5100); }
+  else if (tire) scene.vue("siege");
   else if (!mort || scene.temps > finSiege) scene.vue(mort ? "corbeau" : "siege");
-  document.body.classList.toggle("fantome", mort && scene.temps > finSiege);
+  document.body.classList.toggle("fantome", mort && !tire && scene.temps > finSiege);
 
   changementDePhase(avant, morts);
   document.body.classList.toggle("dort", !eveille());
   document.body.classList.toggle("nuit", nuit());
   regards();
+  accusation();
+  ambiance();
+  if (avant && enJeu() && etat.phase === "jour" && avant.phase === "jour") for (const v of etat.votes || []) if (!(avant.votes || []).some(x => x.j === v.j && x.c === v.c) && v.j !== etat.moi.id) { const pos = scene.position(v.j); if (pos) sons.claquer(pos.clone().setY(1), 1, 0, 0.5); }
   etiquettes(liste);
   $("arreter").hidden = !(enJeu() && suisHote());
   bandeau(); carte(); fiche(); meute(); panneauSalle();
 }
 
-function partirEnCorbeaux(j) {
-  j.envol = true; enEnvol.add(j.id);
-  if (j.id !== etat.moi.id) scene.temoin(j.id, 5);
-  const pos = scene.position(j.id)?.clone().setY(1.4);
+// Chaque cause a sa mort : griffes (loups), bûcher (vote), fusil (chasseur), poison (sorcière), effacement (départ).
+// Le corps finit toujours par se défaire et un corbeau se pose à sa place, comme dans le jeu des clans.
+// Un chasseur mort reste là, debout, le temps de son tir.
+const attenteTir = new Set();
+const BORD = { loups: 0x9a0c0c, nuit: 0x9a0c0c, sorciere: 0x3cff4c, vote: 0xff7a22, chasseur: 0x120c08, parti: 0x000000 };
+function defaire(id, apres, duree, cause) {
   setTimeout(() => {
-    scene.envoler(j.id); enEnvol.delete(j.id);
-    const opt = { pos: j.id === etat?.moi.id ? undefined : pos };
-    sons.jouer("choc", { vol: 0.9 }); sons.jouer("corbeaux", { ...opt, vol: 1.2 });
-    for (let i = 0; i < 4; i++) { sons.jouer("ailes", { ...opt, vol: 0.8, delai: 0.2 + i * 0.55, vitesse: 1.3 + i * 0.15 }); sons.jouer(i % 2 ? "corbeau1" : "corbeau2", { ...opt, vol: 0.9, delai: 0.4 + i * 0.7, vitesse: 0.8 + i * 0.08 }); }
-  }, 700);
+    if (!etat || !enEnvol.has(id)) return;
+    scene.mourir(id, { duree, bord: BORD[cause] }); enEnvol.delete(id);
+    const pos = id === etat.moi.id ? undefined : scene.position(id)?.clone().setY(1.4);
+    sons.jouer("ailes", { pos, vol: 0.6, delai: duree * 0.7, vitesse: 1.3 }); sons.jouer(Math.random() < 0.5 ? "corbeau1" : "corbeau2", { pos, vol: 0.7, delai: duree * 0.9 });
+  }, apres * 1000);
+}
+function mourir(m) {
+  const j = parId(m.j);
+  if (!j) return;
+  const id = j.id, c = m.cause, moiMort = id === etat.moi.id;
+  j.envol = true; enEnvol.add(id);
+  if (!moiMort) scene.temoin(id, 6);
+  const chasseur = j.role === "chasseur" && c !== "parti" && c !== "chasseur";
+  const reste = (apres, duree) => { if (chasseur) attenteTir.add(id); else defaire(id, apres, duree, c); };
+  if (c === "loups" || c === "nuit") {
+    scene.animer(id, "Death_A", { fondu: 0.15, vitesse: 0.8 }); scene.lueur(id, 0x6a0404, 0.5);
+    mises.griffes(id); bruit("mortLoups", { lui: id }); if (moiMort) effet("griffures", 2600);
+    reste(4.5, 2.2);
+  } else if (c === "sorciere") {
+    scene.animer(id, "Hit_B", { fondu: 0.2, vitesse: 0.6 }); scene.lueur(id, 0x2aff3a, 0.7);
+    setTimeout(() => scene.animer(id, "Death_A", { fondu: 0.5, vitesse: 0.45 }), 1300);
+    mises.poison(id); bruit("mortPoison", { lui: id }); if (moiMort) effet("empoisonne", 4000);
+    reste(3.6, 2.6);
+  } else if (c === "vote") {
+    scene.animer(id, "Blocking", { boucle: true, fondu: 0.3 }); scene.lueur(id, 0xff6a1a, 0.9);
+    mises.bucher(id); bruit("mortBucher", { lui: id }); scene.feu(1.9, 0, 4); setTimeout(() => etat && scene.feu(nuit() ? 0.38 : 1, 0, 2), 4200);
+    for (let i = 0; i < 5; i++) setTimeout(() => sons.crepiter(0.9, 0), 300 + i * 650);
+    if (moiMort) effet("brule", 4200);
+    reste(1.6, 3);
+  } else if (c === "chasseur") {
+    const tireur = etat.joueurs.find(x => x.role === "chasseur" && !x.vivant)?.id;
+    if (tireur) { mises.tir(tireur, id); scene.animer(tireur, "2H_Ranged_Shoot", { fondu: 0.05 }); if (tireur !== etat.moi.id) bruit("chasseurTir"); }
+    scene.animer(id, "Hit_B", { fondu: 0.05 }); setTimeout(() => scene.animer(id, "Death_B", { fondu: 0.15 }), 280);
+    bruit("mortTir", { lui: id }); scene.secouer(moiMort ? 1 : 0.6); if (moiMort) effet("touche", 1400);
+    reste(2.8, 2);
+    if (tireur && attenteTir.has(tireur)) { attenteTir.delete(tireur); defaire(tireur, 1.6, 2.2, "chasseur"); }
+  } else {
+    bruit("mortDepart", { lui: id }); defaire(id, 0.2, 1.6, "parti");
+  }
+}
+// Le chasseur mort se relève et épaule ; s'il ne tire pas, il tombe à la fin de sa phase.
+function chasseurDebout() {
+  for (const id of attenteTir) {
+    if (etat.phase === "chasseur") { if (id !== etat.moi.id) scene.temoin(id, 4); scene.animer(id, "Sit_Chair_StandUp", { fondu: 0.2 }); setTimeout(() => etat?.phase === "chasseur" && scene.animer(id, "2H_Ranged_Aiming", { boucle: true, fondu: 0.3 }), 750); scene.lueur(id, 0xffd27a, 0.25); }
+    else { attenteTir.delete(id); defaire(id, 0.3, 2, "chasseur"); }
+  }
+}
+
+// Effets plein écran (griffures, brûlure, poison, impact, détonation).
+function effet(nom, duree) {
+  const z = $("effets"), n = el("div", { class: "effet " + nom });
+  if (nom === "griffures") n.innerHTML = '<i></i><i></i><i></i>';
+  z.append(n); setTimeout(() => n.remove(), duree);
 }
 
 function reveler(titre, ...lignes) {
@@ -271,27 +342,33 @@ const mortDe = id => { const j = parId(id); return [j.pseudo, j.role ? el("em", 
 
 // Ce que tout le monde voit et entend quand la phase change.
 function changementDePhase(avant, morts) {
+  const tirs = morts.filter(m => m.cause === "chasseur");
+  if (tirs.length) setTimeout(() => reveler("Le chasseur a tiré", ...tirs.map(m => mortDe(m.j))), 900);
   const cle = enJeu() ? etat.manche + ":" + etat.nuit + ":" + etat.phase : etat.etat;
   if (cle === phaseVue) { for (const m of morts.filter(m => m.cause === "parti")) toast(pseudo(m.j) + " a quitté le village."); return; }
   phaseVue = cle; tuer = null; sauver = false;
-  if (!enJeu()) return;
-  const p = etat.phase, nuitMorts = morts.filter(m => m.cause === "nuit");
+  if (!enJeu()) { rodent(false); chaudron(false); return; }
+  const p = etat.phase, nuitMorts = morts.filter(m => ["nuit", "loups", "sorciere"].includes(m.cause));
+  rodent(p === "loups");
+  chaudron(p === "sorciere" && eveille() && monRole() === "sorciere" && etat.moi.vivant);
+  chasseurDebout();
   scene.feu(nuit() ? 0.38 : 1, 0, 2.5);
   sons.boucle("grillons", nuit() ? 1.6 : 1, 2);
   if (!avant) return;               // page rechargée : on ne rejoue pas ce qui est passé
-  if (p === "voyante" || p === "loups" && avant?.phase !== "voyante") sons.jouer("souffle", { vol: 0.8, vitesse: 0.7 });
-  if (p === "loups") { sons.jouer("hurlement", { pos: scene.lieu(), vol: 1.2, vitesse: 0.9, delai: 0.4 }); if (eveille() && etat.moi.vivant) scene.yeux(6, 6); }
+  if (NUIT.includes(p) && !NUIT.includes(avant.phase)) bruit("nuitTombe");
+  if (p === "voyante" && eveille()) bruit("voyanteReveil");
+  if (p === "loups") { bruit("loupsReveil"); if (eveille() && etat.moi.vivant) scene.yeux(6, 6); }
+  if (avant.phase === "loups" && p !== "loups") bruit("loupsAttaque");
+  if (p === "aube") bruit("jourSeLeve");
   if (p === "aube") {
     if (nuitMorts.length) reveler(nuitMorts.length > 1 ? "Cette nuit, ils sont morts" : "Cette nuit, on a retrouvé", ...nuitMorts.map(m => mortDe(m.j)));
     else reveler("L'aube se lève", "Personne n'est mort cette nuit.");
   }
   if (p === "verdict") {
-    sons.jouer("choc", { vol: 0.6, vitesse: 0.8 });
+    bruit("verdict");
     if (etat.elu) reveler("Le village a tranché", mortDe(etat.elu)); else reveler("Égalité", "Personne ne meurt aujourd'hui.");
   }
-  if (p === "chasseur") sons.jouer("coeur", { vol: 1 });
-  const tirs = morts.filter(m => m.cause === "chasseur");
-  if (tirs.length) { sons.jouer("tonnerre", { vol: 0.9, vitesse: 1.6 }); scene.secouer(0.7); reveler("Le chasseur a tiré", ...tirs.map(m => mortDe(m.j))); }
+  if (p === "chasseur") bruit("chasseurArme");
   signalPhase();
 }
 
@@ -315,10 +392,107 @@ function signalPhase() {
 // Tout le monde regarde la personne la plus visée, ou le feu.
 function regards() {
   if (!enJeu() || etat.phase === "aube") { scene.regarder(null); scene.attention(null); return; }
+  const tireur = etat.phase === "chasseur" && etat.joueurs.find(j => j.role === "chasseur" && !j.vivant && j.en_jeu)?.id;
+  if (tireur) { scene.regarder(tireur); scene.attention(tireur); return; }
   if (etat.phase === "verdict" && etat.elu) { scene.regarder(etat.elu); scene.attention(etat.elu); return; }
   const n = compte(), top = [...n.entries()].sort((a, b) => b[1].length - a[1].length)[0];
   scene.regarder(top?.[0] || null); scene.attention(top?.[0] || null);
 }
+// L'accusé : celui qui a nettement le plus de voix (au moins deux, seul en tête). Ceux qui votent contre lui
+// se lèvent et le pointent du doigt, il se protège, une lueur rouge monte sous lui ; lui voit l'écran rougir et entend son cœur.
+let accuse = null;
+const pointeurs = new Map();
+function accusation() {
+  let a = null, voix = [];
+  if (enJeu() && (etat.phase === "jour" || etat.phase === "verdict")) {
+    const t = [...compte().entries()].sort((x, y) => y[1].length - x[1].length);
+    if (t[0] && t[0][1].length >= 2 && (!t[1] || t[1][1].length < t[0][1].length)) [a, voix] = t[0];
+    if (etat.phase === "verdict") { a = etat.elu || null; voix = a ? compte().get(a) || [] : []; }
+  }
+  const vivant = a && (parId(a)?.vivant || etat.phase === "verdict");
+  // Les doigts pointés : on ne rejoue l'animation que si quelque chose change.
+  const voulus = new Map(a ? voix.filter(v => v !== etat.moi.id && parId(v)?.vivant).map(v => [v, a]) : []);
+  const debout = v => parId(v)?.vivant && !enEnvol.has(v);
+  for (const [v, c] of pointeurs) if (voulus.get(v) !== c) { if (debout(v)) scene.animer(v, null); scene.tourner(v, null); pointeurs.delete(v); }
+  for (const [v, c] of voulus) if (!pointeurs.has(v)) { scene.animer(v, "1H_Ranged_Aiming", { boucle: true, fondu: 0.4 }); scene.tourner(v, c); pointeurs.set(v, c); }
+  if (a !== accuse) {
+    if (accuse && debout(accuse)) { scene.lueur(accuse, null); scene.animer(accuse, null); }
+    mises.anneau(accuse, null);
+    accuse = a;
+    if (a && vivant) {
+      mises.anneau(a, 0xff2a14);
+      if (!enEnvol.has(a)) { scene.lueur(a, 0xff2a14, 0.45); if (etat.phase === "jour") scene.animer(a, "Blocking", { boucle: true, fondu: 0.5 }); }
+      if (a !== etat.moi.id && etat.phase === "jour") sons.jouer("souffle", { vol: 0.35, vitesse: 1.4 });
+    }
+  }
+  const moiVise = a === etat.moi.id && etat.phase === "jour" && etat.moi.vivant;
+  document.body.classList.toggle("accuse", moiVise);
+  const k = moiVise ? Math.min(3, Math.max(1, Math.round(voix.length / Math.max(1, vivants().length) * 5))) : 0;
+  document.body.style.setProperty("--pression", k / 3);
+  coeur(k);
+  if (moiVise) scene.fixer(2.5, true);
+}
+
+// Ce que voit chaque rôle pendant son tour : vision rouge des loups, boule de la voyante, chaudron de la sorcière.
+let cleAmbiance = "", bouleJusqua = 0;
+function ambiance() {
+  const f = aFaire(), p = enJeu() ? etat.phase : "", r = monRole(), eveil = enJeu() && etat.moi.en_jeu && etat.moi.vivant;
+  document.body.classList.toggle("vue-loup", eveil && p === "loups" && r === "loup");
+  document.body.classList.toggle("vue-voyante", eveil && p === "voyante" && r === "voyante");
+  document.body.classList.toggle("vue-sorciere", eveil && p === "sorciere" && r === "sorciere");
+  document.body.classList.toggle("vise", f === "tir");
+  $("viseur").hidden = f !== "tir";
+  // La boule reste le temps de lire la vision, même si la nuit continue.
+  $("boule").hidden = !(eveil && r === "voyante" && (p === "voyante" || nuit() && scene.temps < bouleJusqua));
+  if (p === "voyante" && r === "voyante" && !etat.moi.a_vu) $("boule").replaceChildren();
+  // La meute : la proie en tête est cerclée de griffes ; quand tous les loups sont d'accord, la meute hurle.
+  const cle = p + (etat?.votes || []).map(v => v.j + v.c).join();
+  if (cle === cleAmbiance) return;
+  cleAmbiance = cle;
+  if (p === "loups" && r === "loup") {
+    const n = compte(), top = [...n.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+    for (const j of etat.joueurs) if (j.role !== "loup") mises.anneau(j.id, null);
+    if (top) mises.anneau(top[0], 0x9a0c0c);
+    const loups = etat.joueurs.filter(j => j.role === "loup" && j.vivant);
+    if (top && top[1].length === loups.length && loups.length > 1) sons.jouer("hurlement", { vol: 0.8, vitesse: 1.05 });
+  } else if (p !== "jour" && p !== "verdict") for (const j of etat.joueurs) if (j.id !== accuse) mises.anneau(j.id, null);
+}
+
+// La partie commence : chacun découvre son rôle, une carte qui se retourne au centre de l'écran.
+function devoiler() {
+  const r = monRole();
+  if (!r || !etat.moi.en_jeu) return;
+  const n = el("div", { class: "devoile role-" + r }, el("div", { class: "carte-devoile" }, el("span", { class: "dos" }), el("span", { class: "face" },
+    el("small", { text: "Tu es" }), dessin(r), el("strong", { text: ROLES[r].nom }), el("em", { text: ROLES[r].dit }))));
+  $("effets").append(n);
+  setTimeout(() => { if (r === "loup") sons.jouer("hurlement", { vol: 0.7, vitesse: 1.1 }); else cristal(0.7); }, 900);
+  setTimeout(() => n.classList.add("part"), 4300); setTimeout(() => n.remove(), 5200);
+}
+const dessin = r => { const d = el("span", { class: "dessin" }); d.innerHTML = DESSINS[r] || ""; return d; };
+
+// Fin de partie : feu de joie et étincelles d'or si le village gagne, lune de sang et yeux partout si les loups gagnent.
+function finale() {
+  const g = etat.gagnant, r = etat.moi.role, joue = etat.moi.en_jeu && r;
+  if (g !== "loups" && g !== "village") return false;
+  const gagne = joue && (g === "loups") === (r === "loup");
+  setTimeout(() => {
+    if (!etat || etat.etat !== "fin") return;
+    for (const j of etat.joueurs.filter(j => j.en_jeu && j.vivant)) {
+      const camp = j.role === "loup" ? "loups" : "village";
+      scene.animer(j.id, camp === g ? "Cheer" : "Death_B", { boucle: camp === g, fondu: 0.4 });
+      if (camp !== g) scene.lueur(j.id, 0x6a0404, 0.4);
+    }
+    if (g === "village") { mises.feuDeJoie(); bruit("victoireVillage"); } else { mises.nuitDesLoups(); bruit("victoireLoups"); }
+    const n = el("div", { class: "finale " + g + (joue ? gagne ? " gagne" : " perdu" : "") },
+      el("small", { text: g === "village" ? "Le jour se lève sur le village" : "La dernière nuit" }),
+      el("strong", { text: g === "village" ? "Le village a gagné" : "Les loups ont gagné" }),
+      joue ? el("em", { text: gagne ? "Victoire." : "Défaite." }) : null);
+    $("effets").append(n);
+    setTimeout(() => n.classList.add("part"), 7400); setTimeout(() => { n.remove(); finPanneau = 0; if (etat) panneauSalle(); }, 8400);
+  }, enEnvol.size ? 2600 : 600);
+  return true;
+}
+
 // Votes reçus par joueur : le jour pour tous, la nuit des loups pour la meute.
 function compte() {
   const n = new Map();
@@ -354,9 +528,20 @@ function etiquettes(liste) {
 }
 function bulle(id, texte, duree, genre) { bulles = bulles.filter(b => b.id !== id); bulles.push({ id, texte, genre, fin: scene.temps + duree }); etiquettes(assis()); }
 
+let tension = 0;
 const DUREES = { voyante: 25, sorciere: 30, aube: 8, chasseur: 30, verdict: 8 };
+// Le viseur du chasseur suit la souris (ou le doigt), en tanguant un peu.
+const visee = { x: innerWidth / 2, y: innerHeight / 2 };
+addEventListener("pointermove", e => { visee.x = e.clientX; visee.y = e.clientY; }, { passive: true });
+addEventListener("pointerdown", e => { visee.x = e.clientX; visee.y = e.clientY; }, { passive: true });
 scene.chaqueImage(t => {
   sons.ecouter(scene.camera);
+  mises.tic(t);
+  if (!$("viseur").hidden) {
+    const v = $("viseur"), dx = Math.sin(t * 1.3) * 7 + Math.sin(t * 3.1) * 2, dy = Math.cos(t * 1.1) * 5 + Math.sin(t * 2.3) * 2;
+    v.style.setProperty("--x", (visee.x + dx).toFixed(1) + "px"); v.style.setProperty("--y", (visee.y + dy).toFixed(1) + "px");
+    v.classList.toggle("urgent", etat?.echeance && etat.echeance - (Date.now() + decalage) < 8000);
+  }
   frayeurs.orage(etat?.code || "locost", Date.now() + decalage);
   const n = bulles.length;
   bulles = bulles.filter(b => b.fin > t);
@@ -368,13 +553,16 @@ scene.chaqueImage(t => {
     const x = Math.max(p.large, Math.min(innerWidth - p.large, e.x)), y = Math.max(120, e.y);
     p.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
-  if (etat?.etat === "jeu") {
+  if (etat?.etat !== "jeu") $("chrono").hidden = true;
+  else {
     const m = Date.now() + decalage, total = (DUREES[etat.phase] ?? (etat.phase === "jour" ? etat.reglages.jour : etat.reglages.nuit)) * 1000;
     const montre = etat.echeance && !["aube", "verdict"].includes(etat.phase);
     if (montre) {
       const r = Math.max(0, etat.echeance - m), k = Math.min(1, r / total);
       $("meche").style.transform = `scaleX(${k})`; $("secondes").textContent = Math.ceil(Math.min(r, total) / 1000);
       $("chrono").classList.toggle("urgent", r < 10000);
+      const sec = Math.ceil(r / 1000);
+      if (etat.phase === "jour" && r < 10000 && r > 0 && sec !== tension) { tension = sec; battement(0.35 + (10 - sec) * 0.05); }
     }
     $("chrono").hidden = !montre;
     // Les frayeurs de la forêt, le jour seulement : la nuit est déjà assez longue.
@@ -417,7 +605,7 @@ function carte() {
     : k === "sorciere" && pot ? [el("span", { class: "vision" }, "Vie : ", el("b", { text: pot.vie ? "pleine" : "bue" }), ", mort : ", el("b", { text: pot.mort ? "pleine" : "bue" }))]
     : k === "loup" && autres.length ? [el("span", { class: "vision" }, "La meute : ", el("b", { class: "loup", text: autres.map(j => j.pseudo).join(", ") }))] : [];
   const b = el("button", { type: "button", class: "carte role-" + k + (carteOuverte ? " ouverte" : ""), "aria-label": "Mon rôle, toucher pour le cacher", onclick: () => { carteOuverte = !carteOuverte; b.classList.toggle("ouverte", carteOuverte); } },
-    el("span", { class: "dos" }), el("span", { class: "face" }, el("small", { text: etat.moi.vivant ? "Ton rôle" : "Tu étais" }), el("strong", { text: ROLES[k].nom }), el("em", { text: ROLES[k].dit }), plus));
+    el("span", { class: "dos" }), el("span", { class: "face" }, dessin(k), el("small", { text: etat.moi.vivant ? "Ton rôle" : "Tu étais" }), el("strong", { text: ROLES[k].nom }), el("em", { text: ROLES[k].dit }), plus));
   z.replaceChildren(b);
 }
 
@@ -428,12 +616,18 @@ function fiche() {
   const v = etat.moi.victime, pot = etat.moi.potions || {}, cle = [etat.nuit, v, sauver, tuer, pot.vie, pot.mort].join("|");
   if (cle === cleFiche) return;
   cleFiche = cle; document.body.classList.add("vise");
+  // Deux fioles : la rouge sauve la proie, la verte empoisonne celui qu'on touche ensuite. Une fiole bue reste là, vide.
+  const fiole = (genre, pleine, choisie, texte, action) => el("button", { type: "button", class: `fiole ${genre}` + (pleine ? "" : " vide") + (choisie ? " choisi" : ""), disabled: !pleine || (genre === "vie" && !v), "aria-pressed": String(!!choisie), onclick: action },
+    el("span", { class: "flacon" }, el("i", { class: "liquide" }), el("i", { class: "bulle-a" }), el("i", { class: "bulle-b" })), el("span", { class: "etiquette", text: texte }));
   z.replaceChildren(el("div", { class: "fiche large sorciere" },
     el("p", { class: "enonce" }, v ? ["Les loups ont choisi ", el("b", { text: pseudo(v) }), "."] : "Les loups n'ont choisi personne."),
-    el("div", { class: "gestes" },
-      v && pot.vie ? el("button", { type: "button", class: "geste" + (sauver ? " choisi" : ""), "aria-pressed": String(sauver), text: sauver ? "Sauvé" : "Le sauver", onclick: () => { sauver = !sauver; fiche(); } }) : null,
-      pot.mort ? el("button", { type: "button", class: "geste" + (tuer ? " choisi" : ""), text: tuer ? "Empoisonner " + pseudo(tuer) : "Empoisonner…", onclick: () => { if (tuer) { tuer = null; fiche(); } else toast("Touche ta cible autour du feu."); } }) : null),
-    el("div", { class: "gestes" }, el("button", { type: "button", class: "geste fort", text: sauver || tuer ? "Verser" : "Ne rien faire", onclick: e => agir("lg_sorciere", { p_sauver: sauver, p_tuer: tuer }, e.currentTarget) }))));
+    el("div", { class: "fioles" },
+      fiole("vie", pot.vie, sauver, !pot.vie ? "Bue" : !v ? "Personne à sauver" : sauver ? "Sauvé" : "Le sauver", () => { sauver = !sauver; if (sauver) sons.jouer("bulle1", { vol: 0.7 }); fiche(); }),
+      fiole("mort", pot.mort, tuer, !pot.mort ? "Bue" : tuer ? "Empoisonner " + pseudo(tuer) : "Empoisonner…", () => { if (tuer) { tuer = null; fiche(); } else { toast("Touche ta cible autour du feu."); sons.jouer("bulle2", { vol: 0.6, vitesse: 0.7 }); } })),
+    el("div", { class: "gestes" }, el("button", { type: "button", class: "geste fort", text: sauver || tuer ? "Verser" : "Ne rien faire", onclick: async e => {
+      const s2 = sauver, t2 = tuer;
+      if (await agir("lg_sorciere", { p_sauver: s2, p_tuer: t2 }, e.currentTarget)) { if (s2) bruit("potionVie"); if (t2) bruit("potionMort", { delai: s2 ? 0.8 : 0 }); }
+    } }))));
 }
 
 // Cliquer sur quelqu'un : sonder, dévorer, empoisonner, voter, tirer.
@@ -448,12 +642,18 @@ async function cliquer(id) {
   const f = aFaire();
   if (f === "voyante") {
     const r = await agir("lg_voir", { p_cible: id });
-    if (typeof r === "string") { bulle(id, ROLES[r].nom, 6, "vision " + r); sons.jouer("souffle", { vol: 0.6, vitesse: 1.6 }); }
+    if (typeof r === "string") {
+      bulle(id, ROLES[r].nom, 7, "vision " + r); cristal(); bruit("voyanteVision");
+      mises.anneau(id, 0xa070ff); setTimeout(() => mises.anneau(id, null), 6500);
+      const b = $("boule"); b.dataset.role = r; b.replaceChildren(el("span", { text: ROLES[r].nom }));
+      b.classList.remove("revele"); void b.offsetWidth; b.classList.add("revele");
+      bouleJusqua = scene.temps + 6; setTimeout(() => etat && ambiance(), 6100);
+    }
   }
-  else if (f === "loup") agir("lg_loup", { p_cible: id });
-  else if (f === "sorciere") { tuer = tuer === id ? null : id; fiche(); }
+  else if (f === "loup") { bruit("loupChoisit"); agir("lg_loup", { p_cible: id }); }
+  else if (f === "sorciere") { tuer = tuer === id ? null : id; if (tuer) sons.jouer("bulle2", { vol: 0.7, vitesse: 0.6 }); fiche(); }
   else if (f === "vote") agir("lg_voter", { p_cible: (etat.votes || []).some(v => v.j === etat.moi.id && v.c === id) ? null : id });
-  else if (f === "tir") { sons.jouer("tonnerre", { vol: 0.9, vitesse: 1.6 }); agir("lg_tirer", { p_cible: id }); }
+  else if (f === "tir") { bruit("chasseurTir"); effet("detonation", 700); scene.secouer(1.2); agir("lg_tirer", { p_cible: id }); }
 }
 scene.surClic(cliquer);
 
@@ -492,6 +692,16 @@ function resume(roles) {
   return [l + (l > 1 ? " loups" : " loup"), ...["voyante", "sorciere", "chasseur"].filter(c).map(k => ROLES[k].nom.toLowerCase()), v ? v + (v > 1 ? " villageois" : " villageois") : null].filter(Boolean).join(", ");
 }
 
+// Le récit de la partie, nuit après nuit, à partir des morts (leur vraie cause est connue à la fin).
+const FACONS = { loups: "dévoré par les loups", nuit: "mort dans la nuit", sorciere: "empoisonné par la sorcière", vote: "brûlé sur le bûcher", chasseur: "abattu par le chasseur", parti: "a quitté le village" };
+function recit() {
+  const m = etat.morts || [];
+  if (!m.length) return null;
+  const lignes = m.map(x => { const jour = ["vote", "chasseur"].includes(x.cause) || x.cause === "parti"; const j = parId(x.j);
+    return el("li", { class: x.cause }, el("small", { text: (jour && x.cause !== "parti" ? "Jour " : "Nuit ") + x.nuit }), el("span", { text: (j?.pseudo || "?") + " " }), el("em", { text: FACONS[x.cause] || "" }), j?.role ? el("b", { class: "role " + j.role, text: " · " + ROLES[j.role].nom }) : null); });
+  return el("details", { class: "archives recit", open: true }, el("summary", { text: "Le récit de la partie" }), el("ol", {}, lignes));
+}
+
 let aExclure = null;
 function panneauSalle() {
   const z = $("panneau");
@@ -509,6 +719,7 @@ function panneauSalle() {
     hote && j.id !== m?.id && !fin ? el("button", { type: "button", class: "chasser", "aria-label": "Exclure " + j.pseudo, text: j.id === aExclure ? "exclure ?" : "×", onclick: e => { if (aExclure === j.id) { aExclure = null; return agir("lg_exclure", { p_joueur: j.id }, e.currentTarget); } aExclure = j.id; panneauSalle(); clearTimeout(panneauSalle.x); panneauSalle.x = setTimeout(() => { aExclure = null; if (etat) panneauSalle(); }, 3000); } }) : null);
   const finBloc = fin ? el("div", { class: "fin" },
     el("h2", { text: etat.gagnant === "loups" ? "Les loups ont mangé le village." : etat.gagnant === "village" ? "Le village a eu la peau des loups." : "La partie s'arrête là." }),
+    recit(),
     etat.messages?.length ? el("details", { class: "archives" }, el("summary", { text: "Ce que disait la meute" }), el("ul", {}, etat.messages.map(x => el("li", {}, el("b", { text: pseudo(x.j) }), " ", x.t)))) : null) : null;
   const n = presents.length, comp = composition(n, r);
   const h = z.querySelector(".corps")?.scrollTop || 0;
@@ -542,6 +753,6 @@ $("quitter").addEventListener("click", async e => {
 });
 addEventListener("keydown", e => { if (e.key === "Escape") { ouvrirSon(false); if (tuer) { tuer = null; fiche(); } } });
 
-if (TEST) window.LG = { scene, sons, frayeurs, etat: () => etat, cliquer };
+if (TEST) window.LG = { scene, sons, frayeurs, mises, bruit, effet, etat: () => etat, cliquer };
 if (!sb) toast("Connexion à la base impossible. Recharge la page.");
 if (code && jeton) demarrer(); else accueil();

@@ -46,3 +46,119 @@
   #meute { bottom: auto; top: 120px; left: 10px; width: min(260px, 60vw); } #meute ul { max-height: 22vh; }
 }
 .presents.roles { display: grid; gap: 0; } .presents.roles em { margin-left: 4px; }
+
+/* ---------- Immersion (lot 1, 30/12/2026) ---------- */
+
+/* Voile de couleur selon ce qu'on vit : vision rouge des loups, violette de la voyante, verte de la sorcière, rouge de l'accusé. */
+#voile { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 1.2s, background 1.2s; }
+.vue-loup #voile { opacity: 1; background: radial-gradient(ellipse at 50% 55%, rgba(120, 0, 0, 0.05) 30%, rgba(110, 0, 0, 0.5)); mix-blend-mode: multiply; }
+.vue-loup #scene { filter: sepia(0.3) hue-rotate(-12deg) saturate(1.6) contrast(1.06); transition: filter 1.2s; }
+.vue-voyante #voile { opacity: 1; background: radial-gradient(ellipse at 50% 55%, transparent 35%, rgba(70, 40, 140, 0.45)); }
+.vue-sorciere #voile { opacity: 1; background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(30, 80, 20, 0.42)); }
+.accuse #voile { opacity: 1; background: radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(170, 10, 0, calc(0.25 + var(--pression, 0) * 0.35))); animation: pouls calc(1.3s - var(--pression, 0) * 0.5s) ease-in-out infinite; }
+.accuse #scene { animation: tremble 0.18s linear infinite; }
+@keyframes pouls { 50% { opacity: 0.55; } }
+@keyframes tremble { 25% { transform: translate(1px, -1px); } 50% { transform: translate(-1px, 1px); } 75% { transform: translate(1px, 1px); } }
+
+/* Effets plein écran, brefs. */
+#effets { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+.effet { position: absolute; inset: 0; }
+.effet.griffures { filter: drop-shadow(0 0 14px #700); }
+.effet.griffures i { position: absolute; top: calc(4% + var(--n) * 5%); left: calc(38% + var(--n) * 11%); width: max(26px, 4.2vw); height: 82%; transform: rotate(18deg) scaleY(0); transform-origin: top;
+  background: linear-gradient(90deg, #2a0103, #b3120d 45%, #5a0508); clip-path: polygon(60% 0, 78% 16%, 70% 34%, 100% 55%, 74% 72%, 50% 100%, 40% 74%, 12% 58%, 34% 36%, 30% 14%);
+  animation: griffe 2.6s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; animation-delay: calc(var(--n) * 0.07s); }
+.effet.griffures i:nth-child(1) { --n: 0; } .effet.griffures i:nth-child(2) { --n: 1; } .effet.griffures i:nth-child(3) { --n: 2; }
+@keyframes griffe { 12% { transform: rotate(18deg) scaleY(1); opacity: 1; } 70% { opacity: 0.9; } to { transform: rotate(18deg) scaleY(1); opacity: 0; } }
+.effet.brule { background: radial-gradient(ellipse at 50% 110%, rgba(255, 120, 20, 0.85), rgba(160, 30, 0, 0.5) 45%, transparent 75%); animation: brule 4.2s ease-in forwards; }
+@keyframes brule { 0% { opacity: 0; } 25% { opacity: 1; } 75% { opacity: 1; filter: brightness(1.4); } to { opacity: 0; background-color: #000; } }
+.effet.empoisonne { background: radial-gradient(ellipse, transparent 20%, rgba(40, 140, 30, 0.6)); backdrop-filter: blur(2px) hue-rotate(60deg); animation: poison 4s ease-in-out forwards; }
+@keyframes poison { 0% { opacity: 0; } 30% { opacity: 1; } 60% { opacity: 0.7; backdrop-filter: blur(5px) hue-rotate(80deg); } to { opacity: 0; } }
+.effet.touche { background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.9), rgba(120, 0, 0, 0.6) 30%, rgba(0, 0, 0, 0.9)); animation: touche 1.4s ease-out forwards; }
+@keyframes touche { from { opacity: 1; } to { opacity: 0; } }
+.effet.detonation { background: #fff6dc; animation: touche 0.7s ease-out forwards; }
+
+/* Le viseur du chasseur : une lunette noire qui suit la souris, le réticule rougit sur la fin. */
+#viseur { position: fixed; inset: 0; z-index: 6; pointer-events: none; --x: 50vw; --y: 50vh; --r: clamp(110px, 17vmin, 190px);
+  background: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--r) - 2px), rgba(0, 0, 0, 0.35) var(--r), rgba(0, 0, 0, 0.93) calc(var(--r) + 3px)); }
+#viseur .reticule { position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%); border-radius: 50%;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(20, 16, 10, 0.9);
+  background: linear-gradient(#1b1410, #1b1410) center / 1.5px 100% no-repeat, linear-gradient(#1b1410, #1b1410) center / 100% 1.5px no-repeat; }
+#viseur .reticule::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #d8b25a; box-shadow: 0 0 8px #d8b25a; transition: background 0.4s, box-shadow 0.4s; }
+#viseur.urgent .reticule::after { background: #ff2a14; box-shadow: 0 0 12px #ff2a14; animation: pouls 0.5s infinite; }
+.vise #plaques .plaque { z-index: 7; }
+
+/* La boule de cristal de la voyante. */
+#boule { position: fixed; z-index: 9; left: 50%; bottom: 226px; width: 110px; height: 110px; margin-left: -55px; border-radius: 50%; pointer-events: none; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), transparent 18%), radial-gradient(circle at 50% 55%, rgba(150, 110, 255, 0.55), rgba(40, 20, 90, 0.75) 60%, rgba(10, 5, 30, 0.9));
+  box-shadow: 0 0 40px rgba(140, 100, 255, 0.55), inset 0 0 30px rgba(200, 180, 255, 0.4); animation: boule 3.5s ease-in-out infinite; }
+#boule::before { content: ""; position: absolute; inset: 14%; border-radius: 50%; background: conic-gradient(from 0deg, transparent, rgba(190, 160, 255, 0.5), transparent 40%, rgba(120, 220, 255, 0.35), transparent 70%); filter: blur(6px); animation: tourne 4s linear infinite; }
+#boule span { position: relative; font: 20px/1 var(--titre); color: #fff; text-shadow: 0 0 12px #b9a0ff; opacity: 0; }
+#boule.revele { animation: eclat 1.2s ease-out, boule 3.5s 1.2s ease-in-out infinite; }
+#boule.revele span { animation: apparait 6s ease-out forwards; }
+#boule[data-role="loup"].revele { box-shadow: 0 0 60px rgba(255, 50, 40, 0.8), inset 0 0 30px rgba(255, 120, 100, 0.5); }
+@keyframes boule { 50% { transform: translateY(-5px); box-shadow: 0 0 55px rgba(140, 100, 255, 0.7), inset 0 0 36px rgba(200, 180, 255, 0.5); } }
+@keyframes tourne { to { transform: rotate(1turn); } }
+@keyframes eclat { 20% { transform: scale(1.18); filter: brightness(2.2); } }
+@keyframes apparait { 10% { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; } }
+.bulle.vision { animation: retourne 0.9s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes retourne { from { transform: perspective(300px) rotateY(90deg); opacity: 0; } }
+
+/* Les fioles de la sorcière. */
+.fioles { display: flex; justify-content: center; gap: 34px; margin: 8px 0 4px; }
+.fiole { display: grid; justify-items: center; gap: 6px; padding: 0; background: none; border: 0; cursor: pointer; color: #cbbd9f; font: 17px var(--titre); }
+.fiole .flacon { position: relative; width: 44px; height: 62px; border: 2px solid rgba(230, 220, 200, 0.6); border-radius: 40% 40% 46% 46% / 30% 30% 60% 60%; overflow: hidden; background: rgba(255, 255, 255, 0.04); transition: transform 0.2s; }
+.fiole .flacon::before { content: ""; position: absolute; top: -2px; left: 50%; width: 16px; height: 10px; margin-left: -8px; background: #6b4a2a; border-radius: 2px; }
+.fiole .liquide { position: absolute; inset: 38% 0 0; background: var(--c); box-shadow: 0 0 22px var(--c); transition: inset 0.6s; }
+.fiole.vie { --c: #d8283a; } .fiole.mort { --c: #44d23a; }
+.fiole .bulle-a, .fiole .bulle-b { position: absolute; bottom: 8px; width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); animation: monteBulle 2.2s ease-in infinite; }
+.fiole .bulle-a { left: 30%; } .fiole .bulle-b { left: 60%; animation-delay: 1.1s; }
+@keyframes monteBulle { from { transform: translateY(0); opacity: 0.8; } to { transform: translateY(-30px); opacity: 0; } }
+.fiole:hover:not(:disabled) .flacon, .fiole.choisi .flacon { transform: translateY(-4px) rotate(-8deg); }
+.fiole.choisi { color: #fff; } .fiole.choisi .flacon { border-color: var(--c); box-shadow: 0 0 24px var(--c); }
+.fiole.vide .liquide { inset: 92% 0 0; } .fiole.vide .bulle-a, .fiole.vide .bulle-b { display: none; } .fiole:disabled { cursor: default; opacity: 0.55; }
+
+/* Illustration du rôle sur la carte. */
+.dessin { display: block; width: 46px; height: 46px; margin: 0 auto 4px; color: #d8c7a6; opacity: 0.85; } .dessin svg { width: 100%; height: 100%; }
+.role-loup .dessin { color: #f2a08f; } .role-voyante .dessin { color: #bcd0f5; } .role-sorciere .dessin { color: #d4b4ec; } .role-chasseur .dessin { color: #ecd08e; }
+
+.carte .dessin { position: absolute; top: 16px; right: 18px; width: 34px; height: 34px; margin: 0; }
+
+/* Le rôle découvert au début de la partie : une carte qui se retourne au centre. */
+.devoile { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.85)); animation: fondu 0.6s; transition: opacity 0.9s; }
+.devoile.part { opacity: 0; }
+.carte-devoile { position: relative; width: min(280px, 72vw); height: min(390px, 100vw); transform-style: preserve-3d; animation: devoile 1.6s 0.3s cubic-bezier(0.4, 1.4, 0.5, 1) both; }
+.carte-devoile > span { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; border: 1px solid #4a3d30; box-shadow: 0 20px 80px #000; }
+.carte-devoile .dos { background: #1a1511 url("/clans/papier/dos.webp?v=1") center / cover; }
+.carte-devoile .face { transform: rotateY(180deg); display: grid; align-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; background: #120d0b url("/clans/papier/face.webp?v=1") center / 100% 100% no-repeat; }
+.carte-devoile .dessin { width: 110px; height: 110px; } .carte-devoile small { color: #a89a7f; font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase; }
+.carte-devoile strong { font: 40px/1 var(--titre); color: #f0e0c2; } .carte-devoile em { font-style: normal; font-size: 16px; color: #cbbd9f; text-wrap: balance; }
+.devoile.role-loup strong { color: #f2a08f; } .devoile.role-voyante strong { color: #bcd0f5; } .devoile.role-sorciere strong { color: #d4b4ec; } .devoile.role-chasseur strong { color: #ecd08e; }
+@keyframes devoile { from { transform: rotateY(0) scale(0.6); } 60% { transform: rotateY(190deg) scale(1.05); } to { transform: rotateY(180deg) scale(1); } }
+@keyframes fondu { from { opacity: 0; } }
+
+/* Fin de partie. */
+.finale { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; transition: opacity 1s; animation: fondu 1.2s; }
+.finale.part { opacity: 0; }
+.finale small { font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; color: #d8c7a6; text-shadow: 0 0 10px #000; animation: monte 1s 0.2s both; }
+.finale strong { padding: 0 16px; text-wrap: balance; font: clamp(44px, 9vw, 110px)/1 var(--titre); text-shadow: 0 0 30px #000, 0 6px 80px #000; animation: surgitFin 1.6s 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.finale em { font: clamp(24px, 4vw, 40px) var(--titre); font-style: normal; text-shadow: 0 0 12px #000, 0 0 30px #000; animation: monte 1s 1.6s both; }
+.finale.village { background: radial-gradient(ellipse at 50% 60%, rgba(255, 180, 80, 0.22), transparent 65%); }
+.finale.village strong { color: #ffd98e; } .finale.loups { background: radial-gradient(ellipse at 50% 50%, rgba(120, 0, 0, 0.35), rgba(0, 0, 0, 0.6)); }
+.finale.loups strong { color: #ff4a3a; text-shadow: 0 0 40px #600, 0 6px 80px #000; }
+.finale.gagne em { color: #ffe3a8; } .finale.perdu em { color: #9a8f80; }
+@keyframes surgitFin { from { opacity: 0; transform: scale(1.6); filter: blur(12px); letter-spacing: 0.3em; } }
+@keyframes monte { from { opacity: 0; transform: translateY(14px); } }
+
+@media (max-width: 760px) {
+  #boule { bottom: 240px; width: 84px; height: 84px; margin-left: -42px; }
+  .fioles { gap: 26px; }
+  .fiche.sorciere { bottom: 196px; } .fiche.sorciere .enonce { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accuse #scene, #boule, #boule::before, .carte-devoile, .finale strong { animation: none; }
+}
+
+/* Le récit de la partie, sur l'écran de fin. */
+.recit ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 15px; }
+.recit li small { display: inline-block; min-width: 52px; color: #8a7f6e; } .recit li em { font-style: normal; color: #a89a7f; }
+.recit li.loups em, .recit li.nuit em { color: #e0897a; } .recit li.sorciere em { color: #9fd88f; } .recit li.vote em { color: #ffb072; } .recit li.chasseur em { color: #d9b35e; }
