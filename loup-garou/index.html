@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Le loup-garou · Locost</title>
+    <meta name="description" content="Autour du feu de camp, le site fait le meneur : loups, voyante, sorcière, chasseur et villageois." />
+    <meta name="theme-color" content="#05070b" />
+    <meta name="robots" content="noindex" />
+    <!-- Même forêt que le jeu des clans (demande de Paul, 30/12/2026) : la scène, les sons, les modèles et le style
+         viennent de /clans/ aux mêmes adresses, donc le navigateur ne les télécharge qu'une fois pour les deux jeux.
+         Les ?v= ci-dessous doivent suivre ceux de clans/index.html. -->
+    <link rel="preload" href="/clans/polices/im-fell-english.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/clans/clans.css?v=9" />
+    <link rel="stylesheet" href="/loup-garou/loup-garou.css?v=1" />
+    <script type="importmap">
+      { "imports": {
+        "three": "/clans/lib/three.module.min.js",
+        "three/addons/": "/clans/lib/addons/",
+        "clans/scene": "/clans/js/scene.js?v=9",
+        "clans/corbeaux": "/clans/js/corbeaux.js?v=9",
+        "clans/rodeur": "/clans/js/rodeur.js?v=9",
+        "clans/sons": "/clans/js/sons.js?v=9",
+        "clans/cloche": "/clans/js/cloche.js?v=9",
+        "clans/decor": "/clans/js/decor.js?v=9",
+        "clans/frayeurs": "/clans/js/frayeurs.js?v=9"
+      } }
+    </script>
+  </head>
+  <body data-ecran="charge">
+    <div id="scene" aria-hidden="true"></div>
+    <div id="dodo" aria-hidden="true"><p>Le village dort.</p></div>
+    <div id="plaques"></div>
+    <header class="barre">
+      <a href="/">locost</a>
+      <span class="outils">
+        <button id="plein" type="button">Plein écran</button>
+        <span class="son"><button id="son" type="button" aria-expanded="false">Son</button><label id="reglage-son" hidden>Volume<input id="volume" type="range" min="0" max="100" step="1" /></label></span>
+      </span>
+    </header>
+    <main>
+      <div id="panneau"></div>
+      <div id="jeu" hidden>
+        <div class="haut"><p id="annonce" aria-live="polite"></p><div id="chrono" hidden><span class="piste"><span id="meche"></span></span><b id="secondes"></b></div><p id="rappel"></p></div>
+        <p id="signal" aria-live="assertive"></p>
+        <div id="revelations" aria-live="assertive"></div>
+        <aside id="meute" hidden></aside>
+        <div id="cible"></div>
+        <div id="carte" hidden></div>
+        <div class="bas"><button id="quitter" type="button">Quitter</button><button id="arreter" type="button" hidden>Arrêter</button></div>
+      </div>
+    </main>
+    <div id="toast" role="status"></div>
+    <div id="charge"><p>Le loup-garou</p><span><i id="jauge"></i></span></div>
+    <noscript>Il faut JavaScript pour jouer.</noscript>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="/qui-ma-troll/troll-du-mois/config.js?v=3"></script>
+    <script type="module" src="/loup-garou/js/jeu.js?v=1"></script>
+  </body>
+</html>
