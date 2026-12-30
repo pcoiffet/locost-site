@@ -414,14 +414,14 @@ export async function creerScene(conteneur, progres = () => {}) {
 
   function matierePerso(mat, teinte) {
     const m = mat.clone();
-    const u = { fonte: { value: 0 }, teinte: { value: new THREE.Color(teinte) }, survol: { value: 0 } };
+    const u = { fonte: { value: 0 }, teinte: { value: new THREE.Color(teinte) }, survol: { value: 0 }, bord: { value: new THREE.Color(0) }, lueur: { value: new THREE.Color(0) } };
     const lueur = m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.5;
     if (lueur) { m.emissive.set("#ff9a4a"); m.emissiveIntensity = 1.1; }
     m.roughness = 0.92;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRepos;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRepos = position;");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRepos; uniform float fonte, survol; uniform vec3 teinte;" + BRUIT)
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRepos; uniform float fonte, survol; uniform vec3 teinte, bord, lueur;" + BRUIT)
         .replace("#include <map_fragment>", `#include <map_fragment>
           float nf = nb(vRepos * 9.) * .65 + nb(vRepos * 23.) * .35; float seuil = fonte * 1.5 - vRepos.y * .18;
           if (fonte > 0. && nf < seuil) discard;
@@ -431,7 +431,9 @@ export async function creerScene(conteneur, progres = () => {}) {
           if (fonte > 0.) diffuseColor.rgb *= smoothstep(0., .22, nf - seuil);`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           totalEmissiveRadiance *= 1. - smoothstep(0., .3, fonte);
-          totalEmissiveRadiance += survol * vec3(.55, .2, .05) * pow(1. - abs(dot(normalize(vViewPosition), normalize(vNormal))), 2.2);`);
+          float rim = pow(1. - abs(dot(normalize(vViewPosition), normalize(vNormal))), 2.2);
+          totalEmissiveRadiance += (survol * vec3(.55, .2, .05) + lueur) * rim;
+          if (fonte > 0.) totalEmissiveRadiance += bord * (1. - smoothstep(0., .14, nf - seuil)) * 2.5;`);
     };
     return { m, u };
   }
@@ -477,7 +479,7 @@ export async function creerScene(conteneur, progres = () => {}) {
     s.bras = o.getObjectByName("upperarmr") || o.getObjectByName("upperarm.r");
     s.mixer = new THREE.AnimationMixer(o);
     const a = s.mixer.clipAction(clips[s.buche ? "Sit_Chair_Idle" : "Sit_Floor_Idle"]);
-    a.time = R() * a.getClip().duration; a.play();
+    a.time = R() * a.getClip().duration; a.play(); s.repos = s.action = a; s.tourne = 0;
     s.corps.add(o);
   }
 
@@ -503,7 +505,7 @@ export async function creerScene(conteneur, progres = () => {}) {
       s.g.rotation.y = Math.atan2(-s.g.position.x, -s.g.position.z);
       habiller(s, j.avatar);
       if (j.sorti && !j.envol && s.etat === "vivant") s.etat = "sorti", s.fonte = 1, percher(s);
-      if (!j.sorti && s.etat !== "vivant") { s.etat = "vivant"; s.fonte = 0; if (s.perche) { corbeaux.retirer(s.perche); s.perche = null; } }
+      if (!j.sorti && s.etat !== "vivant") { s.etat = "vivant"; s.fonte = 0; s.bordC = null; if (s.perche) { corbeaux.retirer(s.perche); s.perche = null; } animer(j.id, null, { fondu: 0 }); }
     });
     for (const [id, s] of sieges) if (!vus.has(id)) { scene.remove(s.g); s.mats.forEach(x => x.m.dispose()); s.mixer.stopAllAction(); if (s.perche) corbeaux.retirer(s.perche); s.zone.geometry.dispose(); s.zone.material.dispose(); sieges.delete(id); }
     moi = sieges.get(moiId) || null;
@@ -515,6 +517,18 @@ export async function creerScene(conteneur, progres = () => {}) {
     if (s.perche) return;
     const p = new THREE.Vector3(0, s.buche ? 0.56 : 0.02, -0.1).applyMatrix4(s.g.matrixWorld.compose(s.g.position, s.g.quaternion, s.g.scale));
     s.perche = corbeaux.percher(p, s.g.rotation.y);
+  }
+
+  // Joue une animation du personnage (null : retour à la pose assise). Une animation sans boucle reste sur sa dernière image.
+  function animer(id, nom, { boucle = false, fondu = 0.35, vitesse = 1 } = {}) {
+    const s = sieges.get(id);
+    if (!s?.mixer) return;
+    const b = nom ? clips[nom] && s.mixer.clipAction(clips[nom]) : s.repos;
+    if (!b || b === s.action) return;
+    if (nom) { b.reset(); b.setLoop(boucle ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); b.clampWhenFinished = true; b.timeScale = vitesse; }
+    b.enabled = true; b.setEffectiveWeight(1); b.play();
+    if (fondu > 0) s.action.crossFadeTo(b, fondu, false); else s.action.stop();
+    s.action = b;
   }
 
   // Le corps se défait en corbeaux.
@@ -634,9 +648,16 @@ export async function creerScene(conteneur, progres = () => {}) {
       s.fonte = clamp(k, 0, 1);
       if (k >= 1) { s.etat = "sorti"; percher(s); }
     }
+    if (s.etat === "mort") {
+      const k = (temps - s.debut) / s.dureeMort;
+      s.fonte = clamp(k, 0, 1);
+      if (k >= 1) { s.etat = "sorti"; percher(s); }
+    }
+    s.corps.rotation.y = vers(s.corps.rotation.y, s.tourne || 0, 5, dt);
+    if (s.carte) s.carte.visible = s.fonte < 0.35;      // la carte tenue en main part avec le corps
     s.corps.visible = s !== moi || vue !== "siege";
     s.survol = vers(s.survol, survole === s.j.id ? 1 : 0, 10, dt);
-    for (const x of s.mats) { x.u.fonte.value = s.fonte; x.u.survol.value = s.survol; }
+    for (const x of s.mats) { x.u.fonte.value = s.fonte; x.u.survol.value = s.survol; x.u.bord.value.set(s.bordC || 0); if (s.lueurC) x.u.lueur.value.copy(s.lueurC).multiplyScalar(s.lueurK); else x.u.lueur.value.setRGB(0, 0, 0); }
     s.mixer.update(dt);
     if (!s.tete) return;
     // Regard : la tête suit celui qui parle, en restant dans des limites humaines (sauf quand elle ne devrait pas).
@@ -836,9 +857,31 @@ export async function creerScene(conteneur, progres = () => {}) {
     feu(force, spectre = 0, vitesse = 3) { Object.assign(etatFeu, { voulu: force, spectreVoulu: spectre, vitesse }); },
     eclair(force = 1) { if (!calme) for (const [d, f] of [[0, 1], [0.13, 0.5], [0.32, 0.85]]) eclairs.push({ t: temps + d, f: f * force }); },
     yeux: ouvrirYeux,
-    fixer(duree) { regardsSurMoi = temps + duree; fixe = temps + duree; },
+    // doux : on me fixe, sans l'effet de peur à l'écran.
+    fixer(duree, doux = false) { regardsSurMoi = temps + duree; if (!doux) fixe = temps + duree; },
     secouer(f) { secousse = Math.max(secousse, f); },
     lieu: () => { const a = Math.random() * TAU; return new THREE.Vector3(Math.cos(a) * 14, 2, Math.sin(a) * 14); },
     rayon: () => rayon,
+    // Pour les jeux posés sur cette scène : gestes en plus, morts mises en scène, lueurs.
+    monde: scene,
+    async gestes(url) { const g = await chargeur.loadAsync(url); for (const a of g.animations) clips[a.name] = a; },
+    animer,
+    // Mort scriptée : le corps se défait après `apres` secondes, bord des brûlures de la couleur voulue, puis un corbeau se pose.
+    mourir(id, { apres = 0, duree = 2.2, bord = null } = {}) {
+      const s = sieges.get(id);
+      if (!s || s.etat !== "vivant") return;
+      s.etat = "mort"; s.debut = temps + apres; s.dureeMort = duree; s.bordC = bord;
+    },
+    lueur(id, couleur, k = 1) { const s = sieges.get(id); if (s) { s.lueurC = couleur ? new THREE.Color(couleur) : null; s.lueurK = k; } },
+    // Le corps se tourne vers un autre joueur (null : face au feu).
+    tourner(id, vers) {
+      const s = sieges.get(id), v = vers && sieges.get(vers);
+      if (!s) return;
+      if (!v) { s.tourne = 0; return; }
+      const a = Math.atan2(v.g.position.x - s.g.position.x, v.g.position.z - s.g.position.z) - s.g.rotation.y;
+      s.tourne = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.3, 1.3);
+    },
+    estMoi: id => sieges.get(id) === moi && vue === "siege",
+    corps(id) { return sieges.get(id)?.corps; },
   };
 }

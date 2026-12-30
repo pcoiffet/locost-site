@@ -12,25 +12,32 @@
          Les ?v= ci-dessous doivent suivre ceux de clans/index.html. -->
     <link rel="preload" href="/clans/polices/im-fell-english.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/clans/clans.css?v=9" />
-    <link rel="stylesheet" href="/loup-garou/loup-garou.css?v=1" />
+    <link rel="stylesheet" href="/loup-garou/loup-garou.css?v=2" />
     <script type="importmap">
       { "imports": {
         "three": "/clans/lib/three.module.min.js",
         "three/addons/": "/clans/lib/addons/",
-        "clans/scene": "/clans/js/scene.js?v=9",
+        "clans/scene": "/clans/js/scene.js?v=10",
         "clans/corbeaux": "/clans/js/corbeaux.js?v=9",
         "clans/rodeur": "/clans/js/rodeur.js?v=9",
-        "clans/sons": "/clans/js/sons.js?v=9",
+        "clans/sons": "/clans/js/sons.js?v=10",
         "clans/cloche": "/clans/js/cloche.js?v=9",
         "clans/decor": "/clans/js/decor.js?v=9",
-        "clans/frayeurs": "/clans/js/frayeurs.js?v=9"
+        "clans/frayeurs": "/clans/js/frayeurs.js?v=9",
+        "lg/bruitages": "/loup-garou/js/bruitages.js?v=1",
+        "lg/mises": "/loup-garou/js/mises.js?v=1",
+        "lg/dessins": "/loup-garou/js/dessins.js?v=1"
       } }
     </script>
   </head>
   <body data-ecran="charge">
     <div id="scene" aria-hidden="true"></div>
     <div id="dodo" aria-hidden="true"><p>Le village dort.</p></div>
+    <div id="voile" aria-hidden="true"></div>
     <div id="plaques"></div>
+    <div id="effets" aria-hidden="true"></div>
+    <div id="viseur" hidden aria-hidden="true"><i class="reticule"></i></div>
+    <div id="boule" hidden aria-hidden="true"></div>
     <header class="barre">
       <a href="/">locost</a>
       <span class="outils">
@@ -55,6 +62,6 @@
     <noscript>Il faut JavaScript pour jouer.</noscript>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="/qui-ma-troll/troll-du-mois/config.js?v=3"></script>
-    <script type="module" src="/loup-garou/js/jeu.js?v=1"></script>
+    <script type="module" src="/loup-garou/js/jeu.js?v=2"></script>
   </body>
 </html>
