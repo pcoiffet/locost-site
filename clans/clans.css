@@ -88,6 +88,7 @@ input.champ { cursor: text; }
 .segments { display: flex; border: 1px solid var(--trait); border-radius: 3px; }
 .segment { flex: 1 1 auto; min-height: 38px; padding: 0 6px; color: var(--cendre); font-size: 16px; white-space: nowrap; }
 .segment + .segment { border-left: 1px solid var(--trait); }
+.paquets { flex-wrap: wrap; } .paquets .segment { flex-basis: 30%; margin: 0 -1px -1px 0; border: 1px solid var(--trait); }
 .segment.actif { background: #34271c; color: #f3dcb6; } .segment:hover { color: var(--os); }
 .attend { color: var(--cendre); } .attend b { color: var(--os); }
 .fin h2 { font: 32px/1.1 var(--titre); margin-bottom: 14px; overflow-wrap: anywhere; }
@@ -99,9 +100,9 @@ input.champ { cursor: text; }
 #plaques { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
 .plaque { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 5px; width: max-content; max-width: 260px; will-change: transform; transition: opacity 0.25s; }
 .nom { font: 19px/1.1 var(--titre); color: #c9bda5; text-shadow: 0 0 3px #000, 0 1px 8px #000, 0 0 14px #000; }
-.plaque.parle .nom { color: #ffb072; } .plaque.absent .nom { opacity: 0.45; } .plaque.sorti .nom { color: #8b8374 !important; text-decoration: line-through; }
+.plaque.parle .nom { text-shadow: 0 0 3px #000, 0 0 10px var(--braise), 0 0 22px var(--braise); } .plaque.absent .nom { opacity: 0.45; } .plaque.sorti .nom { color: #8b8374 !important; text-decoration: line-through; }
 .bulle { padding: 0 6px; font: 23px/1.12 var(--titre); color: #f3e2c4; text-align: center; text-wrap: balance; text-shadow: var(--ombre), 0 0 14px #000; overflow-wrap: anywhere; animation: surgit 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); }
-.bulle.oui { color: var(--oui); } .bulle.non, .bulle.faux { color: var(--non); } .bulle.juste { color: #ffa25e; } .bulle.bof { color: var(--bof); }
+.bulle.indice { color: #ffc98f; font-size: 26px; } .bulle.oui { color: var(--oui); } .bulle.non, .bulle.faux { color: var(--non); } .bulle.juste { color: #ffa25e; } .bulle.bof { color: var(--bof); }
 @keyframes surgit { from { opacity: 0; transform: translateY(8px) scale(0.92); } }
 
 /* Pendant la manche */
@@ -119,6 +120,7 @@ input.champ { cursor: text; }
 .carte .dos { position: absolute; inset: 0; background: #120d0b url("/clans/papier/dos-large.webp?v=1") 50% 0 / 100% auto no-repeat; }
 .carte .face { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 160px; padding: 20px 24px 30px; color: #dcccaa; background: #120d0b url("/clans/papier/face.webp?v=1") 50% 0 / 100% auto no-repeat; transform: rotateY(180deg); }
 .carte.ouverte .face { transform: none; } .carte.ouverte .dos { transform: rotateY(-180deg); }
+.carte u { color: #ffc98f; text-decoration-color: var(--braise); text-underline-offset: 3px; } .carte.posee { animation: none; }
 .carte small { font-size: 15px; color: #a89a7f; } .carte strong { font: 21px/1.12 var(--titre); overflow-wrap: anywhere; } .carte em { font-size: 14px; line-height: 1.2; font-style: normal; color: #a89a7f; }
 .mini { order: -1; margin-bottom: 12px; padding: 5px 16px; background: radial-gradient(closest-side, rgba(3, 4, 7, 0.75) 40%, transparent); font-size: 15px; color: #cabda6; text-shadow: var(--ombre); } .mini:hover { color: #ffb072; }
 .vise .mini, .interroge .mini { visibility: hidden; }
@@ -145,7 +147,7 @@ input.champ { cursor: text; }
 /* Ce qu'on sait d'un clan */
 .indices { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .indices li { display: flex; gap: 6px; align-items: baseline; } .indices i { font-style: normal; font-size: 15px; color: var(--cendre); }
-.indices .oui i { color: var(--oui); } .indices .non i, .indices .faux i { color: var(--non); } .indices .bof i { color: var(--bof); } .indices .juste i { color: #ffa25e; }
+.indices .donne span, .indices .donne i { color: #ffc98f; } .indices .oui i { color: var(--oui); } .indices .non i, .indices .faux i { color: var(--non); } .indices .bof i { color: var(--bof); } .indices .juste i { color: #ffa25e; }
 .indices .clan { width: 100%; } .fiche .indices .clan { justify-content: center; } .indices .faux span { text-decoration: line-through; color: var(--cendre); }
 .rien { color: var(--cendre); }
 
@@ -172,6 +174,14 @@ input.champ { cursor: text; }
 .frayeurs { display: flex; gap: 22px; } .frayeurs .secondaire { padding: 0 6px; border: 0; background: none; font: 21px var(--titre); text-shadow: var(--ombre); } .frayeurs .secondaire:hover:not(:disabled) { color: #d5ecf8; text-shadow: 0 0 6px #000, 0 0 24px #4aa8ff; }
 .murmure { position: fixed; z-index: 7; margin: 0; max-width: 60vw; pointer-events: none; font: italic clamp(24px, 3.4vw, 44px)/1.1 var(--titre); color: rgba(205, 220, 232, 0.62); text-shadow: 0 0 18px #000, 0 0 5px #000; animation: murmure 5s both; }
 @keyframes murmure { 0% { opacity: 0; filter: blur(12px); transform: translateX(-14px); } 25% { opacity: 1; filter: blur(0.6px); } 60% { opacity: 0.85; filter: blur(1px); } 100% { opacity: 0; filter: blur(14px); transform: translateX(26px); } }
+
+/* La cloche et le grand signal au centre */
+#sonner { position: fixed; z-index: 8; left: 0; top: 0; min-height: 34px; padding: 4px 14px; font: 18px var(--titre); color: #d9c7a4; text-shadow: var(--ombre); } #sonner:hover { color: #ffb072; }
+#signal { position: fixed; z-index: 10; left: 50%; top: 14%; transform: translateX(-50%); width: min(820px, 100vw - 32px); text-align: center; pointer-events: none; font: 30px/1.15 var(--titre); color: #f0dfc0; text-shadow: var(--ombre), 0 0 40px #000; text-wrap: balance; opacity: 0; transition: opacity 0.5s; }
+#signal.vu { opacity: 1; animation: signal 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); } #signal.fort { font-size: clamp(46px, 6.4vw, 84px); color: #ffb072; text-shadow: 0 0 6px #000, 0 3px 26px #000, 0 0 60px rgba(232, 112, 42, 0.75); }
+@media (orientation: portrait) { #signal { top: 18%; } }
+@keyframes signal { from { opacity: 0; filter: blur(10px); transform: translateX(-50%) scale(1.12); } }
+.fige #cible, .vise #signal, .interroge #signal, .revele #signal { visibility: hidden; }
 
 /* Un clan tombe : rien d'autre à lire pendant ce temps */
 #plaques, #rappel { transition: opacity 0.4s; } .revele #plaques, .revele #rappel { opacity: 0; }
