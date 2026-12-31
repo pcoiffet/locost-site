@@ -1,6 +1,6 @@
-// La Saline, prototype : entrer, marcher, s'asseoir, voir les autres. Aucune mise à cette étape.
+// La Saline : entrer, marcher de salle en salle, s'asseoir, voir les autres. Aucune mise à cette étape.
 import * as T from "three";
-import { creerDecor, GROTTE } from "casino/decor";
+import { creerDecor } from "casino/decor";
 import { creerPerso, PERSOS, TEINTS, TEINT_DEPART, SANS_TEINT } from "casino/persos";
 import { creerReseau } from "casino/reseau";
 
@@ -8,29 +8,39 @@ const $ = (s) => document.querySelector(s), TAU = Math.PI * 2;
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a)), arrondi = (v, n = 100) => Math.round(v * n) / n;
 const amortir = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const tactile = matchMedia("(pointer: coarse)").matches, memoire = { lire(c) { try { return JSON.parse(localStorage.getItem(c)); } catch { return null; } }, ecrire(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch {} } };
-const GESTES = ["", "Victory", "Defeat"], PAS = 2.6, COURSE = 4.6, HAUT_SIEGE = 0.245;
+const GESTES = ["", "Victory", "Defeat"], PAS = 2.6, COURSE = 4.6, CHASSE = 3;
 
 await Promise.all([document.fonts.load("40px Limelight"), document.fonts.load('600 40px "Josefin Sans"')]).catch(() => {});
 
 // ---- Rendu
 const toile = $("#scene"), rendu = new T.WebGLRenderer({ canvas: toile, antialias: !tactile, powerPreference: "high-performance" });
 rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap; rendu.toneMapping = T.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.05;
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 0.1, 90), decor = creerDecor(scene, { leger: tactile });
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 0.1, 70), decor = creerDecor(scene, { leger: tactile });
 let finesse = Math.min(devicePixelRatio, tactile ? 1.6 : 2);
 const tailler = () => { rendu.setPixelRatio(finesse); rendu.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 68 : 55; cam.updateProjectionMatrix(); };
+const ouvrir = (f) => { if (Math.abs(f - cam.fov) > 0.2) { cam.fov += (f - cam.fov) * 0.12; cam.updateProjectionMatrix(); } };
 addEventListener("resize", tailler); tailler();
 
-const croupiers = [];
-Promise.all(decor.croupiers.map(async (p, i) => { const c = await creerPerso("croupier", [1, 3, 0][i]); c.groupe.position.set(p.x, 0, p.z); c.groupe.rotation.y = p.ry; scene.add(c.groupe); c.prochain = 4 + Math.random() * 9; croupiers.push(c); })).catch(() => {});
+const croupiers = []; let statue = null;
+Promise.all(decor.croupiers.map(async (p, i) => { const c = await creerPerso(p.nom || "croupier", p.teint ?? [1, 3, 0][i]); c.groupe.position.set(p.x, 0, p.z); c.groupe.rotation.y = p.ry; scene.add(c.groupe); c.prochain = 4 + Math.random() * 9; croupiers.push(c); })).catch(() => {});
+// La statue du troll du mois : la gobeline coulée dans l'or, figée en pleine lamentation.
+creerPerso("gobeline", 0).then((c) => { const { x, y, z, echelle } = decor.statue; c.groupe.position.set(x, y, z); c.groupe.scale.setScalar(echelle); c.groupe.rotation.y = -0.45; c.geste("Defeat"); c.tour(1.1); c.groupe.traverse((o) => { if (o.isSkinnedMesh) o.material = new T.MeshStandardMaterial({ color: "#ffc24d", roughness: 0.28, metalness: 0.55, emissive: "#7a4607", emissiveIntensity: 0.6 }); }); scene.add(c.groupe); statue = c.groupe; }).catch(() => {});
 
 // ---- Sons
 let audio = null; const sons = {};
 async function ouvrirSon() { if (audio) { audio.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); await Promise.all(["pas1", "pas2", "pas3", "pas4", "jetons"].map(async (n) => { try { sons[n] = await audio.decodeAudioData(await (await fetch(`/casino/sons/${n}.mp3?v=1`)).arrayBuffer()); } catch {} })); }
+// La chasse d'eau est synthétisée : un souffle filtré qui enfle, tourbillonne et s'étrangle.
+function chasse(vol) {
+  if (!audio || vol < 0.01) return; const t = audio.currentTime, n = audio.sampleRate * 4, b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < n; i++) d[i] = (v = v * 0.6 + (Math.random() * 2 - 1) * 0.4);
+  const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), o = audio.createOscillator(), og = audio.createGain(); s.buffer = b; f.type = "bandpass"; f.Q.value = 0.9;
+  f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1500, t + 0.5); f.frequency.linearRampToValueAtTime(900, t + 2); f.frequency.exponentialRampToValueAtTime(180, t + 3.4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.25); g.gain.setValueAtTime(vol, t + 1.8); g.gain.exponentialRampToValueAtTime(0.001, t + 3.8);
+  o.frequency.setValueAtTime(7, t); o.frequency.linearRampToValueAtTime(16, t + 3); og.gain.value = 260; o.connect(og).connect(f.frequency); s.connect(f).connect(g).connect(audio.destination); s.start(t); o.start(t); o.stop(t + 4);
+}
 function jouer(n, vol) { if (!audio || !sons[n] || vol < 0.01) return; const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = sons[n]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = vol; s.connect(g); g.connect(audio.destination); s.start(); }
 
 // ---- Mon personnage
 const garde = memoire.lire("saline-perso") || {};
-const moi = { i: Math.random().toString(36).slice(2, 12), n: "", p: PERSOS[garde.p] ? garde.p : Math.floor(Math.random() * PERSOS.length), c: 0, x: 0, z: 7.4, r: Math.PI, s: -1, g: 0, k: 0 };
+const moi = { i: Math.random().toString(36).slice(2, 12), n: "", p: PERSOS[garde.p] ? garde.p : Math.floor(Math.random() * PERSOS.length), c: 0, x: 0, z: 11, r: Math.PI, s: -1, g: 0, k: 0 };
 moi.c = TEINTS[garde.c] ? garde.c : TEINT_DEPART[PERSOS[moi.p][0]] ?? 0;
 let corps = null, ecran = "charge", vitesse = 0, reseau = null, essai = 0;
 const VITRINE = { x: 0, z: 1.6 };
@@ -49,7 +59,7 @@ $("#avant").onclick = () => changer(-1); $("#apres").onclick = () => changer(1);
 $("#accueil").onsubmit = async (ev) => {
   ev.preventDefault(); const n = $("#pseudo").value.trim().slice(0, 16); if (!n || !corps) return;
   $("#entrer").disabled = true; moi.n = n; memoire.ecrire("saline-perso", { n, p: moi.p, c: moi.c }); ouvrirSon(); document.activeElement?.blur();
-  moi.x = (Math.random() - 0.5) * 2; moi.z = 4.2 + Math.random() * 1.2; moi.r = Math.PI; vue.lacet = 0; vue.tangage = 0.3;
+  moi.x = (Math.random() - 0.5) * 2; moi.z = 8 + Math.random() * 1.4; moi.r = Math.PI; vue.lacet = 0; vue.tangage = 0.22;
   document.body.dataset.ecran = ecran = "jeu"; $("#jeu").hidden = false;
   $("#aide").textContent = tactile ? "Pouce gauche pour marcher, pouce droit pour regarder" : "ZQSD ou flèches pour marcher, Maj pour courir, glisser la souris pour regarder";
   reseau = await creerReseau({ moi: () => ({ i: moi.i, n: moi.n, p: moi.p, c: moi.c, x: arrondi(moi.x), z: arrondi(moi.z), r: arrondi(moi.r), s: moi.s, g: moi.g, k: moi.k }), arrive, change, part });
@@ -67,7 +77,7 @@ async function vetir(i, a) {
 function change(i, e, avant) {
   const a = autres.get(i); if (!a) return; a.e = e;
   if (e.n !== avant.n) a.nom.textContent = e.n || "?"; if (`${e.p}-${e.c}` !== a.tenue) vetir(i, a);
-  if ((e.s >= 0) !== (avant.s >= 0)) a.corps?.asseoir(e.s >= 0); if (e.k !== avant.k) a.corps?.geste(GESTES[e.g]); siegeConteste(i, e);
+  if ((e.s >= 0) !== (avant.s >= 0)) a.corps?.asseoir(e.s >= 0); if (e.k !== avant.k) { if (e.g === CHASSE) tirer(e.s, 0.5 / (1 + Math.hypot(a.x - moi.x, a.z - moi.z) ** 2 * 0.06)); else a.corps?.geste(GESTES[e.g]); } siegeConteste(i, e);
 }
 function part(i) { const a = autres.get(i); if (!a) return; a.nom.remove(); a.corps?.detruire(); autres.delete(i); }
 // Deux joueurs sur le même tabouret au même instant : le plus petit identifiant reste assis.
@@ -77,15 +87,18 @@ function siegeConteste(i, e) { if (moi.s < 0 || e.s !== moi.s) return; if (i < m
 const libre = (n) => { for (const a of autres.values()) if (a.e.s === n) return false; return true; };
 let proche = -1; const boutonSiege = $("#siege");
 function chercherSiege() {
-  let n = -1, d = 1.5; if (moi.s < 0) decor.sieges.forEach((s, i) => { const q = Math.hypot(s.x - moi.x, s.z - moi.z); if (q < d && libre(i)) { d = q; n = i; } });
+  let n = -1, d = 9; if (moi.s < 0) decor.sieges.forEach((s, i) => { const q = Math.hypot(s.x - moi.x, s.z - moi.z); if (q < d && q < (s.portee || 1.5) && libre(i)) { d = q; n = i; } });
   proche = n; const cache = moi.s < 0 && n < 0, texte = moi.s >= 0 ? "Se lever" : "S'asseoir"; if (boutonSiege.hidden !== cache) boutonSiege.hidden = cache;
   const complet = tactile ? texte : `${texte} (E)`; if (boutonSiege.textContent !== complet) boutonSiege.textContent = complet;
 }
-function sAsseoir(n) { const s = decor.sieges[n]; moi.s = n; moi.r = s.ry; vitesse = 0; corps.marcher(0); corps.asseoir(true); jouer("jetons", 0.35); $("#aide").classList.add("vu"); vue.lacet = angle(s.ry + Math.PI); vue.tangage = 0.72; reseau?.pousser(); gestesActifs(); }
-function seLever() { const s = decor.sieges[moi.s]; if (!s) return; moi.s = -1; const p = decor.contenir({ x: s.x - Math.sin(s.ry) * 0.75, z: s.z - Math.cos(s.ry) * 0.75 }, 0.3); moi.x = p.x; moi.z = p.z; corps.asseoir(false); vue.tangage = 0.3; reseau?.pousser(); gestesActifs(); }
+function sAsseoir(n) { const s = decor.sieges[n]; moi.s = n; moi.r = s.ry; vitesse = 0; corps.marcher(0); corps.asseoir(true); jouer(s.genre === "table" ? "jetons" : "pas3", 0.35); $("#aide").classList.add("vu"); vue.lacet = angle(s.ry + Math.PI); vue.tangage = s.genre === "table" ? 0.72 : 0.3; reseau?.pousser(); gestesActifs(); }
+function seLever() { const s = decor.sieges[moi.s]; if (!s) return; moi.s = -1; const k = s.avant ? 0.85 : -0.75, p = decor.contenir({ x: s.x + Math.sin(s.ry) * k, z: s.z + Math.cos(s.ry) * k }, 0.3); // on quitte un fauteuil par l'avant, un tabouret par l'arrière
+  moi.x = p.x; moi.z = p.z; corps.asseoir(false); vue.tangage = 0.3; reseau?.pousser(); gestesActifs(); }
 const bascule = () => { if (moi.s >= 0) seLever(); else if (proche >= 0) sAsseoir(proche); };
 boutonSiege.onclick = () => { bascule(); boutonSiege.blur(); };
-const gestesActifs = () => { $("#gestes").hidden = moi.s >= 0; };
+const gestesActifs = () => { $("#gestes").hidden = moi.s >= 0; $("#chasse").hidden = decor.sieges[moi.s]?.genre !== "trone"; };
+function tirer(siege, vol) { decor.toilettes.tirer(siege); chasse(vol); }
+$("#chasse").onclick = () => { if (decor.sieges[moi.s]?.genre !== "trone") return; moi.g = CHASSE; moi.k++; tirer(moi.s, 0.5); reseau?.pousser(); $("#chasse").blur(); };
 document.querySelectorAll("[data-geste]").forEach((b) => { b.onclick = () => { faireGeste(+b.dataset.geste); b.blur(); }; });
 function faireGeste(g) { if (corps?.geste(GESTES[g])) { moi.g = g; moi.k++; reseau?.pousser(); } }
 
@@ -127,17 +140,34 @@ function deplacer(dt) {
   }
   if (vitesse > 0) { const a = moi.x, b = moi.z; moi.x += Math.sin(moi.r) * vitesse * dt; moi.z += Math.cos(moi.r) * vitesse * dt; decor.contenir(moi, 0.28); const reel = Math.hypot(moi.x - a, moi.z - b) / dt; pas += reel * dt; corps.marcher(Math.min(vitesse, reel + 0.4)); if (pas > 0.95) { pas = 0; jouer(`pas${1 + Math.floor(Math.random() * 4)}`, 0.22); } } else corps.marcher(0);
 }
-function placerCorps(c, x, z, r, assis, dt, direct) { const g = c.groupe, y = assis ? HAUT_SIEGE : 0, k = direct ? 60 : 12; g.position.set(assis ? amortir(g.position.x, x, 9, dt) : amortir(g.position.x, x, k, dt), amortir(g.position.y, y, 9, dt), assis ? amortir(g.position.z, z, 9, dt) : amortir(g.position.z, z, k, dt)); g.rotation.y += angle(r - g.rotation.y) * (1 - Math.exp(-(assis ? 9 : 25) * dt)); }
-function etiquette(el, x, y, z) { tete.set(x, y, z); const d = tete.distanceTo(cam.position); tete.project(cam); const vu = tete.z < 1 && d < 26; el.style.visibility = vu ? "visible" : "hidden"; if (vu) el.style.transform = `translate(${((tete.x + 1) / 2) * innerWidth}px, ${((1 - tete.y) / 2) * innerHeight}px) translate(-50%, -100%) scale(${Math.max(0.7, Math.min(1.1, 7 / d)).toFixed(3)})`; }
+// assis : false, ou la hauteur ajoutée par le siège.
+function placerCorps(c, x, z, r, assis, dt, direct) { const g = c.groupe, y = assis || 0, k = direct ? 60 : 12; g.position.set(assis !== false ? amortir(g.position.x, x, 9, dt) : amortir(g.position.x, x, k, dt), amortir(g.position.y, y, 9, dt), assis !== false ? amortir(g.position.z, z, 9, dt) : amortir(g.position.z, z, k, dt)); g.rotation.y += angle(r - g.rotation.y) * (1 - Math.exp(-(assis !== false ? 9 : 25) * dt)); }
+function etiquette(el, x, y, z, montre) { tete.set(x, y, z); const d = tete.distanceTo(cam.position); tete.project(cam); const vu = montre && tete.z < 1 && d < 26; el.style.visibility = vu ? "visible" : "hidden"; if (vu) el.style.transform = `translate(${((tete.x + 1) / 2) * innerWidth}px, ${((1 - tete.y) / 2) * innerHeight}px) translate(-50%, -100%) scale(${Math.max(0.7, Math.min(1.1, 7 / d)).toFixed(3)})`; }
 
+let serre = 1;
 function camera(dt, direct) {
   if (ecran !== "jeu") {
     const etroit = cam.aspect < 0.8; cible.set(VITRINE.x + (etroit ? 0 : 0.95), etroit ? 0.35 : 0.98, VITRINE.z); place.set(cible.x + Math.sin(temps * 0.12) * 0.25, etroit ? 1.45 : 1.5, VITRINE.z + (etroit ? 5 : 4.1));
   } else {
-    const assis = moi.s >= 0, g = corps.groupe.position, r = assis ? 2.7 : vue.recul * (cam.aspect < 0.8 ? 1.15 : 1), ct = Math.cos(vue.tangage), sx = Math.sin(vue.lacet), sz = Math.cos(vue.lacet);
-    // Assis, on regarde le milieu de la table par-dessus son personnage.
-    cible.set(g.x - (assis ? sx * 1.5 : 0), assis ? 1.0 : 1.45, g.z - (assis ? sz * 1.5 : 0)); place.set(g.x + sx * ct * r * (assis ? 0.55 : 1), cible.y + Math.sin(vue.tangage) * r + (assis ? 0.55 : 0.25), g.z + sz * ct * r * (assis ? 0.55 : 1));
-    const k = Math.hypot(place.x / (GROTTE.a * 0.9), place.z / (GROTTE.b * 0.86)); if (k > 1) { place.x /= k; place.z /= k; place.y += (k - 1) * 3.5; } place.y = Math.max(0.35, Math.min(4.6, place.y));
+    const g = corps.groupe.position, s = decor.sieges[moi.s], etroit = cam.aspect < 0.8; let large = etroit ? 68 : 55;
+    if (s?.genre === "ecran") {
+      // Au cinéma : derrière et au-dessus du fauteuil, face à l'écran. On peut tourner la tête.
+      const e = decor.ecran, tourne = angle(vue.lacet - s.ry - Math.PI), dx = -Math.sin(s.ry), dz = -Math.cos(s.ry); place.set(g.x + dx * 1.6, 2.4, g.z + dz * 1.6);
+      const ex = e.x - place.x, ez = e.z - place.z, co = Math.cos(tourne), si = Math.sin(tourne); cible.set(place.x + ex * co + ez * si, e.y - 0.35 - (vue.tangage - 0.3) * 6, place.z + ez * co - ex * si); if (etroit) large = 96;
+    } else if (s?.genre === "trone") {
+      // Sur le trône : la caméra reste dans la cabine, bien en face. Il faut assumer.
+      const fx = Math.sin(s.ry), fz = Math.cos(s.ry), t = Math.max(-0.5, Math.min(0.5, angle(vue.lacet - s.ry - Math.PI))); place.set(g.x + fx * 1.72 - fz * t, 1.5 + (vue.tangage - 0.3) * 0.5, g.z + fz * 1.72 + fx * t); cible.set(g.x, 0.98, g.z); large = etroit ? 74 : 62;
+    } else {
+      const assis = !!s, r = assis ? 2.7 : vue.recul * (etroit ? 1.15 : 1), ct = Math.cos(vue.tangage), sx = Math.sin(vue.lacet), sz = Math.cos(vue.lacet);
+      // Assis, on regarde le milieu de la table par-dessus son personnage.
+      cible.set(g.x - (assis ? sx * 1.5 : 0), assis ? 1.0 : 1.45, g.z - (assis ? sz * 1.5 : 0)); place.set(g.x + sx * ct * r * (assis ? 0.55 : 1), Math.max(0.35, cible.y + Math.sin(vue.tangage) * r + (assis ? 0.55 : 0.25)), g.z + sz * ct * r * (assis ? 0.55 : 1));
+      if (!assis) {
+        // La caméra recule tant qu'elle a de la place : paroi, voûte ou galerie la rapprochent du personnage.
+        let k = 0; const n = 20, y0 = 1.5; while (k < n && decor.libre(g.x + (place.x - g.x) * (k + 1) / n, y0 + (place.y - y0) * (k + 1) / n, g.z + (place.z - g.z) * (k + 1) / n)) k++;
+        const f = Math.max(0.36, k / n); serre = direct ? f : amortir(serre, f, f < serre ? 14 : 4, dt); place.set(g.x + (place.x - g.x) * serre, y0 + (place.y - y0) * serre + (1 - serre) * 0.5, g.z + (place.z - g.z) * serre);
+      }
+    }
+    ouvrir(large);
   }
   const v = direct ? 1e6 : ecran === "jeu" ? 10 : 5; for (const a of ["x", "y", "z"]) { cam.position[a] = amortir(cam.position[a], place[a], v, dt); but[a] = amortir(but[a], cible[a], v * 1.3, dt); } cam.lookAt(but);
 }
@@ -152,21 +182,30 @@ function adapter() {
   if (c === cran) return; cran = c; lentes = aisees = 0; decor.soleil.castShadow = CRANS[c][1]; if (finesse !== CRANS[c][0]) { finesse = CRANS[c][0]; tailler(); }
 }
 
+// Cartel : ce qu'on lit en s'approchant d'un trophée, et le lien vers le vrai rapport dans la salle du grand écran.
+const cartel = $("#cartel"); let lu = null;
+function lire(ou) {
+  const e = moi.s < 0 ? decor.expo(moi.x, moi.z) : null, t = e ? e.titre + e.texte : null; if (t !== lu) { lu = t; cartel.hidden = !e; if (e) { cartel.children[0].textContent = e.titre; cartel.children[1].textContent = e.texte; } }
+  const cache = ou.p !== 1 || ou.g >= 0; if ($("#rapport").hidden !== cache) $("#rapport").hidden = cache;
+  decor.sieges.forEach((s, i) => { if (s.genre === "trone") decor.toilettes.occuper(i, !libre(i) || moi.s === i); });
+}
+
 function tour(maintenant) {
   requestAnimationFrame(tour); const dt = Math.min(0.05, (maintenant - avant) / 1000) || 0.001; avant = maintenant; temps += dt; vue.libre -= dt;
   compte++; if (maintenant - mesure > 1000) { ips = Math.round((compte * 1000) / (maintenant - mesure)); compte = 0; mesure = maintenant; adapter(); const n = autres.size + 1; $("#mesures").textContent = `${n} joueur${n > 1 ? "s" : ""} · ${ips} images/s${reseau && !reseau.relie ? " · hors ligne" : ""}`; }
-  decor.tour(temps);
-  for (const c of croupiers) { if ((c.prochain -= dt) < 0) { c.prochain = 7 + Math.random() * 12; c.geste("PickUp"); } c.tour(dt); }
+  const lui = ecran === "jeu" && corps ? corps.groupe.position : VITRINE, ou = decor.suivre(lui.x, lui.z, dt, temps < 0.5); decor.tour(temps);
+  if (statue) statue.visible = decor.visible(decor.statue.x, decor.statue.z);
+  for (const c of croupiers) { if ((c.prochain -= dt) < 0) { c.prochain = 7 + Math.random() * 12; c.geste("PickUp"); } c.groupe.visible = decor.visible(c.groupe.position.x, c.groupe.position.z); if (c.groupe.visible) c.tour(dt); }
   if (corps && ecran === "jeu") {
-    deplacer(dt); chercherSiege(); const s = decor.sieges[moi.s]; placerCorps(corps, s ? s.x : moi.x, s ? s.z : moi.z, moi.r, !!s, dt, true); corps.tour(dt);
+    deplacer(dt); chercherSiege(); lire(ou); const s = decor.sieges[moi.s]; placerCorps(corps, s ? s.x : moi.x, s ? s.z : moi.z, moi.r, s ? s.h : false, dt, true); corps.tour(dt);
     for (const [i, a] of autres) {
       if (!reseau?.position(i, lisse)) continue; const v = Math.hypot(lisse.x - a.x, lisse.z - a.z) / dt; a.v = amortir(a.v, v, 12, dt); a.x = lisse.x; a.z = lisse.z; const q = decor.sieges[a.e.s], c = a.corps; if (!c) continue;
       if (!q) { c.marcher(a.v); a.pas += v * dt; if (a.pas > 0.95) { a.pas = 0; jouer(`pas${1 + Math.floor(Math.random() * 4)}`, 0.2 / (1 + Math.hypot(a.x - moi.x, a.z - moi.z) ** 2 * 0.25)); } }
-      placerCorps(c, q ? q.x : lisse.x, q ? q.z : lisse.z, q ? q.ry : lisse.r, !!q, dt, true); c.tour(dt);
+      placerCorps(c, q ? q.x : lisse.x, q ? q.z : lisse.z, q ? q.ry : lisse.r, q ? q.h : false, dt, true); c.tour(dt); c.groupe.visible = decor.visible(a.x, a.z);
     }
   } else if (corps) { corps.groupe.rotation.y = Math.sin(temps * 0.5) * 0.45 + 0.1; corps.tour(dt); }
   const p = ecran === "jeu" && corps ? corps.groupe.position : cible; decor.soleil.position.set(p.x + 5, 10, p.z - 3.5); decor.soleil.target.position.set(p.x, 0, p.z);
-  camera(dt); cam.updateMatrixWorld(); for (const a of autres.values()) if (a.corps) { const g = a.corps.groupe.position; etiquette(a.nom, g.x, g.y + 2.05, g.z); }
+  camera(dt); cam.updateMatrixWorld(); for (const a of autres.values()) if (a.corps) { const g = a.corps.groupe.position; etiquette(a.nom, g.x, g.y + 2.05, g.z, a.corps.groupe.visible); }
   rendu.render(scene, cam);
 }
 

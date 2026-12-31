@@ -33,6 +33,10 @@ label { text-align: left; margin-bottom: -8px; }
 #siege { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); translate: -50% 0; z-index: 2; white-space: nowrap; }
 #gestes { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 8px; z-index: 2; }
 #gestes button { min-height: 44px; padding: 10px 14px 7px; background: rgb(28 11 16 / .66); border: 1px solid rgb(255 233 223 / .3); border-radius: 6px; }
+#chasse, #rapport { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 44px; padding: 12px 16px 8px; background: rgb(28 11 16 / .72); border: 1px solid rgb(255 233 223 / .4); border-radius: 6px; color: var(--sel); text-decoration: none; z-index: 2; }
+#rapport { bottom: calc(70px + env(safe-area-inset-bottom)); }
+#cartel { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: min(560px, calc(100vw - 32px)); display: grid; gap: 3px; padding: 13px 18px 9px; background: rgb(28 11 16 / .82); border-radius: 8px; text-align: center; text-wrap: balance; pointer-events: none; z-index: 1; }
+#cartel b { font: 400 23px/1.15 Limelight, serif; color: var(--or); }
 #aide { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); translate: -50% 0; margin: 0; padding: 9px 14px 6px; background: rgb(28 11 16 / .66); border-radius: 6px; text-align: center; pointer-events: none; transition: opacity .6s; }
 #aide.vu { opacity: 0; }
 #mesures { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right)); margin: 0; padding: 9px 12px 6px; background: rgb(28 11 16 / .6); border-radius: 6px; font-size: 15px; font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -43,6 +47,7 @@ label { text-align: left; margin-bottom: -8px; }
   #accueil { right: auto; left: 50%; top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); translate: -50% 0; padding: 18px 20px 20px; gap: 9px; width: min(380px, calc(100vw - 24px)); }
   h1 { font-size: 38px; }
   #aide { bottom: calc(76px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 32px); }
+  #cartel { bottom: calc(76px + env(safe-area-inset-bottom)); }
   #siege { bottom: calc(142px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 1000px) and (orientation: landscape) { #aide { bottom: calc(76px + env(safe-area-inset-bottom)); max-width: 60vw; } }
