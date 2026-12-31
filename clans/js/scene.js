@@ -443,6 +443,7 @@ export async function creerScene(conteneur, progres = () => {}) {
   const geoCarte = new THREE.BoxGeometry(0.34, 0.48, 0.015);
   const geoBuche = new THREE.CylinderGeometry(0.27, 0.31, 1.35, 10);
 
+  const epaule = { id: null, c: null };
   function asseoir(j, angle, rayon, assisBuche) {
     const g = new THREE.Group();
     g.position.set(Math.cos(angle) * rayon, 0, Math.sin(angle) * rayon);
@@ -880,6 +881,19 @@ export async function creerScene(conteneur, progres = () => {}) {
       if (!v) { s.tourne = 0; return; }
       const a = Math.atan2(v.g.position.x - s.g.position.x, v.g.position.z - s.g.position.z) - s.g.rotation.y;
       s.tourne = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.3, 1.3);
+    },
+    // Un corbeau vivant posé sur l'épaule d'un joueur (null : il s'envole).
+    epaule(id) {
+      if (id === epaule.id) return;
+      if (epaule.c) { corbeaux.retirer(epaule.c); epaule.c = null; }
+      epaule.id = id;
+      const s = id && sieges.get(id);
+      if (!s || s === moi) return;
+      const p = s.g.position, n = Math.hypot(p.x, p.z) || 1, h = (s.hTete || 1.2) + 0.1, ux = -p.x / n, uz = -p.z / n;
+      epaule.c = corbeaux.percher(new THREE.Vector3(p.x + uz * 0.56 + ux * 0.22, h, p.z - ux * 0.56 + uz * 0.22), s.g.rotation.y);
+      epaule.c.scale.setScalar(1.3);
+      // Une lueur froide derrière lui, sinon il disparaît dans la nuit.
+      const l = new THREE.PointLight(0x9fb4ff, 6, 2, 1.6); l.position.set(0, 0.75, 0.45); epaule.c.add(l);
     },
     estMoi: id => sieges.get(id) === moi && vue === "siege",
     corps(id) { return sieges.get(id)?.corps; },
