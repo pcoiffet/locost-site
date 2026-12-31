@@ -157,7 +157,7 @@ export function salleDeJeu(A) {
   }
 
   // ---- Lampes de sel au pied des parois, lustres, poussière de sel.
-  for (const [an, s] of [[0.42, 0.6], [0.95, 0.55], [2.85, 0.55], [3.62, 0.6], [4.1, 0.5], [4.45, 0.55], [4.95, 0.55], [5.75, 0.6], [6.15, 0.5]]) A.lampeDeSel(q.x + Math.cos(an) * q.a * 0.93, q.z + Math.sin(an) * q.b * 0.93, s);
+  for (const [an, s] of [[0.42, 0.6], [0.95, 0.55], [2.85, 0.55], [3.5, 0.6], [4.5, 0.55], [4.95, 0.55], [5.75, 0.6], [6.15, 0.5]]) A.lampeDeSel(q.x + Math.cos(an) * q.a * 0.93, q.z + Math.sin(an) * q.b * 0.93, s);
   A.lustre(0, -4.3, 5.2, 1.35, q.h); A.lustre(-9.6, 0.5, 4.6, 0.9, q.h - 0.8); A.lustre(9.6, 0.5, 4.6, 0.9, q.h - 0.8);
   if (!leger) {
     const n = 300, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (alea() - 0.5) * 30; p[i * 3 + 1] = alea() * 5; p[i * 3 + 2] = (alea() - 0.5) * 22; }

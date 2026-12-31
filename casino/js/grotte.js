@@ -3,7 +3,7 @@ import * as T from "three";
 import { bruit, hasard } from "casino/atelier";
 import { PIECES, GALERIES, LARGEUR, HAUTEUR } from "casino/plan";
 
-const SEL = { jeu: ["#f7e6da", "#d9a090", "#b5715a"], ecran: ["#c98f86", "#8f4f50", "#5f2c36"], trophees: ["#ffeacb", "#dca978", "#a8693f"], toilettes: ["#fbf6f2", "#d9d6d8", "#a9b3bd"] };
+const SEL = { jeu: ["#f7e6da", "#d9a090", "#b5715a"], ecran: ["#c98f86", "#8f4f50", "#5f2c36"], trophees: ["#ffeacb", "#dca978", "#a8693f"], toilettes: ["#fbf6f2", "#d9d6d8", "#a9b3bd"], fumoir: ["#c98a63", "#8a4f38", "#54291f"] };
 
 function maille(pts, cols, matiere, ombre) {
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pts, 3)); g.setAttribute("color", new T.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
@@ -42,7 +42,7 @@ export function creuser(A, q, sol) {
   // Blocs au pied des parois et bouquets de cristaux.
   const blocs = [], sel = [], nb = Math.round((q.a + q.b) * (sol.blocs ?? 3.9));
   for (let i = 0; i < nb; i++) {
-    const an = alea() * Math.PI * 2, k = 0.965 + alea() * 0.07, t = (0.25 + alea() ** 2 * 1.05) * Math.max(0.6, ech), x = q.x + Math.cos(an) * q.a * k, z = q.z + Math.sin(an) * q.b * k; if (devant(x, z, LARGEUR + 0.5 + t * 0.7, 4)) continue;
+    const an = alea() * Math.PI * 2, k = 0.965 + alea() * 0.07, t = (0.25 + alea() ** 2 * 1.05) * Math.max(0.6, ech), x = q.x + Math.cos(an) * q.a * k, z = q.z + Math.sin(an) * q.b * k; if (devant(x, z, LARGEUR + 0.5 + t * 0.7, 4) || (sol.vide && Math.hypot(x - sol.vide.x, z - sol.vide.z) < sol.vide.r)) continue;
     blocs.push([x, t * 0.25, z, t]); if (i % 3 === 0 && q.cle !== "toilettes") for (let e = 0; e < 4; e++) sel.push([x + (alea() - 0.5) * 0.9, z + (alea() - 0.5) * 0.9, (0.5 + alea() * 1.3) * Math.max(0.55, ech), an]);
   }
   const o = new T.Object3D(), froid = q.cle === "toilettes";
