@@ -96,6 +96,7 @@
     lecteur.hidden = false;
         history.replaceState(null, '', '#' + idDe(p));
     majMediaSession(p);
+    document.dispatchEvent(new CustomEvent('stud:prod', { detail: p })); // background, see fond.js
     if (lire) audio.play().catch(() => {});
   }
   function basculer() {

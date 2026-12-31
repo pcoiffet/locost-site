@@ -9,9 +9,16 @@
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/locost.png" />
-    <link rel="stylesheet" href="/stud.css?v=3" />
+    <link rel="stylesheet" href="/stud.css?v=4" />
   </head>
   <body class="stud">
+    <!-- Dark animated background, visible while playing -->
+    <div class="ambiance sans-pochette" aria-hidden="true">
+      <div class="ambiance-pochette"></div>
+      <div class="ambiance-aurore"><i></i><i></i></div>
+      <canvas></canvas>
+    </div>
+
     <header class="tete">
       <a class="tete-logo" href="https://www.locost.fr/" aria-label="Retour à locost.fr">
         <picture>
@@ -64,6 +71,7 @@
 
     <audio class="stud-audio" preload="none" controlslist="nodownload noplaybackrate"></audio>
 
-    <script src="/stud.js?v=3"></script>
+    <script src="/fond.js?v=1"></script>
+    <script src="/stud.js?v=4"></script>
   </body>
 </html>
