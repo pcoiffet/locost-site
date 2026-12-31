@@ -1,0 +1,12 @@
+# Serveur de positions du casino : Worker + Durable Object (offre gratuite de Cloudflare).
+name = "la-saline"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+
+[[durable_objects.bindings]]
+name = "SALLE"
+class_name = "Salle"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salle"]

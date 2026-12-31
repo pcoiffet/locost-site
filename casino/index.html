@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>La Saline · Locost</title>
+    <meta name="description" content="Un casino creusé dans une mine de sel. On s'y balade, on s'assoit, on y perd son sel." />
+    <meta name="theme-color" content="#1c0b10" />
+    <meta name="robots" content="noindex" />
+    <!-- Prototype (étape 1) : se balader et s'asseoir à plusieurs, sans mise. Univers à part, sans css/hub.css. -->
+    <link rel="icon" href="/assets/images/locost-gris.png" />
+    <link rel="preload" href="/casino/polices/limelight.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/casino/polices/josefin-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/casino/casino.css?v=1" />
+    <script type="importmap">
+      { "imports": {
+        "three": "/clans/lib/three.module.min.js",
+        "three/addons/": "/clans/lib/addons/",
+        "casino/decor": "/casino/js/decor.js?v=1",
+        "casino/persos": "/casino/js/persos.js?v=1",
+        "casino/messages": "/casino/js/messages.js?v=1",
+        "casino/reseau": "/casino/js/reseau.js?v=1"
+      } }
+    </script>
+  </head>
+  <body data-ecran="charge">
+    <canvas id="scene" aria-label="La salle du casino en 3D"></canvas>
+    <div id="noms" aria-hidden="true"></div>
+    <a id="sortie" href="/jeux/">Quitter</a>
+
+    <form id="accueil" autocomplete="off">
+      <h1>La Saline</h1>
+      <div class="choix">
+        <button type="button" id="avant" aria-label="Personnage précédent">&#8249;</button>
+        <output id="nom-perso" aria-live="polite"></output>
+        <button type="button" id="apres" aria-label="Personnage suivant">&#8250;</button>
+      </div>
+      <div id="teints" role="radiogroup" aria-label="Teint"></div>
+      <label for="pseudo">Ton pseudo</label>
+      <input id="pseudo" maxlength="16" required enterkeyhint="go" />
+      <button class="or" id="entrer">Entrer</button>
+    </form>
+
+    <div id="jeu" hidden>
+      <button id="siege" class="or" type="button" hidden></button>
+      <div id="gestes">
+        <button type="button" data-geste="1">Narguer</button>
+        <button type="button" data-geste="2">Se lamenter</button>
+      </div>
+      <div id="manche" hidden><i></i></div>
+      <p id="aide"></p>
+      <p id="mesures"></p>
+    </div>
+    <noscript>Il faut JavaScript pour entrer.</noscript>
+    <script src="/qui-ma-troll/troll-du-mois/config.js?v=3"></script>
+    <script type="module" src="/casino/js/jeu.js?v=1"></script>
+  </body>
+</html>
