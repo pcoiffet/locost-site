@@ -3,6 +3,6 @@
 const nombre = (v, min, max) => (typeof v === "number" && v >= min && v <= max ? v : null);
 export function lireEtat(m) {
   if (!m || typeof m !== "object" || typeof m.i !== "string" || m.i.length > 24) return null;
-  const e = { i: m.i, n: String(m.n ?? "").slice(0, 16), p: nombre(m.p, 0, 11), c: nombre(m.c, 0, 6), x: nombre(m.x, -20, 20), z: nombre(m.z, -20, 20), r: nombre(m.r, -7, 7), s: nombre(m.s, -1, 40), g: nombre(m.g, 0, 9), k: nombre(m.k, 0, 1e9), h: nombre(m.h, 0, 1e13) };
+  const e = { i: m.i, n: String(m.n ?? "").slice(0, 16), p: nombre(m.p, 0, 11), c: nombre(m.c, 0, 6), x: nombre(m.x, -60, 60), z: nombre(m.z, -60, 60), r: nombre(m.r, -7, 7), s: nombre(m.s, -1, 63), g: nombre(m.g, 0, 9), k: nombre(m.k, 0, 1e9), h: nombre(m.h, 0, 1e13) };
   return Object.values(e).includes(null) || !Number.isInteger(e.p) || !Number.isInteger(e.c) || !Number.isInteger(e.s) || !Number.isInteger(e.g) ? null : e;
 }
