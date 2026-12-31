@@ -74,7 +74,7 @@ export function creerDecor(scene, { leger }) {
       const m = toile(768, 768, (c, l) => { c.beginPath(); c.arc(l / 2, l / 2, l / 2, 0, 7); c.clip(); eventails(c, 0, 0, l, l, fond); c.strokeStyle = "#dba251"; c.lineWidth = 12; c.beginPath(); c.arc(l / 2, l / 2, l / 2 - 16, 0, 7); c.stroke(); });
       const o = new T.Mesh(new T.CircleGeometry(r, 64), mat("#ffffff", { map: m, roughness: 0.95 })); o.rotation.x = -Math.PI / 2; o.position.set(x, 0.018, z); o.receiveShadow = true; scene.add(o);
     };
-    rond(0, -4.3, 4.3, "#4d1230"); rond(-8.2, 0.4, 3.4, "#123c36"); rond(8.2, 0.4, 3.4, "#123c36");
+    rond(0, -4.3, 4.3, "#4d1230"); rond(-8.2, 0.5, 3.9, "#123c36"); rond(8.2, 0.5, 3.9, "#123c36");
   }
 
   // ---- Blocs de sel au pied des parois, et cristaux.
@@ -126,30 +126,73 @@ export function creerDecor(scene, { leger }) {
   const assise = new T.CylinderGeometry(0.27, 0.25, 0.1, 24), bague = new T.CylinderGeometry(0.28, 0.28, 0.03, 24), pied = new T.CylinderGeometry(0.045, 0.06, 0.52, 12), socle = new T.CylinderGeometry(0.2, 0.24, 0.04, 20);
   const tabouret = (x, z, ry, table) => { pose(assise, cuir, x, 0.6, z); pose(bague, laiton, x, 0.545, z); pose(pied, laiton, x, 0.28, z); pose(socle, laiton, x, 0.02, z); sieges.push({ x, z, ry, table }); };
 
-  // ---- Blackjack : demi-lune, joueurs du côté de l'entrée, croupier du côté du fond.
-  const tapisBJ = toile(1024, 512, (c, l, h) => {
-    c.fillStyle = "#14633f"; c.fillRect(0, 0, l, h); c.strokeStyle = "rgba(244,214,150,.9)"; c.fillStyle = "rgba(244,214,150,.95)"; c.textAlign = "center"; c.lineWidth = 4;
-    c.beginPath(); c.arc(l / 2, 0, 292, 0, Math.PI); c.stroke(); c.beginPath(); c.arc(l / 2, 0, 232, 0, Math.PI); c.stroke();
-    c.font = "38px Limelight, serif"; const s = "BLACKJACK 3 POUR 2"; for (let i = 0; i < s.length; i++) { const a = Math.PI / 2 - (i - (s.length - 1) / 2) * -0.088; c.save(); c.translate(l / 2 + Math.cos(Math.PI - a) * 250, Math.sin(a) * 250); c.rotate(Math.PI / 2 - a); c.scale(1, 1); c.fillText(s[i], 0, 14); c.restore(); }
-    for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + (i - 2) * 0.52; c.beginPath(); c.arc(l / 2 + Math.cos(a) * 385, Math.sin(a) * 385, 40, 0, 7); c.stroke(); }
+  // ---- Blackjack : grande demi-lune, joueurs du côté de l'entrée, croupier du côté du fond.
+  const RT = 2.3, ANGLES = [-2, -1, 0, 1, 2].map((i) => i * 0.53);      // rayon de la table, place de chaque joueur
+  const tapisBJ = toile(leger ? 1024 : 2048, leger ? 512 : 1024, (c, l, h) => {
+    c.scale(l / 2048, l / 2048); const or = "#ecc98a", X = 1024, M = 1024 / RT, arc = (r, e) => { c.lineWidth = e; c.beginPath(); c.arc(X, 0, r, 0, Math.PI); c.stroke(); };
+    const g = c.createRadialGradient(X, 260, 80, X, 260, 1100); g.addColorStop(0, "#1c7d52"); g.addColorStop(0.6, "#146040"); g.addColorStop(1, "#0b3a28"); c.fillStyle = g; c.fillRect(0, 0, 2048, 1024);
+    for (let i = 0; i < 5000; i++) { c.fillStyle = alea() > 0.5 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.05)"; c.fillRect(alea() * 2048, alea() * 1024, 3, 3); }
+    c.strokeStyle = c.fillStyle = or; c.textAlign = "center"; c.textBaseline = "middle"; arc(2.04 * M, 6); arc(2.0 * M, 2);
+    // Texte posé sur un arc, lisible depuis les places des joueurs.
+    const courbe = (s, r, police, pas) => { c.font = police; const w = [...s].map((k) => c.measureText(k).width + pas), tot = w.reduce((a, b) => a + b, 0); let q = -tot / 2; [...s].forEach((k, i) => { const a = (q + w[i] / 2) / r; q += w[i]; c.save(); c.translate(X + Math.sin(a) * r, Math.cos(a) * r); c.rotate(-a); c.fillText(k, 0, 0); c.restore(); }); };
+    c.fillStyle = "rgba(8,40,28,.55)"; c.beginPath(); c.arc(X, 0, 1.24 * M, 0, Math.PI); c.arc(X, 0, 0.94 * M, Math.PI, 0, true); c.fill(); c.fillStyle = or; arc(1.24 * M, 4); arc(0.94 * M, 4);
+    courbe("BLACKJACK PAIE 3 POUR 2", 1.09 * M, "72px Limelight, serif", 7); courbe("LE CROUPIER RESTE À 17", 0.8 * M, '600 30px "Josefin Sans", sans-serif', 6);
+    for (const a of ANGLES) { c.save(); c.translate(X, 0); c.rotate(-a); c.translate(0, 1.76 * M); c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 64, 0, 7); c.stroke(); c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 53, 0, 7); c.stroke(); c.beginPath(); for (const [x, y] of [[0, -30], [21, -8], [12, 28], [-12, 28], [-21, -8]]) c.lineTo(x, y); c.closePath(); c.fill(); c.restore(); }
+    c.lineWidth = 3; for (const x of [-92, 4]) c.strokeRect(X + x, 150, 88, 124);
   });
-  const tableBJ = (x, z, nom) => {
+  // Cartes à jouer : figure dessinée sur une petite toile, dos commun aux couleurs de la maison.
+  const carton = new T.BoxGeometry(0.21, 0.004, 0.3), tranche = mat("#f4ead9"), cartes = {};
+  const face = (s) => cartes[s] ??= mat("#ffffff", { roughness: 0.6, map: toile(136, 192, (c, l, h) => {
+    if (s === "dos") { c.fillStyle = "#f7efe0"; c.fillRect(0, 0, l, h); c.fillStyle = "#7c1a30"; c.fillRect(9, 9, l - 18, h - 18); c.strokeStyle = "#e2b062"; c.lineWidth = 3; for (let i = -h; i < l; i += 22) { c.save(); c.beginPath(); c.rect(14, 14, l - 28, h - 28); c.clip(); c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke(); c.restore(); } return; }
+    c.fillStyle = "#fffaf0"; c.fillRect(0, 0, l, h); c.fillStyle = "♥♦".includes(s.at(-1)) ? "#c01f35" : "#1b1a22"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = '700 50px "Josefin Sans", sans-serif'; c.fillText(s.slice(0, -1), 34, 38); c.font = "84px serif"; c.fillText(s.at(-1) + "\uFE0E", l / 2 + 12, h / 2 + 26);
+  }) });
+  const carte = (g, s, x, z, ry, etage = 0) => { const o = new T.Mesh(carton, [tranche, tranche, face(s), face("dos"), tranche, tranche]); o.position.set(x, 0.962 + etage * 0.005, z); o.rotation.y = ry; o.receiveShadow = true; g.add(o); };
+  const COUL = ["#d8434e", "#f1ca57", "#2f6f9f", "#f5efe4", "#23232b"].map((c) => mat(c, { roughness: 0.45 })), jeton = new T.CylinderGeometry(0.052, 0.052, 0.018, 18);
+  function jetons(g, x, y, z, n = 5) { for (let p = 0; p < n; p++) pile(g, x + p * 0.13, y, z, p % 5, 5 + (p * 5) % 7); }
+  function pile(g, x, y, z, couleur, k) { const im = new T.InstancedMesh(jeton, COUL[couleur], k), o = new T.Object3D(); for (let i = 0; i < k; i++) { o.position.set(x + (alea() - 0.5) * 0.008, y + i * 0.0185, z + (alea() - 0.5) * 0.008); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } im.castShadow = true; g.add(im); }
+
+  const demiTour = (profil, m, g) => { const o = pose(new T.LatheGeometry(profil.map(([r, y]) => new T.Vector2(r, y)), leger ? 40 : 72, -Math.PI / 2, Math.PI), m, 0, 0, 0, g); return o; };
+  const arcLaiton = (r, y, e, g) => { const o = pose(new T.TorusGeometry(r, e, 8, 64, Math.PI), laiton, 0, y, 0, g); o.rotation.x = Math.PI / 2; return o; };
+  const selLumineux = mat("#ffd2bd", { flatShading: true, roughness: 0.25, emissive: "#ff8148", emissiveIntensity: 0.62 }), acajou = mat("#5a2718", { roughness: 0.32, side: T.DoubleSide }), capiton = mat("#6d1728", { roughness: 0.42, side: T.DoubleSide }), sombre = mat("#17151b", { roughness: 0.35 }), verre = mat("#ffe9d2", { transparent: true, opacity: 0.42, roughness: 0.05 });
+  const tableBJ = (x, z, nom, mains) => {
     const g = new T.Group(); g.position.set(x, 0, z); scene.add(g);
-    const demi = (r, h, m, y) => pose(new T.CylinderGeometry(r, r, h, 56, 1, false, -Math.PI / 2, Math.PI), m, 0, y, 0, g);
-    demi(1.78, 0.13, bois, 0.86); const bord = pose(new T.TorusGeometry(1.72, 0.07, 10, 48, Math.PI), cuir, 0, 0.935, 0, g); bord.rotation.x = Math.PI / 2;
-    const plateau = new T.CircleGeometry(1.68, 56, Math.PI, Math.PI), p = plateau.attributes.position, uv = plateau.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3.36 + 0.5, 1 + p.getY(i) / 1.68);
-    const f = new T.Mesh(plateau, mat("#ffffff", { map: tapisBJ, roughness: 0.95 })); f.rotation.x = -Math.PI / 2; f.position.y = 0.932; f.receiveShadow = true; g.add(f);
-    pose(new T.CylinderGeometry(0.34, 0.62, 0.8, 24), bois, 0, 0.4, 0.55, g); pose(new T.BoxGeometry(3.5, 0.62, 0.08), bois, 0, 0.55, 0.05, g);
-    pose(new T.BoxGeometry(0.26, 0.17, 0.4), mat("#191a22", { roughness: 0.3 }), 1.18, 1.02, 0.3, g);
-    jetons(g, -0.42, 0.955, 0.2);
-    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.56; tabouret(x + Math.sin(a) * 2.28, z + Math.cos(a) * 2.28, a + Math.PI, nom); }
-    obstacles.push({ x, z: z + 0.55, r: 1.55 }, { x: x - 1, z: z + 0.35, r: 0.95 }, { x: x + 1, z: z + 0.35, r: 0.95 });
-    croupiers.push({ x, z: z - 0.5, ry: 0 }); obstacles.push({ x, z: z - 0.5, r: 0.4 });
+    // Plateau : ceinture d'acajou galbée, filets de laiton, accoudoir capitonné.
+    demiTour([[0, 0.66], [1.5, 0.66], [2.0, 0.7], [2.16, 0.76], [2.24, 0.84], [2.36, 0.88], [2.36, 0.92]], acajou, g);
+    demiTour([[2.04, 0.94], [2.07, 0.985], [2.15, 1.012], [2.27, 1.012], [2.37, 0.985], [2.41, 0.94], [2.38, 0.9]], capiton, g);
+    arcLaiton(2.045, 0.957, 0.013, g); arcLaiton(2.37, 0.885, 0.017, g); arcLaiton(2.13, 0.75, 0.014, g);
+    const plateau = new T.CircleGeometry(2.06, 72, Math.PI, Math.PI), p = plateau.attributes.position, uv = plateau.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * RT) + 0.5, 1 + p.getY(i) / RT);
+    const f = new T.Mesh(plateau, mat("#ffffff", { map: tapisBJ, roughness: 0.95 })); f.rotation.x = -Math.PI / 2; f.position.y = 0.955; f.receiveShadow = true; g.add(f);
+    // Côté croupier : traverse droite et panneau.
+    pose(new T.BoxGeometry(4.8, 0.13, 0.14), acajou, 0, 0.915, -0.05, g); pose(new T.BoxGeometry(4.78, 0.02, 0.05), laiton, 0, 0.985, -0.02, g); pose(new T.BoxGeometry(4.3, 0.2, 0.06), acajou, 0, 0.76, 0.03, g);
+    // Deux pieds taillés dans le sel, éclairés de l'intérieur.
+    for (const s of [-1, 1]) {
+      const bloc = new T.CylinderGeometry(0.3, 0.4, 0.5, 9, 3), q = bloc.attributes.position; for (let i = 0; i < q.count; i++) { const b = 1 + 0.17 * bruit(q.getX(i) * 6 + s, q.getY(i) * 7, q.getZ(i) * 6); q.setX(i, q.getX(i) * b); q.setZ(i, q.getZ(i) * b); } bloc.computeVertexNormals();
+      pose(bloc, selLumineux, s * 1.05, 0.37, 0.85, g); pose(new T.CylinderGeometry(0.5, 0.56, 0.12, 28), acajou, s * 1.05, 0.06, 0.85, g); pose(new T.CylinderGeometry(0.44, 0.34, 0.08, 28), laiton, s * 1.05, 0.63, 0.85, g); const b = pose(new T.TorusGeometry(0.49, 0.018, 8, 32), laiton, s * 1.05, 0.125, 0.85, g); b.rotation.x = Math.PI / 2;
+      lueur(x + s * 1.05, 0.35, z + 0.85, 1.9, 0.5);
+    }
+    // Repose-pieds.
+    arcLaiton(1.95, 0.2, 0.024, g); for (const a of [-1.3, -0.8, -0.27, 0.27, 0.8, 1.3]) pose(new T.CylinderGeometry(0.014, 0.02, 0.2, 8), laiton, Math.sin(a) * 1.95, 0.1, Math.cos(a) * 1.95, g);
+    // Banque du croupier : sept rangées de jetons couchés.
+    pose(new T.BoxGeometry(1.02, 0.03, 0.4), sombre, 0, 0.963, 0.24 - 0.04, g); for (const s of [-1, 1]) pose(new T.BoxGeometry(0.03, 0.06, 0.4), laiton, s * 0.52, 0.985, 0.2, g);
+    { const N = 18, im = new T.InstancedMesh(jeton, mat("#ffffff", { roughness: 0.45 }), 7 * N), o = new T.Object3D(), c = new T.Color(); let k = 0; for (let i = 0; i < 7; i++) for (let j = 0; j < N; j++) { o.position.set((i - 3) * 0.138, 1.0, 0.03 + j * 0.0195); o.rotation.set(Math.PI / 2, 0, 0); o.scale.setScalar(1.15); o.updateMatrix(); im.setMatrixAt(k, o.matrix); im.setColorAt(k++, c.set(j % 6 === 5 ? "#fff6e6" : ["#d8434e", "#2f6f9f", "#23232b", "#f1ca57", "#23232b", "#2f6f9f", "#d8434e"][i])); } g.add(im); }
+    // Sabot à droite, défausse à gauche.
+    const sabot = new T.Group(); sabot.position.set(1.28, 0.955, 0.42); sabot.rotation.y = -0.45; g.add(sabot); const caisse = pose(new T.BoxGeometry(0.27, 0.2, 0.46), sombre, 0, 0.1, 0, sabot); caisse.rotation.x = 0.12; pose(new T.BoxGeometry(0.29, 0.03, 0.05), laiton, 0, 0.045, 0.25, sabot); pose(new T.BoxGeometry(0.17, 0.004, 0.2), face("dos"), 0, 0.02, 0.32, sabot, false);
+    const def = new T.Group(); def.position.set(-1.28, 0.955, 0.42); def.rotation.y = 0.45; g.add(def); pose(new T.BoxGeometry(0.17, 0.09, 0.24), [tranche, tranche, face("dos"), tranche, tranche, tranche], 0, 0.045, 0, def); pose(new T.BoxGeometry(0.23, 0.2, 0.3), verre, 0, 0.1, 0, def, false);
+    // Une main en cours, pour l'ambiance : le vrai jeu la remplacera à l'étape blackjack.
+    carte(g, mains[0], -0.13, 0.56, 0); carte(g, "dos", 0.13, 0.56, 0);
+    mains.slice(1).forEach(([place, un, deux, couleur, k]) => { const a = ANGLES[place], s = Math.sin(a), co = Math.cos(a); carte(g, un, s * 1.46 - co * 0.06, co * 1.46 + s * 0.06, a); carte(g, deux, s * 1.4 + co * 0.07, co * 1.4 - s * 0.07, a - 0.06, 1); pile(g, s * 1.76, 0.965, co * 1.76, couleur, k); });
+    // Porte-verres entre les places, et deux verres oubliés.
+    [-1.5, -0.5, 0.5, 1.5].forEach((i, n) => { const a = i * 0.53, px = Math.sin(a) * 2.22, pz = Math.cos(a) * 2.22; const an = pose(new T.TorusGeometry(0.068, 0.012, 8, 24), laiton, px, 1.016, pz, g); an.rotation.x = Math.PI / 2; const creux = new T.Mesh(new T.CircleGeometry(0.066, 20), sombre); creux.rotation.x = -Math.PI / 2; creux.position.set(px, 1.015, pz); g.add(creux); if (n % 3 === 0) { pose(new T.CylinderGeometry(0.052, 0.045, 0.15, 14), verre, px, 1.09, pz, g, false); pose(new T.CylinderGeometry(0.046, 0.043, 0.07, 14), mat("#c96a1e", { roughness: 0.2, emissive: "#6b2c06" }), px, 1.055, pz, g, false); } });
+    // Plaque des mises.
+    const plaque = toile(256, 128, (c, l, h) => { c.fillStyle = "#1a1016"; c.fillRect(0, 0, l, h); c.strokeStyle = "#e2b062"; c.lineWidth = 7; c.strokeRect(8, 8, l - 16, h - 16); c.fillStyle = "#ffe2b4"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = '600 30px "Josefin Sans", sans-serif'; c.fillText("MISES", l / 2, 42); c.font = "44px Limelight, serif"; c.fillText("10 à 100", l / 2, 86); });
+    const pl = pose(new T.BoxGeometry(0.34, 0.17, 0.015), [laiton, laiton, laiton, laiton, new T.MeshBasicMaterial({ map: plaque }), laiton], -0.84, 1.045, 0.26, g); pl.rotation.set(-0.28, 0.2, 0);
+
+    for (const a of ANGLES) tabouret(x + Math.sin(a) * 2.86, z + Math.cos(a) * 2.86, a + Math.PI, nom);
+    obstacles.push({ x, z: z + 0.65, r: 1.72 }); for (const s of [-1, 1]) obstacles.push({ x: x + s * 1.4, z: z + 0.5, r: 1.02 }, { x: x + s, z: z + 1, r: 1 });
+    croupiers.push({ x, z: z - 0.55, ry: 0 }); obstacles.push({ x, z: z - 0.55, r: 0.4 });
   };
   const croupiers = [];
-  const COUL = ["#d8434e", "#f1ca57", "#2f6f9f", "#f5efe4", "#23232b"].map((c) => mat(c, { roughness: 0.45 })), jeton = new T.CylinderGeometry(0.052, 0.052, 0.018, 18);
-  function jetons(g, x, y, z, n = 5) { for (let p = 0; p < n; p++) { const k = 5 + (p * 5) % 7, im = new T.InstancedMesh(jeton, COUL[p % 5], k), o = new T.Object3D(); for (let i = 0; i < k; i++) { o.position.set(x + p * 0.13 + (alea() - 0.5) * 0.008, y + i * 0.0185, z + (alea() - 0.5) * 0.008); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } im.castShadow = true; g.add(im); } }
-  tableBJ(-8.2, 0, "blackjack 1"); tableBJ(8.2, 0, "blackjack 2");
+  tableBJ(-8.2, -0.6, "blackjack 1", ["9♦", [1, "K♠", "5♥", 0, 4], [3, "A♥", "Q♣", 1, 7]]); tableBJ(8.2, -0.6, "blackjack 2", ["6♣", [0, "8♠", "8♦", 2, 3], [2, "10♥", "7♣", 0, 6]]);
 
   // ---- Roulette : table ovale, cylindre à gauche, tapis de mises à droite.
   const ORDRE = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26], ROUGES = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
