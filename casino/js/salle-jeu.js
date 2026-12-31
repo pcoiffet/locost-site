@@ -2,8 +2,9 @@
 import * as T from "three";
 import { bruit, toile, fusionner, JOSEFIN, LIMELIGHT } from "casino/atelier";
 import { PIECES, GALERIES } from "casino/plan";
+import { ORDRE, CASES, couleur } from "casino/regles";
 
-const q = PIECES[0];
+const q = PIECES[0], FONDS = { vert: couleur(0), rouge: couleur(1), noir: couleur(2) };
 export const JEU = {
   hemi: 0.8, soleil: 1.7,
   lampes: [[0, 4.2, -4.2, 32, 13], [-9.6, 3.7, 0.6, 30, 12], [9.6, 3.7, 0.6, 30, 12], [-8.6, 2.7, 9, 16, 9, "#ff9a62"]],
@@ -95,8 +96,7 @@ export function salleDeJeu(A) {
   tableBJ(-9.6, -0.6, "blackjack 1", ["9♦", [1, "K♠", "5♥", 0, 4], [3, "A♥", "Q♣", 1, 7]]); tableBJ(9.6, -0.6, "blackjack 2", ["6♣", [0, "8♠", "8♦", 2, 3], [2, "10♥", "7♣", 0, 6]]);
 
   // ---- Roulette : table ovale, cylindre à gauche, tapis de mises à droite.
-  const ORDRE = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26], ROUGES = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-  const couleur = (n) => n === 0 ? "#17724a" : ROUGES.has(n) ? "#b3202f" : "#17161c";
+  let roulette;
   {
     const g = new T.Group(); g.position.set(0, 0, -4.6); A.ici.add(g);
     const forme = (l, h) => { const s = new T.Shape(), r = h / 2; s.moveTo(-l / 2 + r, -r); s.lineTo(l / 2 - r, -r); s.absarc(l / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2); s.lineTo(-l / 2 + r, r); s.absarc(-l / 2 + r, 0, r, Math.PI / 2, Math.PI * 1.5); return s; };
@@ -105,11 +105,8 @@ export function salleDeJeu(A) {
     const feutre = dalle(4.72, 1.92, 0.012, mat("#14633f", { roughness: 0.95 }), 0.955); feutre.castShadow = false;
     dalle(3.6, 1.3, 0.8, bois, 0);
     const tapis = toile(1400, 560, (c, l, h) => {
-      c.fillStyle = "#14633f"; c.fillRect(0, 0, l, h); c.textAlign = "center"; c.textBaseline = "middle"; c.strokeStyle = "#f0d79c"; c.lineWidth = 4; const L = 100, H = 118;
-      const case_ = (x, y, w, k, txt, fond) => { if (fond) { c.fillStyle = fond; c.fillRect(x, y, w, k); } c.strokeRect(x, y, w, k); c.fillStyle = "#fff6e3"; c.font = `${txt.length > 3 ? 40 : 50}px "Josefin Sans", sans-serif`; c.fillText(txt, x + w / 2, y + k / 2 + 4); };
-      case_(4, 4, 90, H * 3, "0", couleur(0)); for (let n = 1; n <= 36; n++) case_(94 + Math.floor((n - 1) / 3) * L, 4 + (2 - (n - 1) % 3) * H, L, H, String(n), couleur(n));
-      for (let i = 0; i < 3; i++) { case_(94 + 12 * L, 4 + i * H, 100, H, "2:1"); case_(94 + i * 4 * L, 4 + 3 * H, 4 * L, 88, ["1 à 12", "13 à 24", "25 à 36"][i]); }
-      ["1-18", "Pair", "Rouge", "Noir", "Impair", "19-36"].forEach((s, i) => case_(94 + i * 2 * L, 92 + 3 * H, 2 * L, 100, s, i === 2 ? couleur(1) : i === 3 ? couleur(2) : null));
+      c.fillStyle = "#14633f"; c.fillRect(0, 0, l, h); c.textAlign = "center"; c.textBaseline = "middle"; c.strokeStyle = "#f0d79c"; c.lineWidth = 4;
+      for (const { x, y, l: w, h: k, texte, fond } of CASES) { if (fond) { c.fillStyle = FONDS[fond]; c.fillRect(x, y, w, k); } c.strokeRect(x, y, w, k); c.fillStyle = "#fff6e3"; c.font = `${texte.length > 3 ? 40 : 50}px "Josefin Sans", sans-serif`; c.fillText(texte, x + w / 2, y + k / 2 + 4); }
     });
     const f = new T.Mesh(new T.PlaneGeometry(2.75, 1.1), mat("#ffffff", { map: tapis, roughness: 0.95 })); f.rotation.x = -Math.PI / 2; f.position.set(0.72, 0.972, 0.12); f.receiveShadow = true; g.add(f);
     const cyl = new T.Group(); cyl.position.set(-1.52, 0.96, 0); g.add(cyl);
@@ -119,7 +116,7 @@ export function salleDeJeu(A) {
     const d = new T.Mesh(new T.CircleGeometry(0.6, 64), mat("#ffffff", { map: cases, roughness: 0.35 })); d.rotation.x = -Math.PI / 2; d.position.y = 0.075; roue.add(d);
     pose(new T.ConeGeometry(0.16, 0.16, 24), laiton, 0, 0.16, 0, roue); pose(new T.SphereGeometry(0.045, 16, 12), laiton, 0, 0.27, 0, roue); for (let i = 0; i < 4; i++) { const b = pose(new T.CylinderGeometry(0.014, 0.014, 0.42, 8), laiton, 0, 0.17, 0, roue); b.rotation.set(0, i * Math.PI / 4, Math.PI / 2); }
     const bille = A.vif(pose(new T.SphereGeometry(0.026, 14, 10), mat("#ffffff", { roughness: 0.1, emissive: "#777777" }), 0.52, 0.11, 0, cyl));
-    fusionner(roue); anime.push((t) => { roue.rotation.y = t * 0.35; bille.position.set(Math.cos(-t * 0.35) * 0.47, 0.105, Math.sin(-t * 0.35) * 0.47); });
+    fusionner(roue); const vif = A.vif(new T.Group()); g.add(vif); roulette = { g: vif, roue, bille, x: 0, z: -4.6 };      // animée par roulette.js
     jetons(g, 1.6, 0.97, -0.72); jetons(g, 0.3, 0.97, -0.72, 4);
     [[-0.95, 1.55, Math.PI], [0, 1.55, Math.PI], [0.95, 1.55, Math.PI], [1.9, 1.45, Math.PI + 0.35], [-1.9, 1.45, Math.PI - 0.35], [2.95, 0.1, -Math.PI / 2]].forEach(([x, z, ry]) => tabouret(x, z - 4.6, ry, "roulette"));
     for (const x of [-1.5, -0.5, 0.5, 1.5]) obstacles.push({ x, z: -4.6, r: 1.12 });
@@ -164,4 +161,5 @@ export function salleDeJeu(A) {
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); const pts = new T.Points(g, new T.PointsMaterial({ color: "#ffd9b8", size: 0.028, transparent: true, opacity: 0.55, depthWrite: false })); A.ici.add(pts);
     anime.push((t) => { pts.position.set(Math.sin(t * 0.07) * 0.8, Math.sin(t * 0.11) * 0.3, Math.cos(t * 0.05) * 0.8); });
   }
+  return { roulette };
 }

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Troll du mois</title>
 <script>
-// Discord n'accepte que cette adresse de retour : une connexion partie du Bureau des pleurs ou du rapport y repasse aussitôt, jetons compris.
+// Discord n'accepte que cette adresse de retour : une connexion partie du Bureau des pleurs, du rapport ou de La Saline y repasse aussitôt, jetons compris.
 try {
-  var r = sessionStorage.getItem("connexion-retour"), vers = sessionStorage.getItem("bureau-retour") ? "/qui-ma-troll/bureau-des-pleurs/" : /^\/qui-ma-troll\/[\w\/-]*$/.test(r || "") ? r : "";
+  var r = sessionStorage.getItem("connexion-retour"), vers = sessionStorage.getItem("bureau-retour") ? "/qui-ma-troll/bureau-des-pleurs/" : /^\/(qui-ma-troll\/[\w\/-]*|casino\/)$/.test(r || "") ? r : "";
   sessionStorage.removeItem("bureau-retour"); sessionStorage.removeItem("connexion-retour");
   if (vers && vers !== location.pathname && /[#?&](access_token|code|error)=/.test(location.hash + location.search)) location.replace(vers + location.search + location.hash);
 } catch (e) { /* sans mémoire locale, la connexion reste sur cette page */ }

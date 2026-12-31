@@ -7,20 +7,20 @@
     <meta name="description" content="Un casino creusé dans une mine de sel. On s'y balade, on s'assoit, on y perd son sel." />
     <meta name="theme-color" content="#1c0b10" />
     <meta name="robots" content="noindex" />
-    <!-- Prototype (étape 1) : se balader et s'asseoir à plusieurs, sans mise. Univers à part, sans css/hub.css. -->
+    <!-- Étape 2 : la roulette, en grains d'essai tant que la base ne dit pas « vrai ». Univers à part, sans css/hub.css. -->
     <link rel="icon" href="/assets/images/locost-gris.png" />
     <link rel="preload" href="/casino/polices/limelight.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/casino/polices/josefin-sans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/casino/casino.css?v=3" />
+    <link rel="stylesheet" href="/casino/casino.css?v=4" />
     <script type="importmap">
       { "imports": {
         "three": "/clans/lib/three.module.min.js",
         "three/addons/": "/clans/lib/addons/",
-        "casino/decor": "/casino/js/decor.js?v=4",
+        "casino/decor": "/casino/js/decor.js?v=5",
         "casino/atelier": "/casino/js/atelier.js?v=1",
         "casino/plan": "/casino/js/plan.js?v=2",
         "casino/grotte": "/casino/js/grotte.js?v=2",
-        "casino/salle-jeu": "/casino/js/salle-jeu.js?v=2",
+        "casino/salle-jeu": "/casino/js/salle-jeu.js?v=3",
         "casino/ecran": "/casino/js/ecran.js?v=1",
         "casino/trophees": "/casino/js/trophees.js?v=1",
         "casino/toilettes": "/casino/js/toilettes.js?v=1",
@@ -28,7 +28,10 @@
         "casino/rapport": "/casino/js/rapport.js?v=1",
         "casino/persos": "/casino/js/persos.js?v=1",
         "casino/messages": "/casino/js/messages.js?v=2",
-        "casino/reseau": "/casino/js/reseau.js?v=1"
+        "casino/reseau": "/casino/js/reseau.js?v=2",
+        "casino/regles": "/casino/js/regles.js?v=1",
+        "casino/banque": "/casino/js/banque.js?v=1",
+        "casino/roulette": "/casino/js/roulette.js?v=1"
       } }
     </script>
   </head>
@@ -48,6 +51,7 @@
       <label for="pseudo">Ton pseudo</label>
       <input id="pseudo" maxlength="16" required enterkeyhint="go" />
       <button class="or" id="entrer">Entrer</button>
+      <div id="compte" hidden><p id="avis" aria-live="polite"></p><button type="button" id="relier" data-discord>Relier mon Discord</button></div>
     </form>
 
     <div id="jeu" hidden>
@@ -60,12 +64,26 @@
       <button id="fumer" type="button" hidden>Faire des ronds de fumée</button>
       <a id="rapport" href="/qui-ma-troll/" target="_blank" rel="noopener" hidden>Lire le rapport</a>
       <div id="cartel" hidden><b></b><span></span></div>
+      <p id="bourse" hidden><b></b> <span></span></p>
+      <section id="roulette" aria-label="Roulette" hidden>
+        <div id="annonce"><p id="sorti" hidden><b></b></p><p id="dit" aria-live="polite"></p><ul id="joueurs" aria-label="À la table"></ul></div>
+        <ol id="sortis" aria-label="Derniers numéros"></ol>
+        <div id="tapis"></div>
+        <div id="commandes" hidden>
+          <div id="jetons" role="group" aria-label="Valeur du jeton"></div>
+          <button type="button" id="annuler">Annuler</button><button type="button" id="remiser" hidden>Remiser</button><button type="button" id="effacer">Effacer</button>
+          <button type="button" id="recharger" hidden>Reprendre 200 grains</button>
+          <button type="button" id="lancer" class="or">Lancer</button>
+        </div>
+        <div id="sans-compte" class="porte" hidden><span>Relie ton Discord pour miser ton sel.</span><button type="button" class="or" data-discord>Se connecter</button></div>
+        <div id="sans-bourse" class="porte" hidden><span>Ton Discord n'est relié à aucune bourse. C'est BetifyBlackjack qui fait les liens.</span></div>
+      </section>
       <div id="manche" hidden><i></i></div>
       <p id="aide"></p>
       <p id="mesures"></p>
     </div>
     <noscript>Il faut JavaScript pour entrer.</noscript>
     <script src="/qui-ma-troll/troll-du-mois/config.js?v=3"></script>
-    <script type="module" src="/casino/js/jeu.js?v=4"></script>
+    <script type="module" src="/casino/js/jeu.js?v=5"></script>
   </body>
 </html>

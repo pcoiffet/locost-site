@@ -1,8 +1,10 @@
-// La Saline : entrer, marcher de salle en salle, s'asseoir, voir les autres. Aucune mise à cette étape.
+// La Saline : entrer, marcher de salle en salle, s'asseoir, voir les autres. La roulette est dans roulette.js.
 import * as T from "three";
 import { creerDecor } from "casino/decor";
 import { creerPerso, PERSOS, TEINTS, TEINT_DEPART, SANS_TEINT } from "casino/persos";
 import { creerReseau } from "casino/reseau";
+import { creerBanque } from "casino/banque";
+import { creerRoulette } from "casino/roulette";
 
 const $ = (s) => document.querySelector(s), TAU = Math.PI * 2;
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a)), arrondi = (v, n = 100) => Math.round(v * n) / n;
@@ -37,6 +39,8 @@ function chasse(vol) {
   f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1500, t + 0.5); f.frequency.linearRampToValueAtTime(900, t + 2); f.frequency.exponentialRampToValueAtTime(180, t + 3.4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.25); g.gain.setValueAtTime(vol, t + 1.8); g.gain.exponentialRampToValueAtTime(0.001, t + 3.8);
   o.frequency.setValueAtTime(7, t); o.frequency.linearRampToValueAtTime(16, t + 3); og.gain.value = 260; o.connect(og).connect(f.frequency); s.connect(f).connect(g).connect(audio.destination); s.start(t); o.start(t); o.stop(t + 4);
 }
+// La bille : un petit choc sec à chaque case franchie.
+let choc = null; function cliquetis(vol) { if (!audio) return; if (!choc) { const n = Math.round(audio.sampleRate * 0.018); choc = audio.createBuffer(1, n, audio.sampleRate); const d = choc.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 5; } const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(); s.buffer = choc; f.type = "bandpass"; f.frequency.value = 2600 + Math.random() * 900; f.Q.value = 2; g.gain.value = vol * 1.6 / (1 + Math.hypot(moi.x - decor.roulette.x, moi.z - decor.roulette.z) ** 2 * 0.02); s.connect(f).connect(g).connect(audio.destination); s.start(); }
 function jouer(n, vol) { if (!audio || !sons[n] || vol < 0.01) return; const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = sons[n]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = vol; s.connect(g); g.connect(audio.destination); s.start(); }
 
 // ---- Mon personnage
@@ -66,6 +70,15 @@ $("#accueil").onsubmit = async (ev) => {
   reseau = await creerReseau({ moi: () => ({ i: moi.i, n: moi.n, p: moi.p, c: moi.c, x: arrondi(moi.x), z: arrondi(moi.z), r: arrondi(moi.r), s: moi.s, g: moi.g, k: moi.k }), arrive, change, part });
 };
 
+// ---- La banque et la roulette
+const banque = creerBanque(), annoncer = (t) => { $("#avis").textContent = t; }, roulette = creerRoulette({ decor, banque, jouer, cliquetis, annoncer });
+function presenter() {
+  const e = banque.etat; if (!e) return; $("#compte").hidden = false; $("#relier").hidden = e.connecte;
+  annoncer(e.moi ? `${e.moi.joueur} : ${e.moi.solde.toLocaleString("fr-FR")} grains${e.vrai ? "" : " d'essai"}` : e.connecte ? "Ton Discord n'est relié à aucune bourse. Tu peux visiter." : "Sans Discord, tu visites sans miser.");
+  if (e.moi && !$("#pseudo").value) $("#pseudo").value = e.moi.joueur.slice(0, 16);
+}
+banque.retour().catch(() => {}).then(() => banque.entrer()).then(presenter).catch(() => {});
+
 // ---- Les autres
 const autres = new Map(), noms = $("#noms");
 function arrive(i, e) {
@@ -92,9 +105,9 @@ function chercherSiege() {
   proche = n; const cache = moi.s < 0 && n < 0, texte = moi.s >= 0 ? "Se lever" : "S'asseoir"; if (boutonSiege.hidden !== cache) boutonSiege.hidden = cache;
   const complet = tactile ? texte : `${texte} (E)`; if (boutonSiege.textContent !== complet) boutonSiege.textContent = complet;
 }
-function sAsseoir(n) { const s = decor.sieges[n]; moi.s = n; moi.r = s.ry; vitesse = 0; corps.marcher(0); corps.asseoir(true); jouer(s.genre === "table" ? "jetons" : "pas3", 0.35); $("#aide").classList.add("vu"); vue.lacet = angle(s.ry + Math.PI); vue.tangage = s.genre === "table" ? 0.72 : 0.3; reseau?.pousser(); gestesActifs(); }
+function sAsseoir(n) { const s = decor.sieges[n]; moi.s = n; moi.r = s.ry; vitesse = 0; corps.marcher(0); corps.asseoir(true); jouer(s.genre === "table" ? "jetons" : "pas3", 0.35); $("#aide").classList.add("vu"); vue.lacet = angle(s.ry + Math.PI); vue.tangage = s.genre === "table" ? 0.72 : 0.3; roulette.asseoir(s.table === "roulette"); reseau?.pousser(); gestesActifs(); }
 function seLever() { const s = decor.sieges[moi.s]; if (!s) return; moi.s = -1; const k = s.avant ? 0.85 : -0.75, p = decor.contenir({ x: s.x + Math.sin(s.ry) * k, z: s.z + Math.cos(s.ry) * k }, 0.3); // on quitte un fauteuil par l'avant, un tabouret par l'arrière
-  moi.x = p.x; moi.z = p.z; corps.asseoir(false); vue.tangage = 0.3; reseau?.pousser(); gestesActifs(); }
+  moi.x = p.x; moi.z = p.z; roulette.asseoir(false); corps.asseoir(false); vue.tangage = 0.3; reseau?.pousser(); gestesActifs(); }
 const bascule = () => { if (moi.s >= 0) seLever(); else if (proche >= 0) sAsseoir(proche); };
 boutonSiege.onclick = () => { bascule(); boutonSiege.blur(); };
 const gestesActifs = () => { $("#gestes").hidden = moi.s >= 0; $("#chasse").hidden = decor.sieges[moi.s]?.genre !== "trone"; $("#fumer").hidden = decor.sieges[moi.s]?.genre !== "salon"; };
@@ -126,7 +139,7 @@ toile.addEventListener("wheel", (e) => { e.preventDefault(); vue.recul = Math.ma
 
 // ---- Boucle
 const cible = new T.Vector3(), place = new T.Vector3(), tete = new T.Vector3(), lisse = { x: 0, z: 0, r: 0 }, but = new T.Vector3(0, 1.2, 0);
-let avant = performance.now(), temps = 0, pas = 0, compte = 0, mesure = 0, ips = 0, lentes = 0, bouge = 0;
+let phaseVue = "", avant = performance.now(), temps = 0, pas = 0, compte = 0, mesure = 0, ips = 0, lentes = 0, bouge = 0;
 
 function deplacer(dt) {
   let x = doigt.x, y = doigt.y; const t = (...c) => c.some((k) => touches.has(k));
@@ -148,13 +161,16 @@ function deplacer(dt) {
 function placerCorps(c, x, z, r, assis, dt, direct) { const g = c.groupe, y = assis || 0, k = direct ? 60 : 12; g.position.set(assis !== false ? amortir(g.position.x, x, 9, dt) : amortir(g.position.x, x, k, dt), amortir(g.position.y, y, 9, dt), assis !== false ? amortir(g.position.z, z, 9, dt) : amortir(g.position.z, z, k, dt)); g.rotation.y += angle(r - g.rotation.y) * (1 - Math.exp(-(assis !== false ? 9 : 25) * dt)); }
 function etiquette(el, x, y, z, montre) { tete.set(x, y, z); const d = tete.distanceTo(cam.position); tete.project(cam); const vu = montre && tete.z < 1 && d < 26; el.style.visibility = vu ? "visible" : "hidden"; if (vu) el.style.transform = `translate(${((tete.x + 1) / 2) * innerWidth}px, ${((1 - tete.y) / 2) * innerHeight}px) translate(-50%, -100%) scale(${Math.max(0.7, Math.min(1.1, 7 / d)).toFixed(3)})`; }
 
-let serre = 1;
+let serre = 1, decale = 0;
 function camera(dt, direct) {
   if (ecran !== "jeu") {
     const etroit = cam.aspect < 0.8; cible.set(VITRINE.x + (etroit ? 0 : 0.95), etroit ? 0.35 : 0.98, VITRINE.z); place.set(cible.x + Math.sin(temps * 0.12) * 0.25, etroit ? 1.45 : 1.5, VITRINE.z + (etroit ? 5 : 4.1));
   } else {
     const g = corps.groupe.position, s = decor.sieges[moi.s], etroit = cam.aspect < 0.8; let large = etroit ? 68 : 55;
-    if (s?.genre === "ecran") {
+    if (s?.table === "roulette") {
+      // À la roulette : au-dessus du tapis pour miser, au-dessus du cylindre quand la bille tourne. Sur téléphone, le cylindre seul.
+      const R = decor.roulette, k = angle(vue.lacet - s.ry - Math.PI) * 0.6, pres = roulette.zoom || etroit, cx = R.x + (pres ? -1.52 : 0.05), h = pres ? (etroit ? 2.75 : 2.25) : 2.35, r = pres ? (etroit ? 1.35 : 1.55) : 2.1; cible.set(cx, 0.95, R.z + (pres ? -0.02 : 0.1)); place.set(cx + Math.sin(k) * r, 0.95 + h, cible.z + Math.cos(k) * r); large = etroit ? 58 : 50;
+    } else if (s?.genre === "ecran") {
       // Au cinéma : derrière et au-dessus du fauteuil, face à l'écran. On peut tourner la tête.
       const e = decor.ecran, tourne = angle(vue.lacet - s.ry - Math.PI), dx = -Math.sin(s.ry), dz = -Math.cos(s.ry); place.set(g.x + dx * 1.6, 2.4, g.z + dz * 1.6);
       const ex = e.x - place.x, ez = e.z - place.z, co = Math.cos(tourne), si = Math.sin(tourne); cible.set(place.x + ex * co + ez * si, e.y - 0.35 - (vue.tangage - 0.3) * 6, place.z + ez * co - ex * si); if (etroit) large = 96;
@@ -177,6 +193,8 @@ function camera(dt, direct) {
     }
     ouvrir(large);
   }
+  // Le panneau de mise couvre le bas de l'écran : on remonte l'image d'autant.
+  const p = roulette.assis ? $("#roulette").offsetHeight / innerHeight : 0; decale = direct ? p : amortir(decale, p, 6, dt); if (decale > 0.002) cam.setViewOffset(innerWidth, innerHeight, 0, decale * innerHeight / 2, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset();
   const v = direct ? 1e6 : ecran === "jeu" ? 10 : 5; for (const a of ["x", "y", "z"]) { cam.position[a] = amortir(cam.position[a], place[a], v, dt); but[a] = amortir(but[a], cible[a], v * 1.3, dt); } cam.lookAt(but);
 }
 
@@ -203,6 +221,7 @@ function tour(maintenant) {
   requestAnimationFrame(tour); const dt = Math.min(0.05, (maintenant - avant) / 1000) || 0.001; avant = maintenant; temps += dt; vue.libre -= dt;
   compte++; if (maintenant - mesure > 1000) { ips = Math.round((compte * 1000) / (maintenant - mesure)); compte = 0; mesure = maintenant; adapter(); const n = autres.size + 1; $("#mesures").textContent = `${n} joueur${n > 1 ? "s" : ""} · ${ips} images/s${reseau && !reseau.relie ? " · hors ligne" : ""}`; }
   const lui = ecran === "jeu" && corps ? corps.groupe.position : VITRINE, ou = decor.suivre(lui.x, lui.z, dt, temps < 0.5); decor.tour(temps);
+  roulette.image(ecran === "jeu" && Math.hypot(lui.x - decor.roulette.x, lui.z - decor.roulette.z) < 11 && decor.visible(decor.roulette.x, decor.roulette.z)); { const ph = roulette.phase(); if (ph !== phaseVue) { if (ph === "bille") croupiers.find((c) => Math.abs(c.groupe.position.z + 6.15) < 0.1)?.geste("PickUp"); phaseVue = ph; } }
   if (statue) statue.visible = decor.visible(decor.statue.x, decor.statue.z);
   for (const c of croupiers) { if ((c.prochain -= dt) < 0) { c.prochain = 7 + Math.random() * 12; c.geste("PickUp"); } c.groupe.visible = decor.visible(c.groupe.position.x, c.groupe.position.z); if (c.groupe.visible) c.tour(dt); }
   if (corps && ecran === "jeu") {
@@ -222,4 +241,4 @@ montrerChoix();
 try { await habiller(); camera(0.1, true); document.body.dataset.ecran = ecran = "choix"; } catch (e) { console.error(e); document.body.dataset.ecran = "choix"; $("#nom-perso").textContent = "Les personnages n'ont pas chargé. Recharge la page."; }
 requestAnimationFrame(tour);
 // Prises pour les tests automatiques.
-if (new URLSearchParams(location.search).has("test")) window.saline = { moi, autres, vue, cam, decor, rendu, corps: () => corps, reseau: () => reseau, sAsseoir, seLever };
+if (new URLSearchParams(location.search).has("test")) window.saline = { moi, autres, vue, cam, decor, rendu, corps: () => corps, reseau: () => reseau, sAsseoir, seLever, banque, roulette };
