@@ -142,8 +142,15 @@ function camera(dt, direct) {
   const v = direct ? 1e6 : ecran === "jeu" ? 10 : 5; for (const a of ["x", "y", "z"]) { cam.position[a] = amortir(cam.position[a], place[a], v, dt); but[a] = amortir(but[a], cible[a], v * 1.3, dt); } cam.lookAt(but);
 }
 
-// Si l'appareil peine, on réduit d'abord la finesse de l'image, puis les ombres.
-function adapter() { if (ecran !== "jeu" || document.hidden) return; lentes = ips < 38 ? lentes + 1 : 0; if (lentes < 3) return; lentes = 0; if (finesse > 1) { finesse = Math.max(1, finesse - 0.35); tailler(); } else if (decor.soleil.castShadow) decor.soleil.castShadow = false; else if (finesse > 0.7) { finesse = 0.7; tailler(); } }
+// Si l'appareil peine, on baisse d'un cran (finesse, puis ombres). S'il tient 15 s, on remonte d'un cran ; un cran qui a fait ramer n'est plus retenté avant deux minutes, puis quatre, puis huit…
+const CRANS = [[finesse, true], [Math.min(finesse, Math.max(1, finesse - 0.35)), true], [Math.min(finesse, 1), true], [Math.min(finesse, 1), false], [0.7, false]].filter(([f, o], i, l) => !i || f !== l[i - 1][0] || o !== l[i - 1][1]);
+let cran = 0, aisees = 0; const interdit = CRANS.map(() => 0), echecs = CRANS.map(() => 0);
+function adapter() {
+  if (ecran !== "jeu" || document.hidden || !document.hasFocus()) { lentes = aisees = 0; return; }
+  lentes = ips < 38 ? lentes + 1 : 0; aisees = ips > 52 ? aisees + 1 : 0; let c = cran;
+  if (lentes >= 3 && cran < CRANS.length - 1) { interdit[cran] = performance.now() + 120000 * 2 ** echecs[cran]++; c++; } else if (aisees >= 15 && cran && performance.now() > interdit[cran - 1]) c--;
+  if (c === cran) return; cran = c; lentes = aisees = 0; decor.soleil.castShadow = CRANS[c][1]; if (finesse !== CRANS[c][0]) { finesse = CRANS[c][0]; tailler(); }
+}
 
 function tour(maintenant) {
   requestAnimationFrame(tour); const dt = Math.min(0.05, (maintenant - avant) / 1000) || 0.001; avant = maintenant; temps += dt; vue.libre -= dt;
