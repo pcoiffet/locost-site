@@ -39,6 +39,7 @@ label { text-align: left; margin-bottom: -8px; }
 #gestes .cache { display: none; } #gestes.ouvert { flex-wrap: wrap; justify-content: flex-end; max-width: 330px; } #gestes.ouvert .cache { display: block; } #plus { min-width: 46px; font-weight: 700; }
 #son { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: calc(104px + env(safe-area-inset-left)); padding: 9px 13px 6px; background: rgb(28 11 16 / .6); border: 0; border-radius: 6px; z-index: 3; }
 #banniere { position: fixed; left: 50%; top: 20%; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); display: grid; gap: 4px; padding: 20px 34px 14px; text-align: center; background: rgb(28 11 16 / .88); border-block: 2px solid var(--or); pointer-events: none; z-index: 4; animation: surgir .5s cubic-bezier(.2,1.5,.4,1); }
+.a-table #banniere { top: calc(64px + env(safe-area-inset-top)); padding: 12px 28px 8px; }
 #banniere b { font: 400 46px/1.05 Limelight, serif; color: var(--or); }
 @keyframes surgir { from { scale: .7; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #banniere { animation: none; } }

@@ -218,7 +218,7 @@ function deplacer(dt) {
 }
 // assis : false, ou la hauteur ajoutée par le siège.
 function placerCorps(c, x, z, r, assis, dt, direct) { const g = c.groupe, y = assis || 0, k = direct ? 60 : 12; g.position.set(assis !== false ? amortir(g.position.x, x, 9, dt) : amortir(g.position.x, x, k, dt), amortir(g.position.y, y, 9, dt), assis !== false ? amortir(g.position.z, z, 9, dt) : amortir(g.position.z, z, k, dt)); g.rotation.y += angle(r - g.rotation.y) * (1 - Math.exp(-(assis !== false ? 9 : 25) * dt)); }
-function etiquette(el, x, y, z, montre, loin = 26) { tete.set(x, y, z); const d = tete.distanceTo(cam.position); tete.project(cam); const vu = montre && tete.z < 1 && d < loin; el.style.visibility = vu ? "visible" : "hidden"; const m = loin < 26 ? Math.min(el.offsetWidth * 0.55 + 6, innerWidth / 2) : 0;      // une bulle reste entière à l'écran
+function etiquette(el, x, y, z, montre, loin = 26) { tete.set(x, y, z); const d = tete.distanceTo(cam.position); tete.project(cam); const vu = montre && tete.z < 1 && d < loin && (loin === 26 || Math.abs(tete.x) < 1.05); el.style.visibility = vu ? "visible" : "hidden"; const m = loin < 26 ? Math.min(el.offsetWidth * 0.55 + 6, innerWidth / 2) : 0;      // une bulle reste entière à l'écran
   if (vu) el.style.transform = `translate(${Math.max(m, Math.min(innerWidth - m, ((tete.x + 1) / 2) * innerWidth))}px, ${((1 - tete.y) / 2) * innerHeight}px) translate(-50%, -100%) scale(${Math.max(0.7, Math.min(1.1, 7 / d)).toFixed(3)})`; }
 
 let serre = 1, decale = 0;
@@ -232,7 +232,7 @@ function camera(dt, direct) {
       const R = decor.roulette, k = angle(vue.lacet - s.ry - Math.PI) * 0.6, pres = roulette.zoom || etroit, cx = R.x + (pres ? -1.52 : 0.05), h = pres ? (etroit ? 2.75 : 2.25) : 2.35, r = pres ? (etroit ? 1.35 : 1.55) : 2.1; cible.set(cx, 0.95, R.z + (pres ? -0.02 : 0.1)); place.set(cx + Math.sin(k) * r, 0.95 + h, cible.z + Math.cos(k) * r); large = etroit ? 58 : 50;
     } else if (s?.tapis) {
       // Au blackjack : au-dessus de sa place, la table entière et le croupier dans le champ.
-      const B = decor.blackjack[s.tapis - 1], k = s.angle * 0.45 + angle(vue.lacet - s.ry - Math.PI) * 0.5, r = etroit ? 2.15 : 2.35; cible.set(B.x + Math.sin(s.angle) * 0.35, 0.95, B.z + (etroit ? 1.0 : 0.95)); place.set(B.x + Math.sin(k) * r * 1.05, etroit ? 3.9 : 3.0, B.z + 0.75 + Math.cos(k) * r); large = etroit ? 62 : 50;
+      const B = decor.blackjack[s.tapis - 1], k = s.angle * 0.45 + angle(vue.lacet - s.ry - Math.PI) * 0.5, r = etroit ? 2.15 : 2.35; cible.set(B.x + Math.sin(s.angle) * 0.35, 0.95, B.z + (etroit ? 0.9 : 0.62)); place.set(B.x + Math.sin(k) * r * 1.05, etroit ? 3.9 : 2.9, B.z + 0.75 + Math.cos(k) * r); large = etroit ? 62 : 56;
     } else if (s?.machine) {
       // Aux machines : par-dessus l'épaule, les rouleaux bien en face.
       const fx = Math.sin(s.mr), fz = Math.cos(s.mr), t = Math.max(-0.5, Math.min(0.5, angle(vue.lacet - s.mr))) + 0.26, r = etroit ? 2.5 : 1.85; cible.set(s.mx, 1.36, s.mz); place.set(s.mx + (fx * Math.cos(t) + fz * Math.sin(t)) * r, 1.75, s.mz + (fz * Math.cos(t) - fx * Math.sin(t)) * r); large = etroit ? 60 : 50;
