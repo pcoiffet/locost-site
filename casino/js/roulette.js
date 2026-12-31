@@ -5,7 +5,7 @@ import { CASES, CASE, JETONS, TOTAL, ORDRE, REPRISE, RESULTAT, ARRET, VITESSE, b
 const $ = (s) => document.querySelector(s), COULEURS = { 5: "#d8434e", 10: "#2f6f9f", 25: "#2e8b57", 50: "#e8b64a" }, ECHELLE = 2.75 / 1400;
 const el = (balise, attrs = {}, ...dedans) => { const e = Object.assign(document.createElement(balise), attrs); e.append(...dedans); return e; };
 
-export function creerRoulette({ decor, banque, jouer, cliquetis, annoncer }) {
+export function creerRoulette({ decor, banque, jouer, cliquetis }) {
   const { g, roue, bille } = decor.roulette, panneau = $("#roulette");
   let assis = false, jeton = 5, miennes = {}, coups = [], dernieres = null, tourMien = null, enCours = false, aRenvoyer = false, minuteur = 0, prochaine = 0, souci = "", finSouci = 0, vuFin = 0, avantCases = 0, dessin = "";
 
@@ -14,7 +14,7 @@ export function creerRoulette({ decor, banque, jouer, cliquetis, annoncer }) {
   const phase = () => { const t = tour(); return !t ? "attente" : t.etat === "ouvert" ? "mises" : ecoule() < RESULTAT ? "bille" : ecoule() < REPRISE ? "resultat" : "attente"; };
   const maMise = () => tour()?.mises.find((m) => m.moi) || null, peutMiser = () => !!banque.etat?.moi && banque.etat.ouvert && ["attente", "mises"].includes(phase());
   // Le gain est déjà en banque quand la bille part : on ne le montre qu'à l'arrêt.
-  const solde = () => { const e = banque.etat; if (!e?.moi) return null; const cache = phase() === "bille" ? maMise()?.gain || 0 : 0, enVol = enCours || aRenvoyer || minuteur ? somme(miennes) - (phase() === "mises" ? maMise()?.total || 0 : 0) : 0; return e.moi.solde - cache - enVol; };
+  const solde = () => { const cache = phase() === "bille" ? maMise()?.gain || 0 : 0, enVol = enCours || aRenvoyer || minuteur ? somme(miennes) - (phase() === "mises" ? maMise()?.total || 0 : 0) : 0; banque.retenir("roulette", cache + enVol); return banque.solde(); };
   // Le tour est fini et la bille ramassée : mes anciens jetons quittent le tapis, une seule fois.
   const nettoyer = () => { if (phase() === "attente" && tourMien !== null && tour()?.etat === "lance" && !enCours && !minuteur) { tourMien = null; miennes = {}; coups = []; } };
   const dire = (t) => { souci = t; finSouci = performance.now() + 3200; peindre(); };
@@ -43,7 +43,6 @@ export function creerRoulette({ decor, banque, jouer, cliquetis, annoncer }) {
   $("#remiser").onclick = () => { if (!peutMiser() || !dernieres) return; if (somme(dernieres) > solde() + somme(miennes)) return dire("Il ne te reste pas assez de sel."); remplacer({ ...dernieres }); };
   $("#lancer").onclick = async () => { if (phase() !== "mises" && !somme(miennes)) return; await vider(); const t = tour(); if (t?.etat === "ouvert" && maMise()) agir(() => banque.lancer(t.id)); };
   $("#recharger").onclick = () => agir(() => banque.recharger());
-  document.querySelectorAll("[data-discord]").forEach((b) => { b.onclick = async () => { b.disabled = true; try { await banque.seConnecter(); } catch { annoncer("La connexion Discord ne répond pas. Réessaie dans un instant."); b.disabled = false; } }; });
   async function agir(f) { try { await f(); } catch (e) { dire(e.hint ? e.message : "La banque ne répond pas. Rien n'est parti."); await banque.lire().catch(() => {}); } peindre(); }
 
   const bientot = () => { clearTimeout(minuteur); minuteur = setTimeout(vider, 220); };
@@ -56,8 +55,8 @@ export function creerRoulette({ decor, banque, jouer, cliquetis, annoncer }) {
       enCours = false; peindre();
     })(); return envoi;
   }
-  banque.suivre(() => {
-    const t = tour(); if (enCours || minuteur) return peindre();
+  banque.suivre((canal) => {
+    if (canal !== "roulette") return; const t = tour(); if (enCours || minuteur) return peindre();
     if (t?.etat === "ouvert") { if (t.id !== tourMien || somme(miennes) !== (maMise()?.total || 0)) { if (t.id !== tourMien) coups = []; tourMien = t.id; miennes = { ...(maMise()?.cases || {}) }; } }
     else if (t && t.id === tourMien) { if (maMise()) { dernieres = maMise().cases; miennes = { ...dernieres }; } coups = []; }
     peindre();
@@ -68,10 +67,9 @@ export function creerRoulette({ decor, banque, jouer, cliquetis, annoncer }) {
   function peindre() {
     nettoyer();
     const e = banque.etat, ph = phase(), t = tour(), m = maMise(), so = solde(), total = somme(miennes), fini = ph === "resultat" || (ph === "attente" && t);
-    montrer("#bourse", so !== null); if (so !== null) { ecrire("#bourse b", so.toLocaleString("fr-FR")); ecrire("#bourse span", e.vrai ? (so > 1 ? "grains" : "grain") : (so > 1 ? "grains d'essai" : "grain d'essai")); }
     if (!assis) return; panneau.dataset.phase = ph;
     // Qui peut jouer ?
-    montrer("#sans-compte", !!e && !e.connecte); montrer("#sans-bourse", !!e?.connecte && !e.moi); montrer("#commandes", !!e?.moi); montrer("#recharger", !!e?.moi && !e.vrai && so < 5 && !total && ph === "attente");
+    montrer("#sans-compte", !!e && !e.connecte); montrer("#sans-bourse", !!e?.connecte && !e.moi); montrer("#commandes", !!e?.moi); montrer("#recharger", !!e?.moi && !e.vrai && so < 10 && !total && ph === "attente");
     const s = t?.etat === "ouvert" ? Math.max(0, Math.ceil((t.echeance - banque.heure()) / 1000)) : 0, attendus = t?.etat === "ouvert" ? t.mises.filter((x) => !x.pret && !x.moi) : [];
     let texte = !e ? "La banque ouvre…" : !e.ouvert ? "La table est fermée." : ph === "mises" ? (m?.pret && attendus.length ? `On attend ${attendus.map((x) => x.joueur).join(", ")}, ${s} s` : `Faites vos jeux, ${s} s`) : ph === "bille" ? "Rien ne va plus" : ph === "attente" && !t ? "Faites vos jeux" : "";
     if (souci && performance.now() < finSouci) texte = souci; else souci = "";
@@ -114,7 +112,7 @@ export function creerRoulette({ decor, banque, jouer, cliquetis, annoncer }) {
   }
   return {
     image, peindre, phase, get assis() { return assis; }, get zoom() { return phase() === "bille" || phase() === "resultat"; },
-    asseoir(oui) { assis = oui; panneau.hidden = !oui; document.body.classList.toggle("a-table", oui); if (oui) { prochaine = 0; peindre(); } },
+    asseoir(oui) { assis = oui; panneau.hidden = !oui; if (oui) { prochaine = 0; peindre(); } },
     // Pour les tests : le numéro de la case où se trouve la bille.
     lue() { const a = Math.atan2(bille.position.x, -bille.position.z) + roue.rotation.y, k = Math.round(a / (Math.PI * 2 / 37)); return ORDRE[((k % 37) + 37) % 37]; }, ARRET,
   };
