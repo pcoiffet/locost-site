@@ -1,0 +1,170 @@
+// La Saline, prototype : entrer, marcher, s'asseoir, voir les autres. Aucune mise à cette étape.
+import * as T from "three";
+import { creerDecor, GROTTE } from "casino/decor";
+import { creerPerso, PERSOS, TEINTS, TEINT_DEPART, SANS_TEINT } from "casino/persos";
+import { creerReseau } from "casino/reseau";
+
+const $ = (s) => document.querySelector(s), TAU = Math.PI * 2;
+const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a)), arrondi = (v, n = 100) => Math.round(v * n) / n;
+const amortir = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+const tactile = matchMedia("(pointer: coarse)").matches, memoire = { lire(c) { try { return JSON.parse(localStorage.getItem(c)); } catch { return null; } }, ecrire(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch {} } };
+const GESTES = ["", "Victory", "Defeat"], PAS = 2.6, COURSE = 4.6, HAUT_SIEGE = 0.245;
+
+await Promise.all([document.fonts.load("40px Limelight"), document.fonts.load('600 40px "Josefin Sans"')]).catch(() => {});
+
+// ---- Rendu
+const toile = $("#scene"), rendu = new T.WebGLRenderer({ canvas: toile, antialias: !tactile, powerPreference: "high-performance" });
+rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFShadowMap; rendu.toneMapping = T.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.05;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 0.1, 90), decor = creerDecor(scene, { leger: tactile });
+let finesse = Math.min(devicePixelRatio, tactile ? 1.6 : 2);
+const tailler = () => { rendu.setPixelRatio(finesse); rendu.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 68 : 55; cam.updateProjectionMatrix(); };
+addEventListener("resize", tailler); tailler();
+
+const croupiers = [];
+Promise.all(decor.croupiers.map(async (p, i) => { const c = await creerPerso("croupier", [1, 3, 0][i]); c.groupe.position.set(p.x, 0, p.z); c.groupe.rotation.y = p.ry; scene.add(c.groupe); c.prochain = 4 + Math.random() * 9; croupiers.push(c); })).catch(() => {});
+
+// ---- Sons
+let audio = null; const sons = {};
+async function ouvrirSon() { if (audio) { audio.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); await Promise.all(["pas1", "pas2", "pas3", "pas4", "jetons"].map(async (n) => { try { sons[n] = await audio.decodeAudioData(await (await fetch(`/casino/sons/${n}.mp3?v=1`)).arrayBuffer()); } catch {} })); }
+function jouer(n, vol) { if (!audio || !sons[n] || vol < 0.01) return; const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = sons[n]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = vol; s.connect(g); g.connect(audio.destination); s.start(); }
+
+// ---- Mon personnage
+const garde = memoire.lire("saline-perso") || {};
+const moi = { i: Math.random().toString(36).slice(2, 12), n: "", p: PERSOS[garde.p] ? garde.p : Math.floor(Math.random() * PERSOS.length), c: 0, x: 0, z: 7.4, r: Math.PI, s: -1, g: 0, k: 0 };
+moi.c = TEINTS[garde.c] ? garde.c : TEINT_DEPART[PERSOS[moi.p][0]] ?? 0;
+let corps = null, ecran = "charge", vitesse = 0, reseau = null, essai = 0;
+const VITRINE = { x: 0, z: 1.6 };
+
+async function habiller() {
+  const n = ++essai, neuf = await creerPerso(PERSOS[moi.p][0], moi.c); if (n !== essai) return neuf.detruire();
+  corps?.detruire(); corps = neuf; scene.add(corps.groupe); corps.groupe.position.set(VITRINE.x, 0, VITRINE.z);
+}
+function montrerChoix() {
+  const [cle, nom] = PERSOS[moi.p]; $("#nom-perso").textContent = nom;
+  $("#teints").replaceChildren(...(SANS_TEINT.has(cle) ? [] : TEINTS.map((c, i) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", i === moi.c); b.setAttribute("aria-label", `Teint ${i + 1}`); const d = document.createElement("i"); d.style.setProperty("--c", c); b.append(d); b.onclick = () => { moi.c = i; montrerChoix(); habiller(); }; return b; })));
+}
+const changer = (d) => { moi.p = (moi.p + d + PERSOS.length) % PERSOS.length; moi.c = TEINT_DEPART[PERSOS[moi.p][0]] ?? 0; montrerChoix(); habiller(); };
+$("#avant").onclick = () => changer(-1); $("#apres").onclick = () => changer(1); $("#pseudo").value = garde.n || "";
+
+$("#accueil").onsubmit = async (ev) => {
+  ev.preventDefault(); const n = $("#pseudo").value.trim().slice(0, 16); if (!n || !corps) return;
+  $("#entrer").disabled = true; moi.n = n; memoire.ecrire("saline-perso", { n, p: moi.p, c: moi.c }); ouvrirSon(); document.activeElement?.blur();
+  moi.x = (Math.random() - 0.5) * 2; moi.z = 4.2 + Math.random() * 1.2; moi.r = Math.PI; vue.lacet = 0; vue.tangage = 0.3;
+  document.body.dataset.ecran = ecran = "jeu"; $("#jeu").hidden = false;
+  $("#aide").textContent = tactile ? "Pouce gauche pour marcher, pouce droit pour regarder" : "ZQSD ou flèches pour marcher, Maj pour courir, glisser la souris pour regarder";
+  reseau = await creerReseau({ moi: () => ({ i: moi.i, n: moi.n, p: moi.p, c: moi.c, x: arrondi(moi.x), z: arrondi(moi.z), r: arrondi(moi.r), s: moi.s, g: moi.g, k: moi.k }), arrive, change, part });
+};
+
+// ---- Les autres
+const autres = new Map(), noms = $("#noms");
+function arrive(i, e) {
+  const a = { e, corps: null, pas: 0, v: 0, x: e.x, z: e.z, nom: document.createElement("span") }; a.nom.textContent = e.n || "?"; noms.append(a.nom); autres.set(i, a); vetir(i, a); siegeConteste(i, e);
+}
+async function vetir(i, a) {
+  const cle = `${a.e.p}-${a.e.c}`; a.tenue = cle; const c = await creerPerso(PERSOS[a.e.p][0], a.e.c); if (autres.get(i) !== a || a.tenue !== cle) return c.detruire();
+  a.corps?.detruire(); a.corps = c; scene.add(c.groupe); c.groupe.position.set(a.x, 0, a.z); if (a.e.s >= 0) c.asseoir(true, true);
+}
+function change(i, e, avant) {
+  const a = autres.get(i); if (!a) return; a.e = e;
+  if (e.n !== avant.n) a.nom.textContent = e.n || "?"; if (`${e.p}-${e.c}` !== a.tenue) vetir(i, a);
+  if ((e.s >= 0) !== (avant.s >= 0)) a.corps?.asseoir(e.s >= 0); if (e.k !== avant.k) a.corps?.geste(GESTES[e.g]); siegeConteste(i, e);
+}
+function part(i) { const a = autres.get(i); if (!a) return; a.nom.remove(); a.corps?.detruire(); autres.delete(i); }
+// Deux joueurs sur le même tabouret au même instant : le plus petit identifiant reste assis.
+function siegeConteste(i, e) { if (moi.s < 0 || e.s !== moi.s) return; if (i < moi.i) seLever(); else reseau?.pousser(); }
+
+// ---- S'asseoir
+const libre = (n) => { for (const a of autres.values()) if (a.e.s === n) return false; return true; };
+let proche = -1; const boutonSiege = $("#siege");
+function chercherSiege() {
+  let n = -1, d = 1.5; if (moi.s < 0) decor.sieges.forEach((s, i) => { const q = Math.hypot(s.x - moi.x, s.z - moi.z); if (q < d && libre(i)) { d = q; n = i; } });
+  proche = n; const cache = moi.s < 0 && n < 0, texte = moi.s >= 0 ? "Se lever" : "S'asseoir"; if (boutonSiege.hidden !== cache) boutonSiege.hidden = cache;
+  const complet = tactile ? texte : `${texte} (E)`; if (boutonSiege.textContent !== complet) boutonSiege.textContent = complet;
+}
+function sAsseoir(n) { const s = decor.sieges[n]; moi.s = n; moi.r = s.ry; vitesse = 0; corps.marcher(0); corps.asseoir(true); jouer("jetons", 0.35); $("#aide").classList.add("vu"); vue.lacet = angle(s.ry + Math.PI); vue.tangage = 0.72; reseau?.pousser(); gestesActifs(); }
+function seLever() { const s = decor.sieges[moi.s]; if (!s) return; moi.s = -1; const p = decor.contenir({ x: s.x - Math.sin(s.ry) * 0.75, z: s.z - Math.cos(s.ry) * 0.75 }, 0.3); moi.x = p.x; moi.z = p.z; corps.asseoir(false); vue.tangage = 0.3; reseau?.pousser(); gestesActifs(); }
+const bascule = () => { if (moi.s >= 0) seLever(); else if (proche >= 0) sAsseoir(proche); };
+boutonSiege.onclick = () => { bascule(); boutonSiege.blur(); };
+const gestesActifs = () => { $("#gestes").hidden = moi.s >= 0; };
+document.querySelectorAll("[data-geste]").forEach((b) => { b.onclick = () => { faireGeste(+b.dataset.geste); b.blur(); }; });
+function faireGeste(g) { if (corps?.geste(GESTES[g])) { moi.g = g; moi.k++; reseau?.pousser(); } }
+
+// ---- Commandes. Les touches sont lues par leur place : ZQSD sur AZERTY, WASD sur QWERTY.
+const touches = new Set(), vue = { lacet: 0, tangage: 0.3, recul: 4.2, libre: 0 };
+addEventListener("keydown", (e) => { if (ecran !== "jeu" || e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; touches.add(e.code); if (e.code === "KeyE") bascule(); if (e.code === "Digit1") faireGeste(1); if (e.code === "Digit2") faireGeste(2); });
+addEventListener("keyup", (e) => touches.delete(e.code)); addEventListener("blur", () => { touches.clear(); lacher(); });
+const manche = $("#manche"), doigt = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, regard = { id: null, x: 0, y: 0 };
+const lacher = () => { doigt.id = null; doigt.x = doigt.y = 0; manche.hidden = true; regard.id = null; };
+toile.addEventListener("pointerdown", (e) => {
+  if (ecran !== "jeu") return; ouvrirSon(); try { toile.setPointerCapture(e.pointerId); } catch {}
+  if (e.pointerType !== "mouse" && e.clientX < innerWidth * 0.5 && doigt.id === null) { Object.assign(doigt, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 }); manche.hidden = false; manche.style.left = `${e.clientX}px`; manche.style.top = `${e.clientY}px`; manche.firstChild.style.transform = ""; }
+  else if (regard.id === null) Object.assign(regard, { id: e.pointerId, x: e.clientX, y: e.clientY });
+});
+toile.addEventListener("pointermove", (e) => {
+  if (e.pointerId === doigt.id) { let x = (e.clientX - doigt.x0) / 48, y = (e.clientY - doigt.y0) / 48; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } doigt.x = x; doigt.y = y; manche.firstChild.style.transform = `translate(${x * 48}px, ${y * 48}px)`; }
+  else if (e.pointerId === regard.id) { const k = e.pointerType === "mouse" ? 0.0052 : 0.0075; vue.lacet = angle(vue.lacet - (e.clientX - regard.x) * k); vue.tangage = Math.max(-0.12, Math.min(1.15, vue.tangage + (e.clientY - regard.y) * k * 0.8)); regard.x = e.clientX; regard.y = e.clientY; vue.libre = 1.6; }
+});
+for (const n of ["pointerup", "pointercancel"]) toile.addEventListener(n, (e) => { if (e.pointerId === doigt.id) { doigt.id = null; doigt.x = doigt.y = 0; manche.hidden = true; } if (e.pointerId === regard.id) regard.id = null; });
+toile.addEventListener("wheel", (e) => { e.preventDefault(); vue.recul = Math.max(2.4, Math.min(6.5, vue.recul + e.deltaY * 0.004)); }, { passive: false });
+
+// ---- Boucle
+const cible = new T.Vector3(), place = new T.Vector3(), tete = new T.Vector3(), lisse = { x: 0, z: 0, r: 0 }, but = new T.Vector3(0, 1.2, 0);
+let avant = performance.now(), temps = 0, pas = 0, compte = 0, mesure = 0, ips = 0, lentes = 0, bouge = 0;
+
+function deplacer(dt) {
+  let x = doigt.x, y = doigt.y; const t = (...c) => c.some((k) => touches.has(k));
+  if (t("KeyD", "ArrowRight")) x += 1; if (t("KeyA", "ArrowLeft")) x -= 1; if (t("KeyS", "ArrowDown")) y += 1; if (t("KeyW", "ArrowUp")) y -= 1;
+  let l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; l = 1; }
+  if (moi.s >= 0) { if (l > 0.6) { bouge += dt; if (bouge > 0.25) { bouge = 0; seLever(); } } else bouge = 0; vitesse = 0; return; }
+  const max = l < 0.12 ? 0 : (touches.has("ShiftLeft") || touches.has("ShiftRight") || (doigt.id !== null && l > 0.92) ? COURSE : PAS) * (doigt.id !== null ? Math.max(0.45, l) : 1);
+  vitesse = amortir(vitesse, max, max > vitesse ? 9 : 14, dt); if (max === 0 && vitesse < 0.05) vitesse = 0;
+  if (l > 0.12) {
+    const cap = Math.atan2(x * Math.cos(vue.lacet) + y * Math.sin(vue.lacet), y * Math.cos(vue.lacet) - x * Math.sin(vue.lacet));
+    moi.r = angle(moi.r + angle(cap - moi.r) * (1 - Math.exp(-11 * dt)));
+    // La caméra se replace doucement derrière quand on tourne, sauf si on vient de la régler ou si on marche vers elle.
+    const e = angle(moi.r + Math.PI - vue.lacet); if (vue.libre <= 0 && Math.abs(e) < 2.1) vue.lacet = angle(vue.lacet + e * dt * 0.9);
+    if (!$("#aide").classList.contains("vu") && (bouge += dt) > 1.6) { $("#aide").classList.add("vu"); bouge = 0; }
+  }
+  if (vitesse > 0) { const a = moi.x, b = moi.z; moi.x += Math.sin(moi.r) * vitesse * dt; moi.z += Math.cos(moi.r) * vitesse * dt; decor.contenir(moi, 0.28); const reel = Math.hypot(moi.x - a, moi.z - b) / dt; pas += reel * dt; corps.marcher(Math.min(vitesse, reel + 0.4)); if (pas > 0.95) { pas = 0; jouer(`pas${1 + Math.floor(Math.random() * 4)}`, 0.22); } } else corps.marcher(0);
+}
+function placerCorps(c, x, z, r, assis, dt, direct) { const g = c.groupe, y = assis ? HAUT_SIEGE : 0, k = direct ? 60 : 12; g.position.set(assis ? amortir(g.position.x, x, 9, dt) : amortir(g.position.x, x, k, dt), amortir(g.position.y, y, 9, dt), assis ? amortir(g.position.z, z, 9, dt) : amortir(g.position.z, z, k, dt)); g.rotation.y += angle(r - g.rotation.y) * (1 - Math.exp(-(assis ? 9 : 25) * dt)); }
+function etiquette(el, x, y, z) { tete.set(x, y, z); const d = tete.distanceTo(cam.position); tete.project(cam); const vu = tete.z < 1 && d < 26; el.style.visibility = vu ? "visible" : "hidden"; if (vu) el.style.transform = `translate(${((tete.x + 1) / 2) * innerWidth}px, ${((1 - tete.y) / 2) * innerHeight}px) translate(-50%, -100%) scale(${Math.max(0.7, Math.min(1.1, 7 / d)).toFixed(3)})`; }
+
+function camera(dt, direct) {
+  if (ecran !== "jeu") {
+    const etroit = cam.aspect < 0.8; cible.set(VITRINE.x + (etroit ? 0 : 0.95), etroit ? 0.35 : 0.98, VITRINE.z); place.set(cible.x + Math.sin(temps * 0.12) * 0.25, etroit ? 1.45 : 1.5, VITRINE.z + (etroit ? 5 : 4.1));
+  } else {
+    const assis = moi.s >= 0, g = corps.groupe.position, r = assis ? 2.7 : vue.recul * (cam.aspect < 0.8 ? 1.15 : 1), ct = Math.cos(vue.tangage), sx = Math.sin(vue.lacet), sz = Math.cos(vue.lacet);
+    // Assis, on regarde le milieu de la table par-dessus son personnage.
+    cible.set(g.x - (assis ? sx * 1.5 : 0), assis ? 1.0 : 1.45, g.z - (assis ? sz * 1.5 : 0)); place.set(g.x + sx * ct * r * (assis ? 0.55 : 1), cible.y + Math.sin(vue.tangage) * r + (assis ? 0.55 : 0.25), g.z + sz * ct * r * (assis ? 0.55 : 1));
+    const k = Math.hypot(place.x / (GROTTE.a * 0.9), place.z / (GROTTE.b * 0.86)); if (k > 1) { place.x /= k; place.z /= k; place.y += (k - 1) * 3.5; } place.y = Math.max(0.35, Math.min(4.6, place.y));
+  }
+  const v = direct ? 1e6 : ecran === "jeu" ? 10 : 5; for (const a of ["x", "y", "z"]) { cam.position[a] = amortir(cam.position[a], place[a], v, dt); but[a] = amortir(but[a], cible[a], v * 1.3, dt); } cam.lookAt(but);
+}
+
+// Si l'appareil peine, on réduit d'abord la finesse de l'image, puis les ombres.
+function adapter() { if (ecran !== "jeu" || document.hidden) return; lentes = ips < 38 ? lentes + 1 : 0; if (lentes < 3) return; lentes = 0; if (finesse > 1) { finesse = Math.max(1, finesse - 0.35); tailler(); } else if (decor.soleil.castShadow) decor.soleil.castShadow = false; else if (finesse > 0.7) { finesse = 0.7; tailler(); } }
+
+function tour(maintenant) {
+  requestAnimationFrame(tour); const dt = Math.min(0.05, (maintenant - avant) / 1000) || 0.001; avant = maintenant; temps += dt; vue.libre -= dt;
+  compte++; if (maintenant - mesure > 1000) { ips = Math.round((compte * 1000) / (maintenant - mesure)); compte = 0; mesure = maintenant; adapter(); const n = autres.size + 1; $("#mesures").textContent = `${n} joueur${n > 1 ? "s" : ""} · ${ips} images/s${reseau && !reseau.relie ? " · hors ligne" : ""}`; }
+  decor.tour(temps);
+  for (const c of croupiers) { if ((c.prochain -= dt) < 0) { c.prochain = 7 + Math.random() * 12; c.geste("PickUp"); } c.tour(dt); }
+  if (corps && ecran === "jeu") {
+    deplacer(dt); chercherSiege(); const s = decor.sieges[moi.s]; placerCorps(corps, s ? s.x : moi.x, s ? s.z : moi.z, moi.r, !!s, dt, true); corps.tour(dt);
+    for (const [i, a] of autres) {
+      if (!reseau?.position(i, lisse)) continue; const v = Math.hypot(lisse.x - a.x, lisse.z - a.z) / dt; a.v = amortir(a.v, v, 12, dt); a.x = lisse.x; a.z = lisse.z; const q = decor.sieges[a.e.s], c = a.corps; if (!c) continue;
+      if (!q) { c.marcher(a.v); a.pas += v * dt; if (a.pas > 0.95) { a.pas = 0; jouer(`pas${1 + Math.floor(Math.random() * 4)}`, 0.2 / (1 + Math.hypot(a.x - moi.x, a.z - moi.z) ** 2 * 0.25)); } }
+      placerCorps(c, q ? q.x : lisse.x, q ? q.z : lisse.z, q ? q.ry : lisse.r, !!q, dt, true); c.tour(dt);
+    }
+  } else if (corps) { corps.groupe.rotation.y = Math.sin(temps * 0.5) * 0.45 + 0.1; corps.tour(dt); }
+  const p = ecran === "jeu" && corps ? corps.groupe.position : cible; decor.soleil.position.set(p.x + 5, 10, p.z - 3.5); decor.soleil.target.position.set(p.x, 0, p.z);
+  camera(dt); cam.updateMatrixWorld(); for (const a of autres.values()) if (a.corps) { const g = a.corps.groupe.position; etiquette(a.nom, g.x, g.y + 2.05, g.z); }
+  rendu.render(scene, cam);
+}
+
+montrerChoix();
+try { await habiller(); camera(0.1, true); document.body.dataset.ecran = ecran = "choix"; } catch (e) { console.error(e); document.body.dataset.ecran = "choix"; $("#nom-perso").textContent = "Les personnages n'ont pas chargé. Recharge la page."; }
+requestAnimationFrame(tour);
+// Prises pour les tests automatiques.
+if (new URLSearchParams(location.search).has("test")) window.saline = { moi, autres, vue, cam, decor, rendu, corps: () => corps, reseau: () => reseau, sAsseoir, seLever };
