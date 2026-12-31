@@ -26,6 +26,10 @@ const CATALOGUE = {
   // Chasseur
   chasseurArme: [[{ s: "armer", vol: 1 }, { s: "coeur", vol: 0.9, delai: 0.6 }]],
   chasseurTir: [[{ s: "tir", vol: 1.1 }, { s: "tir", ou: "loin", vol: 0.35, vitesse: 0.7, delai: 0.35 }]],
+  // Corbeau, salvateur, cupidon, idiot, ancien (les autres sons de ces rôles sont synthétisés : voir plus bas)
+  corbeauPose: [[{ s: "ailes", vol: 0.9 }, { s: "corbeau1", vol: 1.1, delai: 0.5 }, { s: "corbeau2", vol: 0.8, delai: 1.5 }], [{ s: "ailes", vol: 0.9 }, { s: "corbeau2", vol: 1.1, delai: 0.5 }, { s: "corbeau1", vol: 0.8, delai: 1.4 }]],
+  corbeauMarque: [[{ s: "corbeau2", vol: 0.8, vitesse: 0.9 }, { s: "ailes", vol: 0.7, delai: 0.3 }]],
+  ancienSurvit: [[{ s: "attaque2", vol: 0.7 }, { s: "malaise", vol: 0.5, delai: 0.9, vitesse: 0.85 }]],
   // Village
   verdict: [[{ s: "foule", vol: 0.55 }, { s: "choc", vol: 0.6, vitesse: 0.8 }]],
   // Morts
@@ -33,6 +37,7 @@ const CATALOGUE = {
   mortBucher: [[{ s: "embrasement", ou: "lui", vol: 1.2, vitesse: 0.7 }, { s: "embrasement", ou: "lui", vol: 1, vitesse: 0.55, delai: 0.3 }, { s: "cri", ou: "lui", vol: 0.7, delai: 0.6, vitesse: 0.85 }]],
   mortTir: [[{ s: "coup", ou: "lui", vol: 1, vitesse: 0.8 }, { s: "choc", ou: "lui", vol: 0.8, delai: 0.1 }]],
   mortPoison: [[{ s: "toux", ou: "lui", vol: 0.8 }, { s: "malaise", ou: "lui", vol: 0.5, delai: 1.6 }]],
+  mortChagrin: [[{ s: "souffle", ou: "lui", vol: 0.7, vitesse: 0.6, delai: 0.4 }]],
   mortDepart: [[{ s: "souffle", ou: "lui", vol: 0.6, vitesse: 1.3 }]],
   // Fin de partie
   victoireVillage: [[{ s: "foule", vol: 0.5, vitesse: 1.05 }, { s: "souffle", vol: 0.5, vitesse: 1.4 }]],
@@ -104,5 +109,26 @@ export function creerBruitages(sons, scene) {
     const suite = () => { battement(0.6 + vitesse * 0.3); bat = setTimeout(suite, 1100 / (0.8 + vitesse * 0.7)); };
     suite();
   }
-  return { bruit, cristal, rodent, chaudron, coeur, battement };
+  // Une note synthétisée : fréquence qui glisse de f0 à f1, attaque et extinction douces.
+  function note(type, f0, f1, debut, duree, vol, filtre = 0) {
+    const c = sons.contexte;
+    if (!c || document.hidden) return;
+    const { ctx, sortie } = c, t = ctx.currentTime + 0.03 + debut, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + duree * 0.8);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.12, duree * 0.15)); g.gain.exponentialRampToValueAtTime(0.0005, t + duree);
+    if (filtre) { const q = ctx.createBiquadFilter(); q.type = "bandpass"; q.frequency.value = filtre; q.Q.value = 1.6; o.connect(q); q.connect(g); } else o.connect(g);
+    g.connect(sortie); o.start(t); o.stop(t + duree + 0.05);
+  }
+  // La corde de l'arc de Cupidon qui claque, puis la flèche qui se plante.
+  function arc(delai = 0) {
+    note("triangle", 240, 150, delai, 0.5, 0.35); note("sawtooth", 480, 300, delai, 0.14, 0.12, 900);
+    sons.jouer("souffle", { vol: 0.5, vitesse: 2.4, delai: delai + 0.08 }); sons.jouer("coup", { vol: 0.35, vitesse: 1.8, delai: delai + 0.85 });
+  }
+  // Vibration grave et claire du bouclier du salvateur.
+  function egide() { [98, 147, 196, 294.5, 392].forEach((f, i) => note("sine", f, f * 1.01, i * 0.07, 2.6, 0.13)); }
+  // Le braiment de l'âne : hi-han, hi-han.
+  function braiment() { for (const d of [0, 0.95]) { note("sawtooth", 520, 760, d, 0.36, 0.3, 1200); note("sawtooth", 260, 170, d + 0.38, 0.5, 0.4, 700); } }
+  // Un cœur qui ralentit, puis s'arrête.
+  function dernierSouffle() { [0, 0.8, 1.8, 3.1].forEach((d, i) => setTimeout(() => battement(1 - i * 0.18), d * 1000)); }
+  return { arc, egide, braiment, dernierSouffle, bruit, cristal, rodent, chaudron, coeur, battement };
 }

@@ -1,5 +1,5 @@
 /* Le loup-garou : posé sur clans.css (même forêt, même écriture). Ici seulement ce qui est propre au jeu. */
-:root { --loup: #e0594a; --voyante: #9fb8ec; --sorciere: #b98fd8; --chasseur: #d9b35e; --villageois: #c9bda5; }
+:root { --loup: #e0594a; --voyante: #9fb8ec; --sorciere: #b98fd8; --chasseur: #d9b35e; --villageois: #c9bda5; --cupidon: #ff9dba; --salvateur: #93c1f5; --idiot: #dfc48f; --ancien: #c3cfb4; --corbeau: #a9a3c4; --amour: #ff86aa; }
 
 /* La nuit, ceux qui dorment ne voient presque rien. */
 #dodo { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 1.6s;
@@ -189,3 +189,25 @@
 
 /* Le maire : pseudo doré, voix qui compte double. */
 .plaque.maire .nom { color: #ffd27a; } .role.echarpe { color: #d9a441; } .voix.or b { color: #ffd27a; }
+
+/* ---------- Lot 3 (31/12/2026) : Cupidon, Salvateur, Idiot du village, Ancien, Corbeau ---------- */
+.role.cupidon { color: var(--cupidon); } .role.salvateur { color: var(--salvateur); } .role.idiot { color: var(--idiot); } .role.ancien { color: var(--ancien); } .role.corbeau { color: var(--corbeau); } .role.amour, .vision .amour { color: var(--amour) !important; }
+.plaque .role.cupidon { color: var(--cupidon); } .plaque .role.salvateur { color: var(--salvateur); } .plaque .role.idiot { color: var(--idiot); } .plaque .role.ancien { color: var(--ancien); } .plaque .role.corbeau { color: var(--corbeau); }
+.role-cupidon strong, .role-cupidon .dessin { color: var(--cupidon) !important; } .role-salvateur strong, .role-salvateur .dessin { color: var(--salvateur) !important; } .role-idiot strong, .role-idiot .dessin { color: var(--idiot) !important; }
+.role-ancien strong, .role-ancien .dessin { color: var(--ancien) !important; } .role-corbeau strong, .role-corbeau .dessin { color: var(--corbeau) !important; }
+#rappel b, .revelation b { font-weight: 400; }
+.choix.cupidon { --c: #ff86aa; } .choix.salvateur { --c: #93c1f5; } .choix.corbeau { --c: #a9a3c4; }
+.vue-cupidon #voile, .vue-amour #voile { opacity: 1; background: radial-gradient(ellipse at 50% 55%, transparent 35%, rgba(150, 30, 80, 0.4)); }
+.vue-salvateur #voile { opacity: 1; background: radial-gradient(ellipse at 50% 55%, transparent 35%, rgba(30, 70, 140, 0.42)); }
+.vue-corbeau #voile { opacity: 1; background: radial-gradient(ellipse at 50% 55%, transparent 30%, rgba(12, 8, 26, 0.72)); }
+.idylle strong { color: #ff9dba !important; } .revelation .blessure { color: #ff8a75; }
+.effet.amour { background: radial-gradient(ellipse, transparent 25%, rgba(255, 90, 140, 0.55)); animation: poison 3.2s ease-in-out forwards; }
+.effet.amour, .effet.chagrin { backdrop-filter: none; } @keyframes amour { 0%, 100% { opacity: 0; } 20%, 50% { opacity: 1; } 35%, 65% { opacity: 0.5; } }
+.effet.amour { animation-name: amour; }
+.effet.chagrin { background: radial-gradient(ellipse, transparent 5%, rgba(110, 10, 50, 0.7) 60%, #000); animation: chagrin 4.6s ease-in forwards; }
+@keyframes chagrin { 0% { opacity: 0; } 15%, 30%, 50% { opacity: 0.75; } 22%, 40% { opacity: 0.4; } 85% { opacity: 1; } to { opacity: 0; } }
+.recit li.chagrin em { color: var(--amour); }
+.finale.amoureux { background: radial-gradient(ellipse at 50% 60%, rgba(255, 90, 140, 0.25), transparent 65%); } .finale.amoureux strong { color: #ffa3bf; }
+.finale.personne { background: rgba(0, 0, 0, 0.6); } .finale.personne strong { color: #a89f90; }
+.roles-choix .segments { flex-wrap: wrap; } .segment.tard:not(:hover) { opacity: 0.55; }
+#morts .maudit { margin-top: 10px; font-size: 15px; line-height: 1.25; color: var(--ancien); }
