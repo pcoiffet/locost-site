@@ -223,7 +223,8 @@ function tour(maintenant) {
   const lui = ecran === "jeu" && corps ? corps.groupe.position : VITRINE, ou = decor.suivre(lui.x, lui.z, dt, temps < 0.5); decor.tour(temps);
   roulette.image(ecran === "jeu" && Math.hypot(lui.x - decor.roulette.x, lui.z - decor.roulette.z) < 11 && decor.visible(decor.roulette.x, decor.roulette.z)); { const ph = roulette.phase(); if (ph !== phaseVue) { if (ph === "bille") croupiers.find((c) => Math.abs(c.groupe.position.z + 6.15) < 0.1)?.geste("PickUp"); phaseVue = ph; } }
   if (statue) statue.visible = decor.visible(decor.statue.x, decor.statue.z);
-  for (const c of croupiers) { if ((c.prochain -= dt) < 0) { c.prochain = 7 + Math.random() * 12; c.geste("PickUp"); } c.groupe.visible = decor.visible(c.groupe.position.x, c.groupe.position.z); if (c.groupe.visible) c.tour(dt); }
+  // Penché sur le tapis, le croupier cacherait les cases à celui qui mise : il se tient droit tant qu'on est à sa table.
+  for (const c of croupiers) { if ((c.prochain -= dt) < 0) { c.prochain = 7 + Math.random() * 12; if (!(roulette.assis && Math.hypot(c.groupe.position.x - decor.roulette.x, c.groupe.position.z - decor.roulette.z) < 3)) c.geste("PickUp"); } c.groupe.visible = decor.visible(c.groupe.position.x, c.groupe.position.z); if (c.groupe.visible) c.tour(dt); }
   if (corps && ecran === "jeu") {
     deplacer(dt); chercherSiege(); lire(ou); const s = decor.sieges[moi.s]; placerCorps(corps, s ? s.x : moi.x, s ? s.z : moi.z, moi.r, s ? s.h : false, dt, true); corps.tour(dt);
     for (const [i, a] of autres) {
