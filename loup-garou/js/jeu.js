@@ -229,14 +229,14 @@ function assis() {
 // ---------- Rendu ----------
 
 const enEnvol = new Set();
-let bulles = [], tuer = null, sauver = false, cleFiche = "", clePanneau = "", cleMeute = "", carteCle = "", carteOuverte = true, finSiege = 0, finPanneau = 0, phaseVue = "";
+let bulles = [], tuer = null, etape = "choix", envoi = null, dernierGeste = 0, potion = "", cleFiche = "", clePanneau = "", cleMeute = "", carteCle = "", carteOuverte = true, finSiege = 0, finPanneau = 0, phaseVue = "";
 
 function rendre(avant) {
   $("jeu").hidden = false;
   document.body.dataset.ecran = etat.etat;
   const nouvelle = !avant || avant.manche !== etat.manche || avant.etat === "attente" && etat.etat === "jeu";
   if (etat.etat !== "jeu" && avant?.etat === "jeu") frayeurs.arreter();
-  if (nouvelle) { bulles = []; enEnvol.clear(); finPanneau = 0; tuer = null; sauver = false; phaseVue = ""; }
+  if (nouvelle) { bulles = []; enEnvol.clear(); finPanneau = 0; tuer = null; etape = "choix"; potion = ""; phaseVue = ""; }
   // Nouvelle partie ou retour au salon : on efface les traces de la précédente (gestes, lueurs, taches au sol).
   if (nouvelle || etat.etat === "attente" && avant.etat !== "attente") { attenteTir.clear(); pointeurs.clear(); accuse = null; mises.nettoyer(); for (const j of etat.joueurs) { scene.lueur(j.id, null); scene.animer(j.id, null); scene.tourner(j.id, null); } }
 
@@ -270,7 +270,7 @@ function rendre(avant) {
   if (avant && enJeu() && etat.phase === "jour" && avant.phase === "jour") for (const v of etat.votes || []) if (!(avant.votes || []).some(x => x.j === v.j && x.c === v.c) && v.j !== etat.moi.id) { const pos = scene.position(v.j); if (pos) sons.claquer(pos.clone().setY(1), 1, 0, 0.5); }
   etiquettes(liste);
   $("arreter").hidden = !(enJeu() && suisHote());
-  bandeau(); carte(); fiche(); meute(); panneauSalle();
+  bandeau(); carte(); fiche(); registre(); meute(); panneauSalle();
 }
 
 // Chaque cause a sa mort : griffes (loups), bûcher (vote), fusil (chasseur), poison (sorcière), effacement (départ).
@@ -335,13 +335,22 @@ function effet(nom, duree) {
   z.append(n); setTimeout(() => n.remove(), duree);
 }
 
-function reveler(titre, ...lignes) {
-  const n = el("div", { class: "revelation" }, el("span", { text: titre }), lignes.map(l => el("strong", {}, l)));
+function reveler(titre, lignes, { duree = 6.5, classe = "" } = {}) {
+  const n = el("div", { class: "revelation " + classe }, el("span", { text: titre }), lignes);
+  n.style.animationDuration = duree + "s";
   $("revelations").replaceChildren(n);
   document.body.classList.add("revele"); clearTimeout(reveler.t);
-  reveler.t = setTimeout(() => { n.remove(); document.body.classList.remove("revele"); }, 6500);
+  reveler.t = setTimeout(() => { n.remove(); document.body.classList.remove("revele"); }, duree * 1000);
 }
-const mortDe = id => { const j = parId(id); return [j.pseudo, j.role ? el("em", { text: ", " + ROLES[j.role].un }) : null]; };
+// Les morts s'annoncent en grand : le nom, le rôle, la cause.
+function annoncerMorts(titre, morts) {
+  reveler(titre, morts.map(m => {
+    const j = parId(m.j), lui = m.j === etat.moi.id;
+    return el("div", { class: "defunt" }, el("strong", { text: lui ? "Tu es mort" : j.pseudo }),
+      el("p", {}, FACONS[m.cause] ? majuscule(FACONS[m.cause]) + ". " : null, j.role ? [lui ? "Tu étais " : "C'était ", el("b", { class: "role " + j.role, text: ROLES[j.role].un }), "."] : null));
+  }), { duree: 7.6, classe: "deces" });
+}
+const majuscule = t => t[0].toUpperCase() + t.slice(1);
 
 // Ce que tout le monde voit et entend quand la phase change.
 function changementDePhase(avant, morts) {
@@ -349,13 +358,13 @@ function changementDePhase(avant, morts) {
   mises.lanterne(etat.etat !== "attente" && etat.maire && parId(etat.maire)?.vivant ? etat.maire : null);
   if (avant && enJeu() && etat.maire && avant.maire !== etat.maire && avant.manche === etat.manche) {
     sons.cloche(undefined, 0.5);
-    reveler(avant.phase === "passation" ? "L'écharpe passe à" : "Le village a élu son maire", etat.maire === etat.moi.id ? "Toi" : pseudo(etat.maire));
+    reveler(avant.phase === "passation" ? "L'écharpe passe à" : "Le village a élu son maire", el("strong", { text: etat.maire === etat.moi.id ? "Toi" : pseudo(etat.maire) }), { duree: 4 });
     if (etat.maire !== etat.moi.id) { scene.temoin(etat.maire, 4); if (!enEnvol.has(etat.maire)) { scene.animer(etat.maire, "Cheer", { fondu: 0.3 }); const id = etat.maire; setTimeout(() => etat && parId(id)?.vivant && !enEnvol.has(id) && scene.animer(id, null), 2600); } }
   }
-  if (tirs.length) setTimeout(() => reveler("Le chasseur a tiré", ...tirs.map(m => mortDe(m.j))), 900);
+  if (tirs.length) setTimeout(() => annoncerMorts("Le chasseur a tiré", tirs), 900);
   const cle = enJeu() ? etat.manche + ":" + etat.nuit + ":" + etat.phase : etat.etat;
   if (cle === phaseVue) { for (const m of morts.filter(m => m.cause === "parti")) toast(pseudo(m.j) + " a quitté le village."); return; }
-  phaseVue = cle; tuer = null; sauver = false;
+  phaseVue = cle; tuer = null; etape = "choix";
   if (!enJeu()) { rodent(false); chaudron(false); return; }
   const p = etat.phase, nuitMorts = morts.filter(m => ["nuit", "loups", "sorciere"].includes(m.cause));
   rodent(p === "loups");
@@ -370,12 +379,13 @@ function changementDePhase(avant, morts) {
   if (avant.phase === "loups" && p !== "loups") bruit("loupsAttaque");
   if (p === "aube") bruit("jourSeLeve");
   if (p === "aube") {
-    if (nuitMorts.length) reveler(nuitMorts.length > 1 ? "Cette nuit, ils sont morts" : "Cette nuit, on a retrouvé", ...nuitMorts.map(m => mortDe(m.j)));
-    else reveler("L'aube se lève", "Personne n'est mort cette nuit.");
+    if (nuitMorts.length) annoncerMorts(nuitMorts.length > 1 ? "Deux morts cette nuit" : "Un mort cette nuit", nuitMorts);
+    else reveler("L'aube se lève", [el("strong", { text: "Personne n'est mort" }), potion ? el("p", { text: potion }) : null]);
+    potion = "";
   }
   if (p === "verdict") {
     bruit("verdict");
-    if (etat.elu) reveler("Le village a tranché", mortDe(etat.elu)); else reveler("Égalité", "Personne ne meurt aujourd'hui.");
+    if (etat.elu) annoncerMorts("Le village a tranché", [{ j: etat.elu, cause: "vote" }]); else reveler("Pas de majorité", el("strong", { text: "Personne ne meurt" }));
   }
   if (p === "chasseur") bruit("chasseurArme");
   signalPhase();
@@ -393,7 +403,7 @@ function signaler(texte, duree, fort) {
 function signalPhase() {
   const f = aFaire();
   document.title = f && f !== "vote" ? "À toi ! · " + TITRE : TITRE;
-  const t = { voyante: "Qui veux-tu sonder ?", loup: "Choisissez votre proie", sorciere: "Tes potions", elire: "Élisez un maire", departage: "À toi de trancher", passer: "À qui l'écharpe ?", tir: "Emporte quelqu'un", vote: "Votez" }[f];
+  const t = { voyante: "Qui veux-tu sonder ?", loup: "Choisissez votre proie", sorciere: "À toi de jouer", elire: "Élisez un maire", departage: "À toi de trancher", passer: "À qui l'écharpe ?", tir: "Emporte quelqu'un", vote: "À toi de voter" }[f];
   if (!t) return;
   signaler(t, 5, true); sons.jouer("coeur", { vol: f === "vote" ? 0.6 : 1.1 });
 }
@@ -449,7 +459,7 @@ function ambiance() {
   document.body.classList.toggle("vue-loup", eveil && p === "loups" && r === "loup");
   document.body.classList.toggle("vue-voyante", eveil && p === "voyante" && r === "voyante");
   document.body.classList.toggle("vue-sorciere", eveil && p === "sorciere" && r === "sorciere");
-  document.body.classList.toggle("vise", f === "tir");
+  document.body.classList.toggle("tire", f === "tir");
   $("viseur").hidden = f !== "tir";
   // La boule reste le temps de lire la vision, même si la nuit continue.
   $("boule").hidden = !(eveil && r === "voyante" && (p === "voyante" || nuit() && scene.temps < bouleJusqua));
@@ -517,14 +527,14 @@ function compte() {
 
 const plaques = new Map();
 function etiquettes(liste) {
-  const garde = new Set(), n = enJeu() ? compte() : new Map(), mien = (etat.votes || []).find(v => v.j === etat.moi.id)?.c;
+  const f = enJeu() ? aFaire() : null, garde = new Set(), n = enJeu() ? compte() : new Map(), mien = (etat.votes || []).find(v => v.j === etat.moi.id)?.c;
   for (const j of liste) {
     if (j.id === etat.moi.id && etat.etat === "jeu" && !bulles.some(b => b.id === j.id)) continue;
     garde.add(j.id);
     let p = plaques.get(j.id);
     if (!p) { p = el("div", { class: "plaque" }); p.style.opacity = 0; plaques.set(j.id, p); $("plaques").append(p); }
     const b = bulles.find(x => x.id === j.id), voix = n.get(j.id) || [], loup = j.role === "loup" && j.vivant && etat.etat === "jeu";
-    const cle = [j.pseudo, b?.texte, j.sorti, j.en_ligne, j.role, voix.join(), etat.maire === j.id, etat.maire, mien === j.id, loup, etat.phase, etat.moi.victime === j.id].join("|");
+    const cle = [j.pseudo, b?.texte, j.sorti, j.en_ligne, j.role, voix.join(), etat.maire === j.id, etat.maire, mien === j.id, loup, etat.phase, etat.moi.victime === j.id, f, etape, tuer, envoi, peutChoisir(j.id)].join("|");
     if (p.dataset.cle === cle) continue;
     p.dataset.cle = cle;
     p.className = "plaque" + (j.sorti ? " sorti" : "") + (j.en_ligne ? "" : " absent") + (loup ? " loup" : "") + (mien === j.id ? " mon-vote" : "") + (etat.maire === j.id && j.vivant && etat.etat !== "attente" ? " maire" : "");
@@ -533,12 +543,21 @@ function etiquettes(liste) {
       voix.length ? el("div", { class: "voix" + (etat.phase === "loups" ? " meute" : etat.phase === "election" ? " or" : "") }, el("b", { text: points(voix) }), " ", voix.map(v => pseudo(v) + (double(v) ? " ×2" : "")).join(", ")) : null,
       j.id === etat.moi.id && etat.etat === "jeu" ? null : el("div", { class: "nom", text: j.pseudo }),
       etat.maire === j.id && j.vivant && etat.etat === "jeu" ? el("div", { class: "role echarpe", text: "Maire" }) : null,
-      j.role && j.id !== etat.moi.id && etat.etat !== "attente" ? el("div", { class: "role " + j.role, text: ROLES[j.role].nom }) : null,
+      j.role && j.id !== etat.moi.id && etat.etat !== "attente" ? el("div", { class: "role " + j.role, text: (j.sorti ? "Mort, " + ROLES[j.role].nom.toLowerCase() : ROLES[j.role].nom) }) : null,
       j.id === etat.moi.victime ? el("div", { class: "role loup", text: "Proie des loups" }) : null,
+      boutonChoix(f, j.id, mien === j.id),
     ].filter(Boolean));
     p.large = p.offsetWidth / 2 + 8;
   }
   for (const [id, p] of plaques) if (!garde.has(id)) { p.remove(); plaques.delete(id); }
+}
+// Le verbe de l'action, écrit sous le nom : un bouton, un clic, c'est fait.
+const VERBES = { voyante: "Voir son rôle", loup: "Dévorer", sorciere: "Empoisonner", vote: "Voter contre", elire: "Élire", departage: "Condamner", passer: "Donner l'écharpe", tir: "Tirer" };
+const PRIS = { loup: "Ta proie", vote: "Retirer mon vote", elire: "Ton choix" };
+function boutonChoix(f, id, mien) {
+  if (!f || !peutChoisir(id) || f === "sorciere" && etape !== "cible") return null;
+  const pris = mien && PRIS[f];
+  return el("button", { type: "button", class: "choix " + f + (pris ? " pris" : ""), disabled: !!envoi || pris && f !== "vote", text: envoi === id ? "Envoi…" : pris || VERBES[f], onclick: () => cliquer(id) });
 }
 function bulle(id, texte, duree, genre) { bulles = bulles.filter(b => b.id !== id); bulles.push({ id, texte, genre, fin: scene.temps + duree }); etiquettes(assis()); }
 
@@ -589,26 +608,49 @@ scene.chaqueImage(t => {
 function bandeau() {
   const b = $("annonce"), r = $("rappel");
   if (!enJeu()) { r.replaceChildren(); return b.replaceChildren(); }
-  const f = aFaire(), p = etat.phase, nb = vivants().length, vote = (etat.votes || []).find(v => v.j === etat.moi.id);
+  const f = aFaire(), p = etat.phase, nb = vivants().length, vote = (etat.votes || []).find(v => v.j === etat.moi.id), vu = (etat.moi.visions || []).find(v => v.nuit === etat.nuit);
   r.replaceChildren();
   if (!etat.moi.en_jeu) b.replaceChildren("Tu joues à la prochaine partie.");
-  else if (p === "voyante") b.replaceChildren("Nuit " + etat.nuit + ". ", f ? el("strong", { text: "Touche quelqu'un, tu verras son rôle." }) : "La voyante ouvre les yeux.");
-  else if (p === "loups") b.replaceChildren(...(f ? [el("strong", { text: "La meute chasse." }), " Touchez votre proie, mettez-vous d'accord."] : ["Les loups-garous se réveillent."]));
-  else if (p === "sorciere") b.replaceChildren(f ? el("strong", { text: "La sorcière se penche sur ses fioles." }) : "La sorcière se penche sur ses fioles.");
+  else if (p === "voyante") remplir(b, "Nuit " + etat.nuit + ". ", f ? el("strong", { text: "Choisis de qui tu veux voir le rôle." }) : vu ? [el("strong", { text: pseudo(vu.cible) }), " : ", el("b", { class: "role " + vu.role, text: ROLES[vu.role].nom + "." })] : "La voyante ouvre les yeux.");
+  else if (p === "loups") {
+    b.replaceChildren(f ? el("strong", { text: vote ? "Ta proie : " + pseudo(vote.c) + "." : "Choisis qui la meute dévore." }) : "Les loups-garous se réveillent.");
+    const meute = etat.joueurs.filter(j => j.role === "loup" && j.vivant).length;
+    if (f && meute > 1) { const pour = vote ? etat.votes.filter(v => v.c === vote.c).length : 0;
+      r.replaceChildren(el("span", { class: "rappel", text: !vote ? "Mettez-vous d'accord sur la même personne." : pour === meute ? "Toute la meute est d'accord." : pour + " loup" + (pour > 1 ? "s" : "") + " sur " + meute + ". Tu peux encore changer." })); }
+  }
+  else if (p === "sorciere") b.replaceChildren(f ? el("strong", { text: "Sorcière, à toi de jouer." }) : "La sorcière se penche sur ses fioles.");
   else if (p === "aube") b.replaceChildren("Le jour se lève.");
   else if (p === "jour") {
-    b.replaceChildren("Jour " + etat.nuit + ". ", f ? el("strong", { text: vote ? "Tu votes contre " + pseudo(vote.c) + "." : "Touche celui que tu accuses." }) : "Le village débat.");
+    b.replaceChildren("Jour " + etat.nuit + ". ", f ? el("strong", { text: vote ? "Tu votes contre " + pseudo(vote.c) + "." : "Choisis contre qui tu votes." }) : "Le village débat.");
     r.replaceChildren(el("span", { class: "rappel", text: (etat.votes || []).length + " vote" + ((etat.votes || []).length > 1 ? "s" : "") + " sur " + nb }));
   }
   else if (p === "election") {
-    const el1 = f ? el("strong", { text: vote ? "Tu choisis " + pseudo(vote.c) + "." : "Touche celui que tu veux pour maire." }) : "Le village élit son maire.";
+    const el1 = f ? el("strong", { text: vote ? "Tu choisis " + pseudo(vote.c) + "." : "Choisis ton maire." }) : "Le village élit son maire.";
     b.replaceChildren(el1); r.replaceChildren(el("span", { class: "rappel", text: "Sa voix comptera double, et il tranchera les égalités." }));
   }
-  else if (p === "departage") b.replaceChildren(f ? el("strong", { text: "Égalité. Touche celui que tu condamnes." }) : "Égalité. Le maire tranche.");
-  else if (p === "passation") b.replaceChildren(f ? el("strong", { text: "Tu meurs. Touche celui qui prendra l'écharpe." }) : "Le maire est mort. Il choisit son successeur.");
+  else if (p === "departage") b.replaceChildren(f ? el("strong", { text: "Égalité. Choisis qui tu condamnes." }) : "Égalité. Le maire tranche.");
+  else if (p === "passation") b.replaceChildren(f ? el("strong", { text: "Tu meurs. Choisis à qui tu donnes l'écharpe." }) : "Le maire est mort. Il choisit son successeur.");
   else if (p === "verdict") b.replaceChildren("Le village a voté.");
-  else if (p === "chasseur") b.replaceChildren(f ? el("strong", { text: "Tu tombes. Touche celui que tu emportes." }) : "Le chasseur épaule son fusil.");
+  else if (p === "chasseur") b.replaceChildren(f ? el("strong", { text: "Tu tombes. Choisis qui tu emportes." }) : "Le chasseur épaule son fusil.");
   if (!etat.moi.vivant && etat.moi.en_jeu && !f) r.replaceChildren(el("span", { class: "rappel", text: "Tu es mort. Les morts se taisent." }));
+  // Tout le jour, on garde sous les yeux qui est mort cette nuit.
+  if (["jour", "election", "departage"].includes(p)) {
+    const m = etat.morts.filter(x => x.nuit === etat.nuit && ["loups", "nuit", "sorciere"].includes(x.cause));
+    r.prepend(el("span", { class: "rappel deuil" }, m.length ? ["Mort cette nuit : ", m.map((x, i) => [i ? ", " : "", el("b", { text: x.j === etat.moi.id ? "toi" : pseudo(x.j) }), parId(x.j)?.role ? " (" + ROLES[parId(x.j).role].nom.toLowerCase() + ")" : ""])] : "Personne n'est mort cette nuit."));
+  }
+}
+const remplir = (n, ...e) => n.replaceChildren(...e.flat());
+
+// La liste des morts, toujours à l'écran : qui, quel rôle, de quoi. Repliée sur téléphone.
+let cleRegistre = "";
+function registre() {
+  const z = $("morts"), m = enJeu() ? etat.morts : [], cle = m.map(x => x.i + (parId(x.j)?.role || "")).join();
+  z.hidden = !m.length;
+  if (cle === cleRegistre) return;
+  cleRegistre = cle;
+  const ouvert = z.querySelector("details")?.open ?? innerWidth > 760;
+  z.replaceChildren(el("details", { open: ouvert }, el("summary", { text: m.length + (m.length > 1 ? " morts" : " mort") }),
+    el("ul", {}, m.map(x => { const j = parId(x.j); return el("li", {}, el("span", { text: j?.pseudo || "?" }), j?.role ? el("b", { class: "role " + j.role, text: ROLES[j.role].nom }) : null, el("small", { text: majuscule(FACONS[x.cause] || "") })); }))));
 }
 
 function carte() {
@@ -629,38 +671,75 @@ function carte() {
   z.replaceChildren(b);
 }
 
-// La sorcière choisit au calme ; les autres actions se font en touchant un joueur.
+// La sorcière : chaque bouton dit ce qu'il fait, et le fait au premier clic. Empoisonner demande une cible, puis une confirmation.
+async function verser(sauve, cible, bouton) {
+  if (envoi) return;
+  const v = etat.moi.victime, dit = sauve ? (v === etat.moi.id ? "Ta potion t'a sauvé." : "Ta potion a sauvé " + pseudo(v) + ".") : "";
+  envoi = "potion"; potion = dit;   // avant l'appel : l'aube arrive avec la réponse
+  const ok = await agir("lg_sorciere", { p_sauver: sauve, p_tuer: cible }, bouton);
+  envoi = null;
+  if (ok) { if (sauve) bruit("potionVie"); if (cible) bruit("potionMort", { delai: sauve ? 0.8 : 0 }); } else potion = "";
+}
+// Sur téléphone on ne voit que deux ou trois joueurs à la fois : la liste de tous ceux qu'on peut choisir s'affiche en bas.
+function listeCibles(z, f) {
+  const mien = (etat.votes || []).find(v => v.j === etat.moi.id)?.c, qui = f && innerWidth <= 760 ? etat.joueurs.filter(j => peutChoisir(j.id)) : [];
+  const cle = "liste|" + [f, mien, envoi, ...qui.map(j => j.id)].join("|");
+  if (cle === cleFiche) return;
+  cleFiche = cle;
+  z.replaceChildren(...(qui.length ? [el("div", { class: "fiche large" }, el("div", { class: "cibles" }, qui.map(j => el("button", { type: "button", class: "choix " + f + (j.id === mien && PRIS[f] ? " pris" : ""), "aria-label": VERBES[f] + " : " + j.pseudo, disabled: !!envoi, text: j.pseudo, onclick: () => cliquer(j.id) }))))] : []));
+}
 function fiche() {
   const z = $("cible"), f = aFaire();
-  if (f !== "sorciere") { cleFiche = ""; z.replaceChildren(); document.body.classList.remove("vise"); return; }
-  const v = etat.moi.victime, pot = etat.moi.potions || {}, cle = [etat.nuit, v, sauver, tuer, pot.vie, pot.mort].join("|");
+  document.body.classList.toggle("vise", f === "sorciere");
+  if (f !== "sorciere") return listeCibles(z, f);
+  const v = etat.moi.victime, pot = etat.moi.potions || {}, nomV = v === etat.moi.id ? "toi" : v && pseudo(v), cle = [etat.nuit, v, etape, tuer, pot.vie, pot.mort].join("|");
   if (cle === cleFiche) return;
-  cleFiche = cle; document.body.classList.add("vise");
-  // Deux fioles : la rouge sauve la proie, la verte empoisonne celui qu'on touche ensuite. Une fiole bue reste là, vide.
-  const fiole = (genre, pleine, choisie, texte, action) => el("button", { type: "button", class: `fiole ${genre}` + (pleine ? "" : " vide") + (choisie ? " choisi" : ""), disabled: !pleine || (genre === "vie" && !v), "aria-pressed": String(!!choisie), onclick: action },
-    el("span", { class: "flacon" }, el("i", { class: "liquide" }), el("i", { class: "bulle-a" }), el("i", { class: "bulle-b" })), el("span", { class: "etiquette", text: texte }));
-  z.replaceChildren(el("div", { class: "fiche large sorciere" },
-    el("p", { class: "enonce" }, v ? ["Les loups ont choisi ", el("b", { text: pseudo(v) }), "."] : "Les loups n'ont choisi personne."),
-    el("div", { class: "fioles" },
-      fiole("vie", pot.vie, sauver, !pot.vie ? "Bue" : !v ? "Personne à sauver" : sauver ? "Sauvé" : "Le sauver", () => { sauver = !sauver; if (sauver) sons.jouer("bulle1", { vol: 0.7 }); fiche(); }),
-      fiole("mort", pot.mort, tuer, !pot.mort ? "Bue" : tuer ? "Empoisonner " + pseudo(tuer) : "Empoisonner…", () => { if (tuer) { tuer = null; fiche(); } else { toast("Touche ta cible autour du feu."); sons.jouer("bulle2", { vol: 0.6, vitesse: 0.7 }); } })),
-    el("div", { class: "gestes" }, el("button", { type: "button", class: "geste fort", text: sauver || tuer ? "Verser" : "Ne rien faire", onclick: async e => {
-      const s2 = sauver, t2 = tuer;
-      if (await agir("lg_sorciere", { p_sauver: s2, p_tuer: t2 }, e.currentTarget)) { if (s2) bruit("potionVie"); if (t2) bruit("potionMort", { delai: s2 ? 0.8 : 0 }); }
-    } }))));
+  cleFiche = cle;
+  const aller = (e, t = null) => { etape = e; tuer = t; fiche(); etiquettes(assis()); };
+  const flacon = () => el("span", { class: "flacon" }, el("i", { class: "liquide" }), el("i", { class: "bulle-a" }), el("i", { class: "bulle-b" }));
+  const bouton = (genre, titre, detail, action, possible = true) => el("button", { type: "button", class: "acte " + genre + (possible ? "" : " vide"), disabled: !possible, onclick: action },
+    genre === "vie" || genre === "mort" ? flacon() : null, el("span", {}, el("strong", { text: titre }), detail ? el("small", { text: detail }) : null));
+  const sauver = v === etat.moi.id ? "Me sauver" : "Sauver " + nomV;
+  let titre, actes;
+  if (etape === "cible") {
+    titre = ["Qui veux-tu empoisonner ?"];
+    actes = [el("div", { class: "cibles" }, etat.joueurs.filter(j => peutChoisir(j.id)).map(j => el("button", { type: "button", class: "choix sorciere", text: j.pseudo, onclick: () => cliquer(j.id) }))), bouton("retour", "Retour", null, () => aller("choix"))];
+  } else if (etape === "confirmer" && tuer) {
+    const t = pseudo(tuer);
+    titre = ["Empoisonner ", el("b", { text: t }), " ?"];
+    actes = [bouton("mort", "Oui, empoisonner " + t, v && pot.vie ? nomV === "toi" ? "Et tu meurs, dévoré par les loups" : "Et laisser mourir " + nomV : null, e => verser(false, tuer, e.currentTarget)),
+      v && pot.vie ? bouton("vie", "Empoisonner " + t + " et " + (nomV === "toi" ? "me sauver" : "sauver " + nomV), "Tes deux potions d'un coup", e => verser(true, tuer, e.currentTarget)) : null,
+      bouton("retour", "Retour", null, () => aller("choix"))];
+  } else {
+    titre = v === etat.moi.id ? ["Les loups ", el("b", { text: "t'attaquent" }), " cette nuit."] : v ? ["Les loups attaquent ", el("b", { text: nomV }), " cette nuit."] : ["Les loups n'ont attaqué personne."];
+    actes = [bouton("vie", !pot.vie ? "Potion de vie" : v ? sauver : "Personne à sauver", !pot.vie ? "Déjà utilisée" : v ? "Une seule fois dans la partie" : null, e => verser(true, null, e.currentTarget), pot.vie && !!v),
+      bouton("mort", pot.mort ? "Empoisonner quelqu'un" : "Potion de mort", pot.mort ? "Une seule fois dans la partie" : "Déjà utilisée", () => { sons.jouer("bulle2", { vol: 0.6, vitesse: 0.7 }); aller("cible"); }, pot.mort),
+      bouton("passer", "Ne rien faire", v ? nomV === "toi" ? "Tu mourras à l'aube" : nomV + " mourra à l'aube" : null, e => verser(false, null, e.currentTarget))];
+  }
+  z.replaceChildren(el("div", { class: "fiche large sorciere" }, el("p", { class: "enonce" }, titre), el("div", { class: "actes" }, actes)));
 }
 
 // Cliquer sur quelqu'un : sonder, dévorer, empoisonner, voter, tirer.
-scene.peutCliquer(id => {
+function peutChoisir(id) {
   const f = etat && aFaire(), j = f && parId(id);
   if (!j || !j.en_jeu || !j.vivant || id === etat.moi.id) return false;
   if (f === "loup") return j.role !== "loup";
   if (f === "departage") return (etat.ex_aequo || []).includes(id);
   if (f === "sorciere") return !!etat.moi.potions?.mort && id !== etat.moi.victime;
   return true;
-});
+}
+scene.peutCliquer(peutChoisir);
+// Un choix à la fois : pendant l'envoi, le bouton le dit et les autres attendent.
 async function cliquer(id) {
+  if (envoi || !peutChoisir(id)) return;
   const f = aFaire();
+  if (f === "sorciere") { tuer = id; etape = "confirmer"; sons.jouer("bulle2", { vol: 0.7, vitesse: 0.6 }); fiche(); etiquettes(assis()); return; }
+  const retire = f === "vote" && (etat.votes || []).some(v => v.j === etat.moi.id && v.c === id);
+  if (retire && Date.now() - dernierGeste < 1200) return;   // double clic : on ne retire pas le vote qu'on vient de poser
+  envoi = id; $("signal").classList.remove("vu"); etiquettes(assis()); fiche();
+  try { await choisir(f, id, retire); } finally { envoi = null; dernierGeste = Date.now(); if (etat) { etiquettes(assis()); fiche(); } }
+}
+async function choisir(f, id, retire) {
   if (f === "voyante") {
     const r = await agir("lg_voir", { p_cible: id });
     if (typeof r === "string") {
@@ -671,12 +750,11 @@ async function cliquer(id) {
       bouleJusqua = scene.temps + 6; setTimeout(() => etat && ambiance(), 6100);
     }
   }
-  else if (f === "loup") { bruit("loupChoisit"); agir("lg_loup", { p_cible: id }); }
-  else if (f === "sorciere") { tuer = tuer === id ? null : id; if (tuer) sons.jouer("bulle2", { vol: 0.7, vitesse: 0.6 }); fiche(); }
-  else if (f === "elire") agir("lg_elire", { p_cible: id });
-  else if (f === "departage" || f === "passer") agir("lg_maire", { p_cible: id });
-  else if (f === "vote") agir("lg_voter", { p_cible: (etat.votes || []).some(v => v.j === etat.moi.id && v.c === id) ? null : id });
-  else if (f === "tir") { bruit("chasseurTir"); effet("detonation", 700); scene.secouer(1.2); agir("lg_tirer", { p_cible: id }); }
+  else if (f === "loup") { bruit("loupChoisit"); await agir("lg_loup", { p_cible: id }); }
+  else if (f === "elire") await agir("lg_elire", { p_cible: id });
+  else if (f === "departage" || f === "passer") await agir("lg_maire", { p_cible: id });
+  else if (f === "vote") await agir("lg_voter", { p_cible: retire ? null : id });
+  else if (f === "tir") { bruit("chasseurTir"); effet("detonation", 700); scene.secouer(1.2); await agir("lg_tirer", { p_cible: id }); }
 }
 scene.surClic(cliquer);
 
