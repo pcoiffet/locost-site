@@ -138,6 +138,36 @@
   $('.l-suiv').addEventListener('click', suivante);
   $('.l-prec').addEventListener('click', precedente);
 
+  // --- Volume (remembered on this device). iOS ignores audio.volume, so the control stays hidden there. ---
+  const btnVol = $('.l-vol');
+  const zoneVol = $('.lecteur-volume');
+  const barreVol = $('.volume-barre');
+  const volumeReglable = (() => {
+    const test = new Audio();
+    test.volume = 0.5;
+    return test.volume === 0.5;
+  })();
+  function majVolume(v) {
+    audio.volume = v;
+    barreVol.value = Math.round(v * 100);
+    barreVol.style.setProperty('--p', `${v * 100}%`);
+    $('.volume-val').textContent = `${Math.round(v * 100)} %`;
+    btnVol.classList.toggle('coupe', v === 0);
+    try { localStorage.setItem('stud-volume', String(v)); } catch (e) {}
+  }
+  if (volumeReglable) {
+    btnVol.hidden = false;
+    let v = 1;
+    try { v = parseFloat(localStorage.getItem('stud-volume') ?? '1'); } catch (e) {}
+    // a muted volume is not restored, otherwise the next visit looks broken
+    majVolume(v > 0 ? Math.min(1, v) : 1);
+    btnVol.addEventListener('click', () => {
+      zoneVol.hidden = !zoneVol.hidden;
+      btnVol.setAttribute('aria-expanded', String(!zoneVol.hidden));
+    });
+    barreVol.addEventListener('input', () => majVolume(barreVol.value / 100));
+  }
+
   // Space bar = play/pause on desktop (but not while a button has focus)
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !/^(BUTTON|INPUT)$/.test(document.activeElement.tagName)) { e.preventDefault(); basculer(); }

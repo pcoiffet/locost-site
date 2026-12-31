@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/locost.png" />
-    <link rel="stylesheet" href="/stud.css?v=2" />
+    <link rel="stylesheet" href="/stud.css?v=3" />
   </head>
   <body class="stud">
     <header class="tete">
@@ -47,12 +47,23 @@
           <button class="l-suiv" type="button" aria-label="Suivante">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12M6 6l8 6-8 6z" /></svg>
           </button>
+          <button class="l-vol" type="button" aria-label="Volume" aria-expanded="false" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="hp" d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />
+              <path class="ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+              <path class="muet" d="M16 9.5l5 5M21 9.5l-5 5" />
+            </svg>
+          </button>
         </div>
+      </div>
+      <div class="lecteur-volume" hidden>
+        <input class="volume-barre" type="range" min="0" max="100" value="100" step="1" aria-label="Niveau du volume" />
+        <span class="volume-val">100 %</span>
       </div>
     </section>
 
     <audio class="stud-audio" preload="none" controlslist="nodownload noplaybackrate"></audio>
 
-    <script src="/stud.js?v=2"></script>
+    <script src="/stud.js?v=3"></script>
   </body>
 </html>
