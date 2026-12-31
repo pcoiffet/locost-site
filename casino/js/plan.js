@@ -5,6 +5,7 @@ export const PIECES = [
   { cle: "ecran", nom: "Grand écran", x: -37, z: -3, a: 13, b: 10.5, h: 9.2, mur: 5.6 },
   { cle: "trophees", nom: "Trophées", x: 24, z: -25, a: 11.5, b: 8.5, h: 7.4, mur: 3.9 },
   { cle: "toilettes", nom: "Toilettes", x: 31.5, z: 3, a: 6.7, b: 6.2, h: 4.8, mur: 3 },
+  { cle: "fumoir", nom: "Fumoir", x: -23, z: -25, a: 9, b: 7.6, h: 5.4, mur: 3.3 },
 ];
 export const LARGEUR = 1.6, HAUTEUR = 2.95;      // demi-largeur et hauteur des galeries
 const MARGE_A = 0.9, MARGE_B = 0.87, PENETRE = 2.8;
@@ -16,7 +17,7 @@ function percer(de, vers, x1, z1, x2, z2) {
   const A = bouche(PIECES[de], 1), B = vers < 0 ? { x: x2, z: z2 } : bouche(PIECES[vers], -1);
   return { de, vers, x: A.x, z: A.z, ux, uz, l: (B.x - A.x) * ux + (B.z - A.z) * uz, bx: B.x, bz: B.z };
 }
-export const GALERIES = [percer(0, 1, -15, -0.8, -28, -2.2), percer(0, 2, 9.5, -7.6, 19, -19.8), percer(0, 3, 16, 1.9, 28, 3), percer(0, -1, 0, 10, 0, 20.5)];
+export const GALERIES = [percer(0, 1, -15, -0.8, -28, -2.2), percer(0, 2, 9.5, -7.6, 19, -19.8), percer(0, 3, 16, 1.9, 28, 3), percer(0, -1, 0, 10, 0, 20.5), percer(0, 4, -9.5, -7.6, -19.6, -20.6)];
 
 const local = (g, x, z) => ({ s: (x - g.x) * g.ux + (z - g.z) * g.uz, t: -(x - g.x) * g.uz + (z - g.z) * g.ux });
 const debord = (p, x, z, r) => Math.hypot((x - p.x) / (p.a * MARGE_A - r), (z - p.z) / (p.b * MARGE_B - r));

@@ -1,4 +1,4 @@
-// Assemble La Saline : quatre grottes et leurs galeries, l'éclairage et ce qu'on affiche selon l'endroit où l'on est.
+// Assemble La Saline : cinq grottes et leurs galeries, l'éclairage et ce qu'on affiche selon l'endroit où l'on est.
 import * as T from "three";
 import { creerAtelier, fusionner, toile } from "casino/atelier";
 import { creuser, galerie } from "casino/grotte";
@@ -7,12 +7,13 @@ import { salleDeJeu, JEU } from "casino/salle-jeu";
 import { salleEcran, CINEMA, ECRAN } from "casino/ecran";
 import { salleTrophees, TROPHEES, STATUE } from "casino/trophees";
 import { salleToilettes, TOILETTES } from "casino/toilettes";
+import { salleFumoir, FUMOIR, AMBIANCE } from "casino/fumoir";
 import { semaine, trollDuMois } from "casino/rapport";
 
 const VOIT = 13;       // au-delà, une grotte voisine n'est pas dessinée : un voile sombre ferme la galerie
 
 export function creerDecor(scene, { leger }) {
-  const A = creerAtelier(scene, leger), { alea } = A, ambiances = [JEU, CINEMA, TROPHEES, TOILETTES];
+  const A = creerAtelier(scene, leger), { alea } = A, ambiances = [JEU, CINEMA, TROPHEES, TOILETTES, FUMOIR];
   scene.background = new T.Color("#1c0b10"); scene.fog = new T.Fog("#2a1117", 18, 48);
 
   // ---- Sols et planches.
@@ -22,12 +23,14 @@ export function creerDecor(scene, { leger }) {
     { carte: toile(512, 512, (c, l) => { c.fillStyle = "#3d0d1c"; c.fillRect(0, 0, l, l); c.strokeStyle = "rgba(214,150,80,.35)"; c.lineWidth = 3; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * 128 + 64, y = j * 128 + 64; for (const r of [52, 34]) { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.stroke(); } } }), pas: 5, rugueux: 0.95, blocs: 3 },
     { carte: dalles("#160e10", 40, 1.25, 0.95, 0.85, 4), pas: 9, rugueux: 0.42 },
     { carte: toile(512, 512, (c, l) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = (i + j) % 2 ? 236 : 44; c.fillStyle = `rgb(${v},${v + ((i + j) % 2 ? -4 : 26)},${v + ((i + j) % 2 ? -8 : 28)})`; c.fillRect(i * 64, j * 64, 64, 64); } c.strokeStyle = "rgba(90,100,105,.6)"; c.lineWidth = 2; for (let i = 0; i <= 8; i++) { c.strokeRect(i * 64, -9, 0.1, 600); c.strokeRect(-9, i * 64, 600, 0.1); } }), pas: 4, rugueux: 0.36, blocs: 2.2 },
+    // Parquet à chevrons.
+    { carte: toile(1024, 1024, (c, l) => { c.fillStyle = "#23100a"; c.fillRect(0, 0, l, l); const w = 128, e = 32; for (let x = -1; x <= 4; x++) for (let y = -2; y < 34; y++) for (const s of [0, 1]) { const v = 46 + alea() * 26; c.fillStyle = `rgb(${v * 1.45},${v * 0.8},${v * 0.5})`; const X = x * w * 2 + s * w, Y = y * e; c.beginPath(); if (s) { c.moveTo(X, Y); c.lineTo(X + w, Y + w); c.lineTo(X + w, Y + w + e - 3); c.lineTo(X, Y + e - 3); } else { c.moveTo(X, Y + w); c.lineTo(X + w - 2, Y); c.lineTo(X + w - 2, Y + e - 3); c.lineTo(X, Y + w + e - 3); } c.fill(); } }), pas: 6, rugueux: 0.38, blocs: 2.6, vide: { ...AMBIANCE, r: 2.9 } },
   ];
   const planches = toile(512, 256, (c, l, h) => { for (let i = 0; i < 6; i++) { const v = 58 + alea() * 24; c.fillStyle = `rgb(${v * 1.35},${v * 0.78},${v * 0.5})`; c.fillRect(0, i * h / 6 + 1, l, h / 6 - 3); for (let k = 0; k < 9; k++) { c.fillStyle = `rgba(20,8,4,${alea() * 0.25})`; c.fillRect(alea() * l, i * h / 6 + alea() * 36, 40 + alea() * 160, 1.5); } } });
 
   // ---- Une salle = un groupe. On fusionne ce qui ne bouge pas.
   const groupes = PIECES.map(() => new T.Group()), couloirs = new T.Group(), bati = []; scene.add(...groupes, couloirs);
-  [salleDeJeu, salleEcran, salleTrophees, salleToilettes].forEach((f, i) => { A.ici = groupes[i]; creuser(A, PIECES[i], sols[i]); bati[i] = f(A) || {}; fusionner(groupes[i]); });
+  [salleDeJeu, salleEcran, salleTrophees, salleToilettes, salleFumoir].forEach((f, i) => { A.ici = groupes[i]; creuser(A, PIECES[i], sols[i]); bati[i] = f(A) || {}; fusionner(groupes[i]); });
   A.ici = couloirs; for (const g of GALERIES) galerie(A, g, planches); fusionner(couloirs); A.ici = scene; bati[2].racine = groupes[2];
 
   // ---- Voiles au bout des galeries, quand la salle voisine n'est pas dessinée.
@@ -56,7 +59,7 @@ export function creerDecor(scene, { leger }) {
   const pret = Promise.allSettled([semaine().then((s) => { bati[1].projeter(s); bati[2].exposer(s); }), trollDuMois().then((t) => bati[2].couronner(t))]).then((r) => { for (const e of r) if (e.status === "rejected") console.warn("La Saline, rapport :", e.reason); });
 
   return {
-    sieges: A.sieges, croupiers: A.croupiers, statue: STATUE, ecran: ECRAN, soleil, pret, lieu, libre, suivre, toilettes: bati[3],
+    sieges: A.sieges, croupiers: A.croupiers, statue: STATUE, ecran: ECRAN, soleil, pret, lieu, libre, suivre, toilettes: bati[3], fumoir: { ...AMBIANCE, souffler: bati[4].souffler },
     contenir: (p, r) => contenir(p, r, A.obstacles), visible: (x, z) => visibles.has(lieu(x, z).p),
     expo(x, z) { let m = null, d = Infinity; for (const e of A.expos) { const k = Math.hypot(e.x - x, e.z - z); if (k < e.r && k < d) { d = k; m = e; } } return m; },
     tour(t) { for (const f of A.anime) f(t); },

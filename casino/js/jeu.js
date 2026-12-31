@@ -8,7 +8,7 @@ const $ = (s) => document.querySelector(s), TAU = Math.PI * 2;
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a)), arrondi = (v, n = 100) => Math.round(v * n) / n;
 const amortir = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const tactile = matchMedia("(pointer: coarse)").matches, memoire = { lire(c) { try { return JSON.parse(localStorage.getItem(c)); } catch { return null; } }, ecrire(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch {} } };
-const GESTES = ["", "Victory", "Defeat"], PAS = 2.6, COURSE = 4.6, CHASSE = 3;
+const GESTES = ["", "Victory", "Defeat"], PAS = 2.6, COURSE = 4.6, CHASSE = 3, FUMEE = 4;
 
 await Promise.all([document.fonts.load("40px Limelight"), document.fonts.load('600 40px "Josefin Sans"')]).catch(() => {});
 
@@ -27,8 +27,9 @@ Promise.all(decor.croupiers.map(async (p, i) => { const c = await creerPerso(p.n
 creerPerso("gobeline", 0).then((c) => { const { x, y, z, echelle } = decor.statue; c.groupe.position.set(x, y, z); c.groupe.scale.setScalar(echelle); c.groupe.rotation.y = -0.45; c.geste("Defeat"); c.tour(1.1); c.groupe.traverse((o) => { if (o.isSkinnedMesh) o.material = new T.MeshStandardMaterial({ color: "#ffc24d", roughness: 0.28, metalness: 0.55, emissive: "#7a4607", emissiveIntensity: 0.6 }); }); scene.add(c.groupe); statue = c.groupe; }).catch(() => {});
 
 // ---- Sons
-let audio = null; const sons = {};
-async function ouvrirSon() { if (audio) { audio.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); await Promise.all(["pas1", "pas2", "pas3", "pas4", "jetons"].map(async (n) => { try { sons[n] = await audio.decodeAudioData(await (await fetch(`/casino/sons/${n}.mp3?v=1`)).arrayBuffer()); } catch {} })); }
+let audio = null, feu = null; const sons = {};
+async function ouvrirSon() { if (audio) { audio.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; audio = new A(); await Promise.all([...["pas1", "pas2", "pas3", "pas4", "jetons"].map((n) => [n, `/casino/sons/${n}.mp3?v=1`]), ["toux", "/loup-garou/sons/toux.mp3?v=1"], ["feu", "/clans/sons/feu.mp3?v=1"]].map(async ([n, u]) => { try { sons[n] = await audio.decodeAudioData(await (await fetch(u)).arrayBuffer()); } catch {} }));
+  if (sons.feu) { const s = audio.createBufferSource(); s.buffer = sons.feu; s.loop = true; feu = audio.createGain(); feu.gain.value = 0; s.connect(feu).connect(audio.destination); s.start(); } }
 // La chasse d'eau est synthétisée : un souffle filtré qui enfle, tourbillonne et s'étrangle.
 function chasse(vol) {
   if (!audio || vol < 0.01) return; const t = audio.currentTime, n = audio.sampleRate * 4, b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < n; i++) d[i] = (v = v * 0.6 + (Math.random() * 2 - 1) * 0.4);
@@ -77,7 +78,7 @@ async function vetir(i, a) {
 function change(i, e, avant) {
   const a = autres.get(i); if (!a) return; a.e = e;
   if (e.n !== avant.n) a.nom.textContent = e.n || "?"; if (`${e.p}-${e.c}` !== a.tenue) vetir(i, a);
-  if ((e.s >= 0) !== (avant.s >= 0)) a.corps?.asseoir(e.s >= 0); if (e.k !== avant.k) { if (e.g === CHASSE) tirer(e.s, 0.5 / (1 + Math.hypot(a.x - moi.x, a.z - moi.z) ** 2 * 0.06)); else a.corps?.geste(GESTES[e.g]); } siegeConteste(i, e);
+  if ((e.s >= 0) !== (avant.s >= 0)) a.corps?.asseoir(e.s >= 0); if (e.k !== avant.k) { if (e.g === CHASSE) tirer(e.s, 0.5 / (1 + Math.hypot(a.x - moi.x, a.z - moi.z) ** 2 * 0.06)); else if (e.g === FUMEE) fumer(e.s, e.k, 0.4 / (1 + Math.hypot(a.x - moi.x, a.z - moi.z) ** 2 * 0.06)); else a.corps?.geste(GESTES[e.g]); } siegeConteste(i, e);
 }
 function part(i) { const a = autres.get(i); if (!a) return; a.nom.remove(); a.corps?.detruire(); autres.delete(i); }
 // Deux joueurs sur le même tabouret au même instant : le plus petit identifiant reste assis.
@@ -96,9 +97,12 @@ function seLever() { const s = decor.sieges[moi.s]; if (!s) return; moi.s = -1; 
   moi.x = p.x; moi.z = p.z; corps.asseoir(false); vue.tangage = 0.3; reseau?.pousser(); gestesActifs(); }
 const bascule = () => { if (moi.s >= 0) seLever(); else if (proche >= 0) sAsseoir(proche); };
 boutonSiege.onclick = () => { bascule(); boutonSiege.blur(); };
-const gestesActifs = () => { $("#gestes").hidden = moi.s >= 0; $("#chasse").hidden = decor.sieges[moi.s]?.genre !== "trone"; };
+const gestesActifs = () => { $("#gestes").hidden = moi.s >= 0; $("#chasse").hidden = decor.sieges[moi.s]?.genre !== "trone"; $("#fumer").hidden = decor.sieges[moi.s]?.genre !== "salon"; };
 function tirer(siege, vol) { decor.toilettes.tirer(siege); chasse(vol); }
 $("#chasse").onclick = () => { if (decor.sieges[moi.s]?.genre !== "trone") return; moi.g = CHASSE; moi.k++; tirer(moi.s, 0.5); reseau?.pousser(); $("#chasse").blur(); };
+// Trois ronds de fumée devant le visage. Une taffe sur quatre passe mal.
+function fumer(siege, k, vol) { const s = decor.sieges[siege]; if (s?.genre !== "salon") return; decor.fumoir.souffler(s.x + Math.sin(s.ry) * 0.12, 1.36, s.z + Math.cos(s.ry) * 0.12, s.ry); if (k % 4 === 3) setTimeout(() => jouer("toux", vol), 900); }
+let derniereTaffe = 0; $("#fumer").onclick = () => { $("#fumer").blur(); if (temps - derniereTaffe < 0.8) return; derniereTaffe = temps; moi.g = FUMEE; moi.k++; fumer(moi.s, moi.k, 0.4); reseau?.pousser(); };
 document.querySelectorAll("[data-geste]").forEach((b) => { b.onclick = () => { faireGeste(+b.dataset.geste); b.blur(); }; });
 function faireGeste(g) { if (corps?.geste(GESTES[g])) { moi.g = g; moi.k++; reseau?.pousser(); } }
 
@@ -157,6 +161,10 @@ function camera(dt, direct) {
     } else if (s?.genre === "trone") {
       // Sur le trône : la caméra reste dans la cabine, bien en face. Il faut assumer.
       const fx = Math.sin(s.ry), fz = Math.cos(s.ry), t = Math.max(-0.5, Math.min(0.5, angle(vue.lacet - s.ry - Math.PI))); place.set(g.x + fx * 1.72 - fz * t, 1.5 + (vue.tangage - 0.3) * 0.5, g.z + fz * 1.72 + fx * t); cible.set(g.x, 0.98, g.z); large = etroit ? 74 : 62;
+    } else if (s?.genre === "salon") {
+      // Au fumoir : la caméra tourne autour de la table basse, on voit tout le monde.
+      const r = (etroit ? 4.4 : 3.5) * Math.cos(vue.tangage), dx = Math.sin(vue.lacet), dz = Math.cos(vue.lacet), y = 0.8 + Math.max(0.35, Math.sin(vue.tangage) * 3.5 + 0.35); let k = 0; cible.set(s.cx, 0.85, s.cz);
+      while (k < 16 && decor.libre(s.cx + dx * r * (k + 1) / 16, y, s.cz + dz * r * (k + 1) / 16)) k++; const f = Math.max(0.3, k / 16); serre = direct ? f : amortir(serre, f, f < serre ? 14 : 4, dt); place.set(s.cx + dx * r * serre, Math.min(y + (1 - serre) * 0.6, 2.9), s.cz + dz * r * serre);
     } else {
       const assis = !!s, r = assis ? 2.7 : vue.recul * (etroit ? 1.15 : 1), ct = Math.cos(vue.tangage), sx = Math.sin(vue.lacet), sz = Math.cos(vue.lacet);
       // Assis, on regarde le milieu de la table par-dessus son personnage.
@@ -186,6 +194,7 @@ function adapter() {
 const cartel = $("#cartel"); let lu = null;
 function lire(ou) {
   const e = moi.s < 0 ? decor.expo(moi.x, moi.z) : null, t = e ? e.titre + e.texte : null; if (t !== lu) { lu = t; cartel.hidden = !e; if (e) { cartel.children[0].textContent = e.titre; cartel.children[1].textContent = e.texte; } }
+  if (feu) feu.gain.value = ou.p === 4 ? 0.34 / (1 + Math.hypot(moi.x - decor.fumoir.x, moi.z - decor.fumoir.z) * 0.18) : 0;
   const cache = ou.p !== 1 || ou.g >= 0; if ($("#rapport").hidden !== cache) $("#rapport").hidden = cache;
   decor.sieges.forEach((s, i) => { if (s.genre === "trone") decor.toilettes.occuper(i, !libre(i) || moi.s === i); });
 }
