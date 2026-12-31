@@ -4,6 +4,7 @@
 //   local      : entre onglets d'un même navigateur (?reseau=local), pour les tests.
 // Messages : "e" = mon état complet, "q" = qui est là ?, "b" = je m'en vais.
 import { lireEtat } from "casino/messages";
+import { bibliotheque } from "casino/banque";
 
 const SERVEUR = "";                                  // ex. "wss://la-saline.<compte>.workers.dev/salle"
 const RETARD = 170, RETARD_MAX = 420, SILENCE = 13000, REPOS = 4000;   // ms : lissage, joueur considéré parti, battement quand on ne bouge pas
@@ -24,7 +25,7 @@ function cloudflare(recu, url, ouvert) {
 
 async function supabase(recu, ouvert) {
   const cfg = window.TROLL_CONFIG;
-  if (!window.supabase) await new Promise((ok, non) => { const e = document.createElement("script"); e.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"; e.onload = ok; e.onerror = non; document.head.append(e); });
+  await bibliotheque();
   const c = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseCle, { auth: { persistSession: false, storageKey: "saline-proto" }, realtime: { params: { eventsPerSecond: 12 } } });
   const canal = c.channel("la-saline-proto", { config: { broadcast: { self: false, ack: false } } }); let ok = false;
   canal.on("broadcast", { event: "m" }, ({ payload }) => recu(payload)).subscribe((s) => { ok = s === "SUBSCRIBED"; if (ok) ouvert(); });

@@ -59,7 +59,7 @@ export function creerDecor(scene, { leger }) {
   const pret = Promise.allSettled([semaine().then((s) => { bati[1].projeter(s); bati[2].exposer(s); }), trollDuMois().then((t) => bati[2].couronner(t))]).then((r) => { for (const e of r) if (e.status === "rejected") console.warn("La Saline, rapport :", e.reason); });
 
   return {
-    sieges: A.sieges, croupiers: A.croupiers, statue: STATUE, ecran: ECRAN, soleil, pret, lieu, libre, suivre, toilettes: bati[3], fumoir: { ...AMBIANCE, souffler: bati[4].souffler },
+    sieges: A.sieges, croupiers: A.croupiers, statue: STATUE, ecran: ECRAN, soleil, pret, lieu, libre, suivre, toilettes: bati[3], roulette: bati[0].roulette, fumoir: { ...AMBIANCE, souffler: bati[4].souffler },
     contenir: (p, r) => contenir(p, r, A.obstacles), visible: (x, z) => visibles.has(lieu(x, z).p),
     expo(x, z) { let m = null, d = Infinity; for (const e of A.expos) { const k = Math.hypot(e.x - x, e.z - z); if (k < e.r && k < d) { d = k; m = e; } } return m; },
     tour(t) { for (const f of A.anime) f(t); },
