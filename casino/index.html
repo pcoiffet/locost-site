@@ -11,27 +11,35 @@
     <link rel="icon" href="/assets/images/locost-gris.png" />
     <link rel="preload" href="/casino/polices/limelight.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/casino/polices/josefin-sans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/casino/casino.css?v=4" />
+    <link rel="stylesheet" href="/casino/casino.css?v=5" />
     <script type="importmap">
       { "imports": {
         "three": "/clans/lib/three.module.min.js",
         "three/addons/": "/clans/lib/addons/",
-        "casino/decor": "/casino/js/decor.js?v=5",
-        "casino/atelier": "/casino/js/atelier.js?v=1",
-        "casino/plan": "/casino/js/plan.js?v=2",
-        "casino/grotte": "/casino/js/grotte.js?v=2",
-        "casino/salle-jeu": "/casino/js/salle-jeu.js?v=3",
-        "casino/ecran": "/casino/js/ecran.js?v=1",
-        "casino/trophees": "/casino/js/trophees.js?v=1",
-        "casino/toilettes": "/casino/js/toilettes.js?v=1",
-        "casino/fumoir": "/casino/js/fumoir.js?v=1",
-        "casino/rapport": "/casino/js/rapport.js?v=1",
-        "casino/persos": "/casino/js/persos.js?v=1",
-        "casino/messages": "/casino/js/messages.js?v=2",
-        "casino/reseau": "/casino/js/reseau.js?v=2",
-        "casino/regles": "/casino/js/regles.js?v=1",
-        "casino/banque": "/casino/js/banque.js?v=1",
-        "casino/roulette": "/casino/js/roulette.js?v=1"
+        "casino/decor": "/casino/js/decor.js?v=6",
+        "casino/atelier": "/casino/js/atelier.js?v=2",
+        "casino/plan": "/casino/js/plan.js?v=3",
+        "casino/grotte": "/casino/js/grotte.js?v=3",
+        "casino/salle-jeu": "/casino/js/salle-jeu.js?v=4",
+        "casino/ecran": "/casino/js/ecran.js?v=2",
+        "casino/trophees": "/casino/js/trophees.js?v=2",
+        "casino/toilettes": "/casino/js/toilettes.js?v=2",
+        "casino/fumoir": "/casino/js/fumoir.js?v=2",
+        "casino/rapport": "/casino/js/rapport.js?v=2",
+        "casino/persos": "/casino/js/persos.js?v=2",
+        "casino/messages": "/casino/js/messages.js?v=3",
+        "casino/reseau": "/casino/js/reseau.js?v=3",
+        "casino/regles": "/casino/js/regles.js?v=2",
+        "casino/banque": "/casino/js/banque.js?v=2",
+        "casino/cartes": "/casino/js/cartes.js?v=1",
+        "casino/tetes": "/casino/js/tetes.js?v=1",
+        "casino/sons": "/casino/js/sons.js?v=1",
+        "casino/blackjack": "/casino/js/blackjack.js?v=1",
+        "casino/machines": "/casino/js/machines.js?v=1",
+        "casino/equipe": "/casino/js/equipe.js?v=1",
+        "casino/ambiance": "/casino/js/ambiance.js?v=1",
+        "casino/musique": "/casino/js/musique.js?v=1",
+        "casino/roulette": "/casino/js/roulette.js?v=2"
       } }
     </script>
   </head>
@@ -56,21 +64,29 @@
 
     <div id="jeu" hidden>
       <button id="siege" class="or" type="button" hidden></button>
+      <button id="agir" type="button" hidden></button>
       <div id="gestes">
         <button type="button" data-geste="1">Narguer</button>
         <button type="button" data-geste="2">Se lamenter</button>
+        <button type="button" data-geste="8" class="cache">Jeter du sel</button>
+        <button type="button" data-geste="7" class="cache">« ? »</button>
+        <button type="button" data-geste="9" class="cache">Sauter</button>
+        <button type="button" data-geste="10" class="cache">Salto</button>
+        <button type="button" id="plus" aria-expanded="false" aria-label="Autres gestes">&#8943;</button>
       </div>
+      <button id="son" type="button"></button>
+      <div id="banniere" role="status" hidden><b></b><span></span></div>
       <button id="chasse" type="button" hidden>Tirer la chasse</button>
       <button id="fumer" type="button" hidden>Faire des ronds de fumée</button>
       <a id="rapport" href="/qui-ma-troll/" target="_blank" rel="noopener" hidden>Lire le rapport</a>
       <div id="cartel" hidden><b></b><span></span></div>
       <p id="bourse" hidden><b></b> <span></span></p>
-      <section id="roulette" aria-label="Roulette" hidden>
-        <div id="annonce"><p id="sorti" hidden><b></b></p><p id="dit" aria-live="polite"></p><ul id="joueurs" aria-label="À la table"></ul></div>
+      <section id="roulette" class="table" aria-label="Roulette" hidden>
+        <div id="annonce" class="annonce"><p id="sorti" hidden><b></b></p><p id="dit" class="dit" aria-live="polite"></p><ul id="joueurs" class="joueurs" aria-label="À la table"></ul></div>
         <ol id="sortis" aria-label="Derniers numéros"></ol>
         <div id="tapis"></div>
-        <div id="commandes" hidden>
-          <div id="jetons" role="group" aria-label="Valeur du jeton"></div>
+        <div id="commandes" class="commandes" hidden>
+          <div id="jetons" class="jetons" role="group" aria-label="Valeur du jeton"></div>
           <button type="button" id="annuler">Annuler</button><button type="button" id="remiser" hidden>Remiser</button><button type="button" id="effacer">Effacer</button>
           <button type="button" id="recharger" hidden>Reprendre 200 grains</button>
           <button type="button" id="lancer" class="or">Lancer</button>
@@ -78,12 +94,35 @@
         <div id="sans-compte" class="porte" hidden><span>Relie ton Discord pour miser ton sel.</span><button type="button" class="or" data-discord>Se connecter</button></div>
         <div id="sans-bourse" class="porte" hidden><span>Ton Discord n'est relié à aucune bourse. C'est BetifyBlackjack qui fait les liens.</span></div>
       </section>
+      <section id="blackjack" class="table" aria-label="Blackjack" hidden>
+        <div class="annonce"><p id="bj-dit" class="dit" aria-live="polite"></p><ul id="bj-joueurs" class="joueurs" aria-label="À la table"></ul></div>
+        <div id="bj-mains" hidden></div>
+        <div id="bj-mises" class="commandes" hidden>
+          <div id="bj-jetons" class="jetons" role="group" aria-label="Ajouter à la mise"></div>
+          <button type="button" id="bj-effacer">Effacer</button><button type="button" id="bj-remiser" hidden>Remiser</button>
+          <button type="button" id="bj-recharger" hidden>Reprendre 200 grains</button>
+          <button type="button" id="bj-lancer" class="or">Distribuer</button>
+        </div>
+        <div id="bj-actions" class="actions" hidden>
+          <button type="button" class="or" data-bj="tirer">Tirer</button><button type="button" class="or" data-bj="rester">Rester</button><button type="button" data-bj="doubler">Doubler</button><button type="button" data-bj="partager">Partager</button>
+        </div>
+        <div id="bj-sans-compte" class="porte" hidden><span>Relie ton Discord pour miser ton sel.</span><button type="button" class="or" data-discord>Se connecter</button></div>
+        <div id="bj-sans-bourse" class="porte" hidden><span>Ton Discord n'est relié à aucune bourse. C'est BetifyBlackjack qui fait les liens.</span></div>
+      </section>
+      <section id="machine" class="table" aria-label="Machine à sel" hidden>
+        <div class="annonce"><p id="ma-dit" class="dit" aria-live="polite"></p></div>
+        <ul id="ma-gains" aria-label="Trois symboles pareils rapportent"></ul>
+        <p id="ma-regle">Trois pareils : ta mise multipliée. Une salière te rembourse, deux doublent.</p>
+        <div id="ma-commandes" class="commandes" hidden><div id="ma-mises" role="group" aria-label="Mise"></div><button type="button" id="ma-recharger" hidden>Reprendre 200 grains</button><button type="button" id="ma-tirer" class="or">Tirer</button></div>
+        <div id="ma-sans-compte" class="porte" hidden><span>Relie ton Discord pour miser ton sel.</span><button type="button" class="or" data-discord>Se connecter</button></div>
+        <div id="ma-sans-bourse" class="porte" hidden><span>Ton Discord n'est relié à aucune bourse. C'est BetifyBlackjack qui fait les liens.</span></div>
+      </section>
       <div id="manche" hidden><i></i></div>
       <p id="aide"></p>
       <p id="mesures"></p>
     </div>
     <noscript>Il faut JavaScript pour entrer.</noscript>
     <script src="/qui-ma-troll/troll-du-mois/config.js?v=3"></script>
-    <script type="module" src="/casino/js/jeu.js?v=5"></script>
+    <script type="module" src="/casino/js/jeu.js?v=6"></script>
   </body>
 </html>

@@ -29,3 +29,19 @@ export function bille(numero, ecoule, heure) {
   const saut = u > 0.8 && u < 1 ? Math.abs(Math.sin((u - 0.8) / 0.2 * Math.PI * 3)) * (1 - u) * 0.42 : 0;
   return { angle: a, rayon: 0.69 + (0.47 - 0.69) * f + saut * 0.12, haut: 0.165 + (0.105 - 0.165) * f + saut, u };
 }
+
+// ---- Blackjack. Une carte est un nombre de 0 à 51 : figure = % 13 (0 as, 1 deux… 9 dix, 10 valet, 11 dame, 12 roi), couleur = / 13.
+export const FIGURES = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "V", "D", "R"], COULEURS = ["♠", "♥", "♣", "♦"];
+export const JETONS_BJ = [10, 20, 50, 100], PLACES = 5;
+export const valeur = (v) => Math.min(v % 13 + 1, 10);
+export function total(cartes) { const t = cartes.reduce((a, v) => a + valeur(v), 0), souple = cartes.some((v) => v % 13 === 0) && t <= 11; return { t: souple ? t + 10 : t, souple }; }
+export const partageable = (m) => m.cartes.length === 2 && valeur(m.cartes[0]) === valeur(m.cartes[1]);
+// Le film d'une donne, en millisecondes d'heure du serveur : même distribution, au même instant, chez tout le monde.
+const PAS_DONNE = 260;
+export function film(t) {
+  const n = new Set(t.mains.map((m) => m.place)).size, debut = t.donne_le + 300, servi = debut + (2 * n + 1) * PAS_DONNE + 380, revele = t.fini_le ? Math.max(t.fini_le, servi) + 450 : Infinity, k = t.croupier.length;
+  return { carte: (rang, i) => debut + (rang + i * (n + 1)) * PAS_DONNE, croupier: (i) => (i < 2 ? debut + (n + i * (n + 1)) * PAS_DONNE : revele + 720 * (i - 1)), servi, revele, verdict: revele + (k > 1 ? 480 + 720 * (k - 2) : 0), fin: t.fini_le ? t.fini_le + t.pause : Infinity };
+}
+
+// ---- Les machines à sel. Même ordre et mêmes gains que cs__machine dans la base.
+export const SYMBOLES = ["croco", "phaco", "diamant", "œuf", "bonbon", "salière", "?"], GAINS = [150, 60, 40, 30, 20, 10, 3], MISES_MACHINE = [5, 10];

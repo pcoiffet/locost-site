@@ -9,7 +9,7 @@ export const AMBIANCE = { x: FEU.x, z: FEU.z };
 
 export function salleFumoir(A) {
   const { leger, alea, mat, pose, bois, laiton, sombre, acajou, verre, selLumineux, anime, obstacles, sieges } = A, monde = (an, k) => [q.x + Math.cos(an) * q.a * k, q.z + Math.sin(an) * q.b * k];
-  const cognac = mat("#8a4522", { roughness: 0.42, side: T.DoubleSide }), sapin = mat("#1d4a3a", { roughness: 0.55, side: T.DoubleSide }), braise = new T.MeshBasicMaterial({ color: "#ff7a2c", fog: false }), cape = mat("#5b3018", { roughness: 0.85 });
+  let attiser, ardeur = 0; const cognac = mat("#8a4522", { roughness: 0.42, side: T.DoubleSide }), sapin = mat("#1d4a3a", { roughness: 0.55, side: T.DoubleSide }), braise = new T.MeshBasicMaterial({ color: "#ff7a2c", fog: false }), cape = mat("#5b3018", { roughness: 0.85 });
 
   // ---- Tapis persans.
   const persan = (fond, bord, fil) => toile(768, 512, (c, l, h) => {
@@ -78,8 +78,8 @@ export function salleFumoir(A) {
     pose(new T.BoxGeometry(2.46, 0.36, 0.62), pierre, 0, 1.46, 0, g); pose(new T.BoxGeometry(2.76, 0.09, 0.8), bois, 0, 1.68, 0.02, g); pose(new T.BoxGeometry(1.66, 1.3, 0.08), sombre, 0, 0.65, -0.28, g); pose(new T.BoxGeometry(2.7, 0.07, 0.6), sombre, 0, 0.035, 0.52, g); pose(new T.BoxGeometry(2.1, 3.4, 0.45), pierre, 0, 3.4, -0.16, g); for (const y of [1.95, 3.3]) pose(new T.BoxGeometry(2.16, 0.05, 0.49), laiton, 0, y, -0.16, g);
     for (const [x, r, l] of [[-0.05, 0.35, 0.95], [0.08, -0.4, 0.85], [0, 0.06, 0.7]]) { const b = pose(new T.CylinderGeometry(0.075, 0.085, l, 9), cape, x, 0.15 + (l < 0.8 ? 0.13 : 0), 0.02, g); b.rotation.set(0, r, Math.PI / 2); } for (let i = 0; i < 9; i++) pose(new T.DodecahedronGeometry(0.05 + alea() * 0.04, 0), i % 3 ? braise : sel, (alea() - 0.5) * 0.9, 0.09, 0.02 + (alea() - 0.5) * 0.3, g, false);
     const flamme = toile(64, 128, (c) => { const d = c.createLinearGradient(0, 128, 0, 0); d.addColorStop(0, "rgba(255,240,170,1)"); d.addColorStop(0.35, "rgba(255,160,50,.95)"); d.addColorStop(0.75, "rgba(255,80,20,.5)"); d.addColorStop(1, "rgba(200,30,0,0)"); c.fillStyle = d; c.beginPath(); c.moveTo(32, 0); c.bezierCurveTo(40, 44, 62, 66, 58, 98); c.bezierCurveTo(55, 122, 44, 127, 32, 127); c.bezierCurveTo(20, 127, 9, 122, 6, 98); c.bezierCurveTo(2, 66, 26, 48, 32, 0); c.filter = "blur(3px)"; c.fill(); });
-    [[-0.32, 0.6, 0], [-0.12, 0.85, 1], [0.12, 0.95, 2], [0.32, 0.65, 3], [0, 0.7, 4]].forEach(([x, h, i]) => { const f = new T.Sprite(new T.SpriteMaterial({ map: flamme, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); f.center.set(0.5, 0); f.position.set(FEU.x + x, 0.14, FEU.z + 0.08 + i * 0.012); A.ici.add(f); anime.push((t) => { const v = 0.82 + 0.16 * Math.sin(t * 9.1 + i * 2.1) + 0.1 * Math.sin(t * 14.7 + i); f.scale.set(h * 0.52 * (1.1 - v * 0.15), h * v, 1); f.material.rotation = Math.sin(t * 5.3 + i * 1.7) * 0.09; }); });
-    const foyer = A.lueur(FEU.x, 0.6, FEU.z + 0.35, 3.4, 0.6); anime.push((t) => { foyer.material.opacity = 0.55 + 0.1 * Math.sin(t * 8) * Math.sin(t * 3.1); });
+    [[-0.32, 0.6, 0], [-0.12, 0.85, 1], [0.12, 0.95, 2], [0.32, 0.65, 3], [0, 0.7, 4]].forEach(([x, h, i]) => { const f = new T.Sprite(new T.SpriteMaterial({ map: flamme, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); f.center.set(0.5, 0); f.position.set(FEU.x + x, 0.14, FEU.z + 0.08 + i * 0.012); A.ici.add(f); anime.push((t) => { const v = 0.82 + 0.16 * Math.sin(t * 9.1 + i * 2.1) + 0.1 * Math.sin(t * 14.7 + i); const b = 1 + ardeur * 0.85; f.scale.set(h * 0.52 * (1.1 - v * 0.15) * (1 + ardeur * 0.3), h * v * b, 1); if (!i) ardeur = Math.max(0, ardeur - 0.0028); f.material.rotation = Math.sin(t * 5.3 + i * 1.7) * 0.09; }); });
+    attiser = () => { ardeur = 1; }; const foyer = A.lueur(FEU.x, 0.6, FEU.z + 0.35, 3.4, 0.6); anime.push((t) => { foyer.material.opacity = 0.55 + 0.1 * Math.sin(t * 8) * Math.sin(t * 3.1); });
     // Le croco, en ancêtre.
     const portrait = toile(720, 540, (c, l, h) => { const d = c.createRadialGradient(l / 2, h / 2, 40, l / 2, h / 2, 430); d.addColorStop(0, "#f4e2c4"); d.addColorStop(1, "#b98f5e"); c.fillStyle = d; c.fillRect(0, 0, l, h); }), im = new Image(); im.onload = () => { const c = portrait.image.getContext("2d"); c.drawImage(im, 90, 82, 540, 360); portrait.needsUpdate = true; }; im.src = "/assets/images/locost.png";
     pose(new T.BoxGeometry(1.66, 1.28, 0.08), laiton, 0, 2.52, 0.1, g); const p = pose(new T.PlaneGeometry(1.46, 1.095), new T.MeshBasicMaterial({ map: portrait, color: "#d8c4ae" }), 0, 2.52, 0.145, g, false); p.receiveShadow = false;
@@ -104,5 +104,5 @@ export function salleFumoir(A) {
   }
   for (const [an, t] of [[0.35, 0.42], [2.95, 0.4], [-1.05, 0.42], [-2.1, 0.42], [1.75, 0.38]]) A.lampeDeSel(...monde(an, 0.93), t);
 
-  return { souffler };
+  return { souffler, attiser: () => attiser() };
 }

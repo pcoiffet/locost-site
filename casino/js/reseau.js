@@ -36,7 +36,7 @@ export async function creerReseau({ moi, arrive, change, part }) {
   const autres = new Map(), choix = new URLSearchParams(location.search), voulu = choix.get("reseau"), serveur = choix.get("serveur") || SERVEUR;
   let dernier = "", dernierEnvoi = 0, reponse = 0;
   const envoyer = (force) => {
-    if (!t?.pret()) return; const e = moi(), cle = `${e.x},${e.z},${e.r},${e.s},${e.k},${e.p},${e.c},${e.n}`, h = performance.now();
+    if (!t?.pret()) return; const e = moi(), cle = `${e.x},${e.z},${e.r},${e.s},${e.k},${e.p},${e.c},${e.o},${e.n}`, h = performance.now();
     if (!force && cle === dernier && h - dernierEnvoi < REPOS) return;
     dernier = cle; dernierEnvoi = h; t.envoyer({ t: "e", ...e, h: Math.round(h) });
   };

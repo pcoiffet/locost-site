@@ -34,10 +34,13 @@ export function creerAtelier(scene, leger) {
   A.lueur = (x, y, z, taille, force = 0.8, couleur = "#ffffff") => { const s = new T.Sprite(new T.SpriteMaterial({ map: halo, color: couleur, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: force, fog: false })); s.position.set(x, y, z); s.scale.setScalar(taille); A.ici.add(s); return s; };
 
   // Enseigne lumineuse : du texte qui brille, sans fond.
-  A.enseigne = (texte, x, y, z, ry, haut, couleur = "#ffd9a8", feu = "#ff7a3c") => {
+  A.enseigne = (texte, x, y, z, ry, haut, couleur = "#ffd9a8", feu = "#ff7a3c", planche = false) => {
     const mesure = document.createElement("canvas").getContext("2d"); mesure.font = `120px ${LIMELIGHT}`; const l = Math.ceil(mesure.measureText(texte).width) + 90;
     const t = toile(l, 200, (c) => { c.font = `120px ${LIMELIGHT}`; c.textAlign = "center"; c.textBaseline = "middle"; c.shadowColor = feu; c.shadowBlur = 30; c.fillStyle = couleur; c.fillText(texte, l / 2, 100); c.fillText(texte, l / 2, 100); });
-    const e = new T.Mesh(new T.PlaneGeometry(haut * l / 200, haut), new T.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false })); e.position.set(x, y, z); e.rotation.y = ry; A.ici.add(A.vif(e)); return e;
+    const e = new T.Mesh(new T.PlaneGeometry(haut * l / 200, haut), new T.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false })); e.position.set(x, y, z); e.rotation.y = ry; A.ici.add(A.vif(e));
+    // Sur la roche claire, il faut une planche sombre derrière pour que le néon se lise.
+    if (planche) { const w = haut * l / 200 + 0.05, g = A.groupe(x - Math.sin(ry) * 0.07, z - Math.cos(ry) * 0.07, ry); A.pose(new T.BoxGeometry(w, haut * 0.8, 0.07), A.encre ??= new T.MeshStandardMaterial({ color: "#1c0d12", roughness: 0.55 }), 0, y, 0, g); for (const s of [-1, 1]) { A.pose(new T.BoxGeometry(w + 0.08, 0.035, 0.1), A.laiton, 0, y + s * haut * 0.4, 0, g, false); A.pose(new T.BoxGeometry(0.035, haut * 0.8, 0.1), A.laiton, s * (w / 2 + 0.02), y, 0, g, false); } }
+    return e;
   };
   // Lampe de sel : un gros bloc éclairé de l'intérieur.
   const matLampe = new T.MeshBasicMaterial({ color: "#ff9a5c", fog: false });

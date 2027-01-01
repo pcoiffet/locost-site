@@ -1,6 +1,6 @@
 // Les grottes et les galeries : parois de sel, sols, blocs, cristaux, portiques de mine.
 import * as T from "three";
-import { bruit, hasard } from "casino/atelier";
+import { bruit, hasard, toile } from "casino/atelier";
 import { PIECES, GALERIES, LARGEUR, HAUTEUR } from "casino/plan";
 
 const SEL = { jeu: ["#f7e6da", "#d9a090", "#b5715a"], ecran: ["#c98f86", "#8f4f50", "#5f2c36"], trophees: ["#ffeacb", "#dca978", "#a8693f"], toilettes: ["#fbf6f2", "#d9d6d8", "#a9b3bd"], fumoir: ["#c98a63", "#8a4f38", "#54291f"] };
@@ -75,8 +75,20 @@ export function galerie(A, g, planches) {
     if (e > 0.2) for (const t of [-1, 1]) { const j = A.pose(new T.BoxGeometry(0.12, 0.75, 0.12), bois, t * (LARGEUR - 0.33), HAUTEUR - 0.38, 0, m); j.rotation.z = t * -0.8; }
   }
   if (g.vers >= 0) {
-    A.enseigne(PIECES[g.vers].nom, g.x - g.ux * 0.75, HAUTEUR + 0.62, g.z - g.uz * 0.75, cap + Math.PI, 0.95);
-    A.enseigne(PIECES[g.de].nom, g.bx + g.ux * 0.75, HAUTEUR + 0.62, g.bz + g.uz * 0.75, cap, 0.95);
+    A.enseigne(PIECES[g.vers].nom, g.x - g.ux * 0.75, HAUTEUR + 0.62, g.z - g.uz * 0.75, cap + Math.PI, 0.95, undefined, undefined, true);
+    A.enseigne(PIECES[g.de].nom, g.bx + g.ux * 0.75, HAUTEUR + 0.62, g.bz + g.uz * 0.75, cap, 0.95, undefined, undefined, true);
     for (const s of [g.l * 0.33, g.l * 0.7]) { const t = (s < g.l / 2 ? 1 : -1) * (LARGEUR - 0.18); A.lampeDeSel(g.x + g.ux * s - g.uz * t, g.z + g.uz * s + g.ux * t, 0.17); }
-  } else { const n = A.pose(new T.PlaneGeometry(5, 5), new T.MeshBasicMaterial({ color: "#0c0406" }), g.bx - g.ux * 0.2, 1.5, g.bz - g.uz * 0.2, A.ici, false); n.rotation.y = cap + Math.PI; }
+  } else {
+    // Dehors, il fait toujours nuit sur les marais salants : lune, tas de sel et bassins.
+    const nuit = toile(768, 768, (c, l) => {
+      const y0 = 470, ciel = c.createLinearGradient(0, 0, 0, y0); ciel.addColorStop(0, "#070a1c"); ciel.addColorStop(0.65, "#1a2350"); ciel.addColorStop(1, "#5b4a78"); c.fillStyle = ciel; c.fillRect(0, 0, l, y0);
+      for (let i = 0; i < 150; i++) { c.globalAlpha = 0.25 + ((i * 37) % 70) / 100; c.fillStyle = "#fff4e2"; c.fillRect((i * 263) % l, (i * 149) % (y0 - 60), 1 + (i % 7 === 0), 1 + (i % 7 === 0)); } c.globalAlpha = 1;
+      const h = c.createRadialGradient(500, 235, 20, 500, 235, 170); h.addColorStop(0, "rgba(255,240,210,.55)"); h.addColorStop(1, "rgba(255,240,210,0)"); c.fillStyle = h; c.fillRect(300, 40, 400, 400); c.fillStyle = "#fff3d8"; c.beginPath(); c.arc(500, 235, 36, 0, 7); c.fill();
+      const eau = c.createLinearGradient(0, y0, 0, l); eau.addColorStop(0, "#4a4470"); eau.addColorStop(1, "#10142c"); c.fillStyle = eau; c.fillRect(0, y0, l, l - y0);
+      for (let i = 0; i < 26; i++) { const y = y0 + 6 + i * i * 0.42, w = 10 + i * 2.2 + (i % 3) * 14; c.fillStyle = `rgba(255,236,200,${0.5 - i * 0.015})`; c.fillRect(500 - w / 2 + (i % 5) * 4 - 8, y, w, 2 + i * 0.08); }
+      c.strokeStyle = "#191327"; for (const [y, e] of [[492, 3], [524, 5], [574, 8], [652, 12]]) { c.lineWidth = e; c.beginPath(); c.moveTo(0, y); c.lineTo(l, y); c.stroke(); } for (const x of [-500, -180, 90, 300, 460, 690, 960, 1290]) { c.lineWidth = 5; c.beginPath(); c.moveTo(384 + (x - 384) * 0.42, y0 + 20); c.lineTo(x, l); c.stroke(); }
+      for (const [x, y, r] of [[215, 520, 34], [300, 506, 22], [385, 500, 15], [640, 512, 27], [120, 580, 58], [690, 600, 62]]) { const g2 = c.createLinearGradient(x - r, y, x + r, y); g2.addColorStop(0, "#8a86b4"); g2.addColorStop(0.65, "#f6ecf2"); c.fillStyle = g2; c.beginPath(); c.moveTo(x - r * 1.25, y); c.quadraticCurveTo(x - r * 0.3, y - r * 0.5, x, y - r); c.quadraticCurveTo(x + r * 0.3, y - r * 0.5, x + r * 1.25, y); c.fill(); }
+    });
+    const n = A.pose(new T.PlaneGeometry(6, 6), new T.MeshBasicMaterial({ map: nuit, fog: false }), g.bx - g.ux * 0.2, 1.55, g.bz - g.uz * 0.2, A.ici, false); n.rotation.y = cap + Math.PI; n.receiveShadow = false;
+  }
 }
